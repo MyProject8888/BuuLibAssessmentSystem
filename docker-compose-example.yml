@@ -1,16 +1,16 @@
-name: assess-project-test
+name: assess-project-069
 services:
-  assess068-app: # service name App
+  assess069-app: # service name App
     build:
       context: ./app
       dockerfile: Dockerfile
-    container_name: assess068-app
+    container_name: assess069-app
     image: assess-laravel:latest
     restart: unless-stopped
     volumes:
       - ./app:/var/www/html
     depends_on:
-      - assess068-db
+      - assess069-db
     environment:
       DB_CONNECTION: ${DB_CONNECTION}
       DB_HOST: ${DB_HOST}
@@ -19,50 +19,50 @@ services:
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
     networks:
-      - assess068_net
+      - assess069_net
 
-  assess068-nginx: # service name Web App Server
+  assess069-nginx: # service name Web App Server
     image: nginx:latest
-    container_name: assess068-nginx
+    container_name: assess069-nginx
     restart: unless-stopped
     ports:
-      - "8068:80"
+      - "8069:80"
     volumes:
       - ./app:/var/www/html
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
     depends_on:
-      - assess068-app
+      - assess069-app
     networks:
-      - assess068_net
+      - assess069_net
 
-  assess068-db: # service name database
-    container_name: assess068-db
+  assess069-db: # service name database
+    container_name: assess069-db
     image: mysql:8.4.7
     environment:
       - MYSQL_ROOT_PASSWORD=${DB_PASSWORD}
     networks:
-      - assess068_net
+      - assess069_net
     restart: always
     ports:
-      - "9068:3306"
+      - "9069:3306"
     volumes:
       - db_data:/var/lib/mysql
       - ./data:/root
 
-  myadminAssess068: # service name DB Admin
-    container_name: myadminAssess068
+  myadminAssess069: # service name DB Admin
+    container_name: myadminAssess069
     image: phpmyadmin/phpmyadmin
     environment:
       - PMA_HOST=${DB_HOST}
     ports:
-      - "10068:80"
+      - "10069:80"
     networks:
-      - assess068_net
+      - assess069_net
     restart: always
 
 volumes:
   db_data:
 
 networks:
-  assess068_net:
+  assess069_net:
     driver: bridge

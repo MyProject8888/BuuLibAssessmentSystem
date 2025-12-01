@@ -1,0 +1,68 @@
+name: assess-project-test
+services:
+  assess068-app: # service name App
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: assess068-app
+    image: assess-laravel:latest
+    restart: unless-stopped
+    volumes:
+      - ./app:/var/www/html
+    depends_on:
+      - assess068-db
+    environment:
+      DB_CONNECTION: ${DB_CONNECTION}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+    networks:
+      - assess068_net
+
+  assess068-nginx: # service name Web App Server
+    image: nginx:latest
+    container_name: assess068-nginx
+    restart: unless-stopped
+    ports:
+      - "8068:80"
+    volumes:
+      - ./app:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - assess068-app
+    networks:
+      - assess068_net
+
+  assess068-db: # service name database
+    container_name: assess068-db
+    image: mysql:8.4.7
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD}
+    networks:
+      - assess068_net
+    restart: always
+    ports:
+      - "9068:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./data:/root
+
+  myadminAssess068: # service name DB Admin
+    container_name: myadminAssess068
+    image: phpmyadmin/phpmyadmin
+    environment:
+      - PMA_HOST=${DB_HOST}
+    ports:
+      - "10068:80"
+    networks:
+      - assess068_net
+    restart: always
+
+volumes:
+  db_data:
+
+networks:
+  assess068_net:
+    driver: bridge

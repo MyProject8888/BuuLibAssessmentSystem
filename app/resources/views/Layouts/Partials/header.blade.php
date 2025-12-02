@@ -13,7 +13,7 @@
 
         <div class="h-8 w-px bg-gray-800/20 mx-2 hidden md:block ml-7"></div>
 
-        <h2 class="text-gray-800 text-lg font-bold hidden md:block">ระบบลงทะเบียนเข้าร่วมฝึกอบรม</h2>
+        <h2 class="text-gray-800 text-lg font-bold hidden md:block">ระบบแบบประเมิน</h2>
     </div>
 
     <button class="bg-white border border-gray-300 text-gray-800 px-5 py-1.5 rounded hover:bg-gray-50 transition text-sm font-medium shadow-sm">

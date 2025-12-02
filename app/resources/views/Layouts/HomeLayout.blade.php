@@ -2,10 +2,12 @@
 <html lang="th">
 
 <head>
+    <!-- @vite(['resources/css/app.css', 'resources/js/app.js']) -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบลงทะเบียนเข้าร่วมฝึกอบรม</title>
+    <title>ระบบแบบประเมิน</title>
     <script src="https://cdn.tailwindcss.com"></script>
+     @stack('css')
     <script src="https://cdn.jsdelivr.net/npm/flowbite@4.0.1/dist/flowbite.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>

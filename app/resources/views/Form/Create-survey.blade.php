@@ -1,6 +1,10 @@
-@extends('Layouts.HomeLayout')
+@extends('Layouts.HeadLayout')
 
 @section('title', 'สร้างแบบสำรวจ')
+@push('css')
+<link rel="stylesheet" href="{{ asset('css/create-survey.css') }}">
+@endpush
+
 
 @section('content')
 

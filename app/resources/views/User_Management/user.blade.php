@@ -1,4 +1,4 @@
-@extends('Layouts.HomeLayout')
+@extends('Layouts.MainLayout')
 @section('content')
 
 <div class="p-6 -mt-10" >

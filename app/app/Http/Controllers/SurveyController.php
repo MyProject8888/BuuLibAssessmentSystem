@@ -9,6 +9,6 @@ class SurveyController extends Controller
 {
     public function create()
     {
-        return view('Form/create-survey');
+        return view('Form/Create-survey');
     }
 }

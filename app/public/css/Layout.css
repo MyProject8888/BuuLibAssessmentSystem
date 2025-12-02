@@ -1,0 +1,9 @@
+    @import url('root.css');
+
+    body {
+        font-family: 'Sarabun', sans-serif;
+    }
+
+    .page {
+        background-color: var(--bg-soft); /* สีพื้นหลังอ่อน */
+    }

@@ -27,7 +27,7 @@
 
     <!-- Main Content -->
     <div id="main-content" class="flex-1 overflow-y-auto bg-gray-100 relative">
-        <div class="pt-16 transition-all duration-300">
+        <div class="pt-20 transition-all duration-300">
             @yield('content')
         </div>
     </div>

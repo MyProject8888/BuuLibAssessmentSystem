@@ -1,7 +1,7 @@
 @extends('Layouts.HomeLayout')
 @section('content')
 
-<div class="p-6 -mt-20" >
+<div class="p-6 -mt-10" >
     <div class="bg-white border border-blue-500 rounded-lg shadow-lg p-4 min-h-[600px]">
         <!-- Toolbar -->
         <div class="flex justify-between items-center mb-4 bg-blue-900 p-2 rounded-t-lg">

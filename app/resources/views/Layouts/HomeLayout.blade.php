@@ -2,10 +2,9 @@
 <html lang="th">
 
 <head>
-    <!-- @vite(['resources/css/app.css', 'resources/js/app.js']) -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบแบบประเมิน</title>
+    <title>ระบบบริหารการจัดการแบบประเมิน</title>
     <script src="https://cdn.tailwindcss.com"></script>
      @stack('css')
     <script src="https://cdn.jsdelivr.net/npm/flowbite@4.0.1/dist/flowbite.min.js"></script>
@@ -17,19 +16,20 @@
     </style>
 </head>
 
-<body class="bg-gray-100 flex flex-col h-screen overflow-hidden">
+<body class="bg-gray-50">
 
-    <!-- Header -->
+    <!-- Include Header -->
     @include('Layouts.Partials.header')
 
-    <!-- Sidebar -->
-    @include('Layouts.Partials.sidebar')
+    <div class="flex pt-20"> <!-- pt-20 เพื่อเว้นที่ให้ Header -->
+        
+        <!-- Include Sidebar -->
+        @include('Layouts.Partials.sidebar')
 
-    <!-- Main Content -->
-    <div id="main-content" class="flex-1 overflow-y-auto bg-gray-100 relative">
-        <div class="pt-20 transition-all duration-300">
+        <!-- Main Content -->
+        <main class="flex-1 ml-64 p-6 min-h-screen"> <!-- ml-64 เพื่อเว้นที่ให้ Sidebar -->
             @yield('content')
-        </div>
+        </main>
     </div>
 
     <script>

@@ -4,7 +4,7 @@
     <div class="h-full px-3 pb-4 overflow-y-auto bg-white">
         <ul class="space-y-2 font-medium">
             <li>
-                <a href="{{ route('homepage') }}"
+                <a href="{{ route('Home') }}"
                     class="flex items-center p-2 text-gray-900 rounded-lg hover:bg-gray-100 group">
                     <span class="flex-1 ml-3 text-lg whitespace-nowrap">หน้าแรก</span>
                 </a>

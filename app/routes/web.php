@@ -5,7 +5,7 @@ use App\Http\Controllers\SurveyController;
 
 Route::get('/', function () {
     return view('welcome');
-});
+})->name('Home');
 
 
 Route::prefix('Form')->group(function () {

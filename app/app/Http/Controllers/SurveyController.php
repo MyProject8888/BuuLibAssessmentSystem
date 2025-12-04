@@ -11,4 +11,9 @@ class SurveyController extends Controller
     {
         return view('Form/Create-survey');
     }
+
+    public function list()
+    {
+        return view('Form/List-survey');
+    }
 }

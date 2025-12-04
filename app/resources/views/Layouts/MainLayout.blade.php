@@ -10,14 +10,11 @@
      @stack('css')
     <script src="https://cdn.jsdelivr.net/npm/flowbite@4.0.1/dist/flowbite.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Sarabun', sans-serif;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('css/Layout.css') }}">
+
 </head>
 
-<body class="bg-gray-50">
+<body class="page">
 
     <!-- Include Header -->
     @include('Layouts.Partials.header')

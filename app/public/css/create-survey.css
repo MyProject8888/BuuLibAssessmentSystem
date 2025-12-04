@@ -1,4 +1,42 @@
-    @import url('root.css');
+@import url('root.css');
 
+body {
+  font-family: 'Sarabun', sans-serif;
+}
 
-    
+.draggable-item {
+  cursor: grab;
+}
+
+.draggable-item:active {
+  cursor: grabbing;
+}
+
+.canvas-element {
+  transition: all 0.2s;
+}
+
+.canvas-element.selected {
+  border-color: #1e40af;
+  /* Blue-800 */
+  box-shadow: 0 0 0 2px #bfdbfe;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

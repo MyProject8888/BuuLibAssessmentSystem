@@ -13,6 +13,7 @@
         rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/Layout.css') }}">
 
+
 </head>
 
 <body class="page">

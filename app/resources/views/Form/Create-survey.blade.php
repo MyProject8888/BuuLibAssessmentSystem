@@ -1,10 +1,9 @@
 @extends('Layouts.HeadLayout')
 
-@section('title', 'สร้างแบบสำรวจ')
+@section('title', จัดการแบบสำรวจ')
 @push('css')
     <link rel="stylesheet" href="{{ asset('css/create-survey.css') }}">
 @endpush
-<meta name="viewport" content="width=device-width, initial-scale=1" />
 <script src="https://unpkg.com/lucide@latest"></script>
 
 

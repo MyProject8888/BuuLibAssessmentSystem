@@ -4,9 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User as Authenticatable; // เปลี่ยนจาก Model ปกติเพื่อให้ใช้ Login ได้
+use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
+    use Notifiable;
     protected $table = 'User';
     protected $primaryKey = 'User_id';
     public $timestamps = false; // เพราะเราจัดการ User_created_at เอง
@@ -22,6 +24,11 @@ class User extends Authenticatable
     ];
 
     protected $hidden = ['User_password']; // ซ่อนรหัสผ่านเวลาดึงข้อมูล
+
+    public function getAuthPassword()
+    {
+        return $this->User_password; // บอก Laravel ว่า field password ชื่ออะไร
+    }
 
     public function role()
     {

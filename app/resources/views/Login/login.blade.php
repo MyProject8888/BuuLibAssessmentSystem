@@ -48,7 +48,7 @@
         <div class="bg-white flex items-center justify-center p-8">
             <div class="w-full max-w-md space-y-8">
 
-                <form class="space-y-6" action="#" method="POST">
+                <form class="space-y-6" action="{{ route('login') }}" method="POST">
                     @csrf <div class="relative">
                         <div class="absolute inset-y-0 start-0 flex items-center ps-3.5 pointer-events-none">
                             <svg class="text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"

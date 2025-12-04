@@ -2,8 +2,13 @@
 
     body {
         font-family: 'Sarabun', sans-serif;
+        overflow: hidden;
+        max-height: 80vh;
     }
 
-    .page {
-        background-color: var(--bg-soft); /* สีพื้นหลังอ่อน */
+    .content {
+        background-color: var(--bg-soft);
+        /* สีพื้นหลังอ่อน */
+
+
     }

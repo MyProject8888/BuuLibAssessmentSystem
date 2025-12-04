@@ -24,11 +24,9 @@
 
 
     <!-- Main Content -->
-    <div id="main-content" class="">
-        <div class="pt-20">
+        <div class="content pt-20">
             @yield('content')
         </div>
-    </div>
 
     <script>
 

@@ -1,8 +1,6 @@
 @import url('root.css');
 
-body {
-  font-family: 'Sarabun', sans-serif;
-}
+
 
 .draggable-item {
   cursor: grab;

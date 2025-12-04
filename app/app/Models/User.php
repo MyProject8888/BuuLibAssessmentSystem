@@ -3,35 +3,37 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Factories\HasFactory; // แนะนำให้ใส่เพิ่มเพื่อใช้ Factory ได้สะดวก
+use Illuminate\Foundation\Auth\User as Authenticatable; // เปลี่ยนจาก Model ปกติเพื่อให้ใช้ Login ได้
 
-class User extends Model
+class User extends Authenticatable
 {
-    use HasFactory;
-
     protected $table = 'User';
     protected $primaryKey = 'User_id';
-    public $timestamps = false; // เราใช้ User_created_at ตัวเดียว Laravel จึงไม่ต้องดูแล timestamps อัตโนมัติ
+    public $timestamps = false; // เพราะเราจัดการ User_created_at เอง
 
     protected $fillable = [
         'User_name',
         'User_Email',
         'User_password',
-        'User_type',      // <--- อย่าลืมตัวนี้
         'Role_id',
-        'Status_id',
+        'User_status',
+        'User_type',
         'User_created_at'
     ];
 
-    // ความสัมพันธ์: ผู้ใช้นี้มีสถานะอะไร?
+    protected $hidden = ['User_password']; // ซ่อนรหัสผ่านเวลาดึงข้อมูล
+
+    public function role()
+    {
+        return $this->belongsTo(Role::class, 'Role_id', 'Role_id');
+    }
+
     public function status()
     {
         return $this->belongsTo(Status::class, 'Status_id', 'Status_id');
     }
-
-    // ความสัมพันธ์: ผู้ใช้นี้มีบทบาทอะไร?
-    public function role()
+    public function forms()
     {
-        return $this->belongsTo(Role::class, 'Role_id', 'Role_id');
+        return $this->hasMany(Form::class, 'User_id', 'User_id');
     }
 }

@@ -4,7 +4,7 @@
         <div class="-ml-2 bg-white p-1 rounded-2xl flex items-center gap-2 px-2">
             <!-- Placeholder for Logo -->
             <!--<img src="/home/coop/65160165/project-laravel-test/app/public/asset/images/buu-logo.png" alt="BUU Logo" class="h-10 w-10 rounded-full" object-contain>-->
-            <img src="{{ asset('asset/images/buu-logo.png') }}" alt="BUU Logo" class="h-16 w-auto object-contain">
+            <img src="{{ asset('asset/images/RMlogo_buu_library2.png') }}" alt="BUU Logo" class="h-16 w-auto object-contain">
         </div>
         <h1 class="text-3xl font-bold text-black hidden md:block" style="margin-left: 20px;">ระบบบริหารการจัดการ แบบประเมิน</h1>
     </div>

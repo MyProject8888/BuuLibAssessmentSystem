@@ -39,4 +39,4 @@ Route::prefix('Form')->group(function () {
     Route::match(['get', 'post'], '/Design', [SurveyController::class, 'create'])->name('Form.create');
 });
 
-// Route::get('/users', [UserController::class, 'index'])->name('users');
+Route::get('/users', [UserController::class, 'index'])->name('users');

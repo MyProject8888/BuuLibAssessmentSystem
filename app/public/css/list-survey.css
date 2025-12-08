@@ -26,12 +26,16 @@
     border-radius: 8px;
 }
 
+.fillter .yellobtn {
+    gap: 1%;
+}
+
 .fillter InputGroup Input {
     border: none;
     outline: none;
     background: transparent;
     margin-left: 0.5rem;
-    width: 100%;
+    width: 300px;
 }
 
 .fillter button {

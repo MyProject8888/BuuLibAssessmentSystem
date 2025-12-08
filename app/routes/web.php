@@ -5,6 +5,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\DashboardController;
 
 Route::get('/', function () {
     if (Auth::check()) {
@@ -40,3 +41,5 @@ Route::prefix('Form')->group(function () {
 });
 
 Route::get('/users', [UserController::class, 'index'])->name('users');
+
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

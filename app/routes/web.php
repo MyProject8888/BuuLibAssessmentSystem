@@ -7,19 +7,14 @@ use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\DashboardController;
 
-Route::get('/', function () {
-    if (Auth::check()) {
-        return redirect()->route('Home');
-    }
-    return redirect()->route('show.login');
-});
+Route::get('/', [AuthController::class, 'showLogin']);
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('guest')->controller(AuthController::class)->group(function () {
-    Route::prefix('Auth')->group(function () {
-        Route::get('/Login', 'showLogin')->name('show.login');
-        Route::post('/Login', 'login')->name('login');
+    Route::prefix('auth')->group(function () {
+        Route::get('/login', 'showLogin')->name('show.login');
+        Route::post('/login', 'login')->name('login');
     });
 });
 

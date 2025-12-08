@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use Auth;
+use Illuminate\Support\Facades\Auth;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,8 +16,9 @@ class CheckRole
      */
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
+        // ถ้ายังไม่ Login ให้ดีดไปหน้า Login
         if (!Auth::check()) {
-            return redirect('/login');
+            return redirect('/auth/login');
         }
 
         //ดึง Role ของคนปัจจุบันออกมา

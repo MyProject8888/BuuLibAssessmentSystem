@@ -11,7 +11,7 @@
 
 
 @section('content')
-
+<div class="flex flex-col h-[calc(100vh-5rem)]">
     <!-- Toolbar / Sub-header -->
     <div class="bg-white border-b border-gray-200 h-12 flex items-center justify-between px-4 shrink-0 z-10">
         <div class="flex items-center h-full">
@@ -45,7 +45,7 @@
     <div class="flex-1 flex overflow-hidden">
         <!-- Left Sidebar: Toolbox -->
         <aside
-            class="w-72 bg-white border-r border-gray-200 flex flex-col shrink-0 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] z-10">
+            class="w-72 bg-white border-r border-gray-200 flex flex-col shrink-0 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] z-10 ">
             <div class="p-4 border-b border-gray-100">
                 <div class="relative">
                     <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
@@ -361,7 +361,7 @@
             </div>
         </aside>
     </div>
-
+</div>
 
     <!-- Preview Modal -->
     <div id="previewModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm">

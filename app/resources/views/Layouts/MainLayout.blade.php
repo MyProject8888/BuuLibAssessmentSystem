@@ -25,7 +25,7 @@
         @include('Layouts.Partials.sidebar')
 
         <!-- Main Content -->
-        <main class="content flex-1 ml-64 p-6 "> <!-- ml-64 เพื่อเว้นที่ให้ Sidebar -->
+        <main class="content flex-1 ml-64 p-6 min-h-screen "> <!-- ml-64 เพื่อเว้นที่ให้ Sidebar -->
             @yield('content')
         </main>
     </div>

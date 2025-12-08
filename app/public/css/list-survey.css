@@ -5,12 +5,14 @@
     border-radius: var(--radius-xl);
     padding: calc(var(--spacing) * 4);
     box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+    
 
 
     InputGroup {
         background-color: var(--color-secondary);
         border: 1px solid black;
         border-radius: var(--radius-xl);
+        
     }
 
     button {
@@ -20,5 +22,5 @@
         border-radius: var(--radius-xl);
     }
 
+  
 }
-

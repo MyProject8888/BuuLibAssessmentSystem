@@ -6,8 +6,3 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 @source '../**/*.vue';
-
-
-@import "tailwindcss/preflight";
-@import "tailwindcss/utilities";
-@import "tailwindcss/components";

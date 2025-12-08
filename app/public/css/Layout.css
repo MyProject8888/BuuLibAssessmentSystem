@@ -9,4 +9,5 @@
         
         background-color: var(--bg-soft);
         /* สีพื้นหลังอ่อน */
+        max-height: calc(80vh - 5rem);
     }

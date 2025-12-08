@@ -25,7 +25,7 @@
         @include('Layouts.Partials.sidebar')
 
         <!-- Main Content -->
-        <main id="main-content" class="flex-1 ml-0 lg:ml-64 p-6 min-h-screen transition-all duration-300 ease-in-out">
+        <main id="main-content" class="content flex-1 ml-0 lg:ml-64 p-6 min-h-screen transition-all duration-300 ease-in-out">
 
             <div id="content-wrapper" class="w-full mx-auto">
                 @yield('content')

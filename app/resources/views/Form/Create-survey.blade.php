@@ -2,7 +2,7 @@
 
 @section('title', 'จัดการแบบสำรวจ')
 @push('css')
-    <link rel="stylesheet" href="{{ asset('css/create-survey.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/create-survey.css') }}?v={{ time() }}">
 @endpush
 <script src="https://unpkg.com/lucide@latest"></script>
 

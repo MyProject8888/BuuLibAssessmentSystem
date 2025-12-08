@@ -2,7 +2,7 @@
 
 @section('title', 'แบบสำรวจ')
 @push('css')
-<link rel="stylesheet" href="{{ asset('css/list-survey.css') }}">
+<link rel="stylesheet" href="{{ asset('css/list-survey.css') }}?v={{ time() }}">
 @endpush
 <script src="https://unpkg.com/lucide@latest"></script>
 
@@ -11,13 +11,13 @@
 
 
 @section('content')
-<div class="fillter grid items-center gap-3 w-full md:w-auto">
+<div class="fillter items-center gap-3 w-full md:w-auto inline-block">
     <InputGroup class="flexjustify-start">
         <MagnifyingGlassIcon />
         <Input name="search" placeholder="Search&hellip;" aria-label="Search" />
     </InputGroup>
     <div class="flex justify-end">
-        <!-- <div class="bg-gray-100 min-h-screen flex items-center justify-center"> -->
+        <div class="  flex items-center justify-center">
         <div class="btn relative inline-block text-left">
             <button id="dropdown-button" class="inline-flex justify-center w-full px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-100 focus:ring-blue-500">
                 สถานะ
@@ -38,7 +38,7 @@
                       </a>
                 </div>
             </div>
-        <!-- </div> -->
+        </div>
     </div>
         <button id="createBtn" class="px-6 py-1.5   flex items-center gap-2 cursor-pointer">
             <i data-lucide="circle-plus" class="w-4 h-4"></i> สร้างแบบประเมิน

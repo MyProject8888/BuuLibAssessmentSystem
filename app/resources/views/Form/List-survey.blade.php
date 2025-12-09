@@ -116,25 +116,61 @@
 
 
 <div class="total my-4 text-corlor-secondary flex justify-between items-center">
-    <div>ทั้งหมด : 0 รายการ</div>
+    @php
+        $surveysCollection = collect($surveys ?? []);
+        $total = $surveysCollection->count();
+        $activeCount = $surveysCollection->where('status', 'active')->count();
+        $pendingCount = $surveysCollection->where('status', 'pending')->count();
+        $inactiveCount = $surveysCollection->where('status', 'inactive')->count();
+    @endphp
+    <div>ทั้งหมด : {{ $total }} รายการ</div>
     <div class="status-grid inline-grid grid-cols-3 gap-4">
-        <div>ใช้งาน</div>
-        <div>รอดำเนินการ</div>
-        <div>ไม่ใช้งาน</div>
+        <div><span class="dot small green"></span>ใช้งาน ({{ $activeCount }})</div>
+        <div><span class="dot small orange"></span>รอดำเนินการ ({{ $pendingCount }})</div>
+        <div><span class="dot small red"></span>ไม่ใช้งาน ({{ $inactiveCount }})</div>
     </div>
 </div>
 
-<!-- card -->
-<div class="bg-neutral-primary-soft block max-w-sm p-6 border border-default rounded-base shadow-xs">
-    <svg class="w-7 h-7 mb-3 text-body" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 21v-9m3-4H7.5a2.5 2.5 0 1 1 0-5c1.5 0 2.875 1.25 3.875 2.5M14 21v-9m-9 0h14v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8ZM4 8h16a1 1 0 0 1 1 1v3H3V9a1 1 0 0 1 1-1Zm12.155-5c-3 0-5.5 5-5.5 5h5.5a2.5 2.5 0 0 0 0-5Z"/></svg>
-    <a href="#">
-        <h5 class="mb-2 text-2xl font-semibold tracking-tight text-heading">Need a help in Claim?</h5>
-    </a>
-    <p class="mb-3 text-body">Go to this step by step guideline process on how to certify for your weekly benefits:</p>
-    <a href="#" class="inline-flex font-medium items-center text-fg-brand hover:underline">
-        See our guideline
-        <svg class="w-4 h-4 ms-2 rtl:rotate-[270deg]" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 14v4.833A1.166 1.166 0 0 1 16.833 20H5.167A1.167 1.167 0 0 1 4 18.833V7.167A1.166 1.166 0 0 1 5.167 6h4.618m4.447-2H20v5.768m-7.889 2.121 7.778-7.778"/></svg>
-    </a>
+<!-- survey cards grid (dynamic) -->
+<div class="survey-grid my-6">
+    @if($surveysCollection->isEmpty())
+        <div class="empty-state p-6 bg-white rounded-base border border-default">ยังไม่มีแบบสำรวจ</div>
+    @else
+        @foreach($surveysCollection as $survey)
+            @php
+                $status = $survey->status ?? ($survey['status'] ?? 'pending');
+                $class = $status === 'active' ? 'status-green' : ($status === 'inactive' ? 'status-red' : 'status-orange');
+                $name = $survey->title ?? $survey->name ?? 'ไม่ระบุชื่อ';
+                $created = $survey->created_at ?? $survey->createdAt ?? '-';
+                $end = $survey->end_date ?? $survey->endDate ?? '-';
+                $participants = $survey->participants_count ?? $survey->participants ?? $survey->participantsCount ?? '-';
+                $owner = optional($survey->owner)->name ?? $survey->owner_name ?? $survey->created_by ?? '-';
+            @endphp
+            <div class="survey-card {{ $class }}">
+                <div class="status-dot" title="{{ $status }}"></div>
+                <h4 class="card-title">{{ $name }}</h4>
+                <div class="card-content">
+                    <div class="card-row">
+                        <div class="label">สร้างเมื่อ</div>
+                        <div class="value">{{ $created }}</div>
+                    </div>
+                    <div class="card-row">
+                        <div class="label">หมดเวลา</div>
+                        <div class="value">{{ $end }}</div>
+                    </div>
+                    <div class="card-row">
+                        <div class="label">จำนวนผู้ร่วม</div>
+                        <div class="value">{{ $participants }}</div>
+                    </div>
+                    <div class="card-row">
+                        <div class="label">สร้างโดย</div>
+                        <div class="value">{{ $owner }}</div>
+                    </div>
+                </div>
+                <button class="share-btn" aria-label="share"><i data-lucide="share-2"></i></button>
+            </div>
+        @endforeach
+    @endif
 </div>
 
 

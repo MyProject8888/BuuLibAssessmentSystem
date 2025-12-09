@@ -3,6 +3,7 @@ module.exports = {
     './resources/views/**/*.blade.php',
     './resources/js/**/*.js',
     './resources/css/**/*.css',
+    './node_modules/flowbite/**/*.js',
   ],
   theme: {
     extend: {
@@ -15,5 +16,7 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    require('flowbite/plugin')
+  ],
 };

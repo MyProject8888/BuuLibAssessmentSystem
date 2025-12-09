@@ -3,45 +3,33 @@
     <div class="px-4 space-y-3">
 
         <a href="{{ route('overview') }}" class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('overview') ? 'bg-[#FFD700] text-black font-bold border-yellow-500' : 'bg-[#FFF8DC]' }}">
-            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-            </svg>
+            <i data-lucide="layout-grid" class="w-5 h-5 mr-3 flex-shrink-0"></i>
             <span class="font-bold sidebar-text">ภาพรวม</span>
         </a>
 
         <a href="{{ route('dashboard') }}" class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('dashboard') ? 'bg-[#FFD700] text-black font-bold border-yellow-500' : 'bg-[#FFF8DC]' }}">
-            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
-            </svg>
+            <i data-lucide="bar-chart-3" class="w-5 h-5 mr-3 flex-shrink-0"></i>
             <span class="font-bold sidebar-text">แดชบอร์ด</span>
         </a>
 
         <a href="{{ route('Form.list') }}" class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('Form.list') ? 'bg-[#FFD700] text-black font-bold border-yellow-500' : 'bg-[#FFF8DC]' }}">
-            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-            </svg>
+            <i data-lucide="clipboard-list" class="w-5 h-5 mr-3 flex-shrink-0"></i>
             <span class="font-bold sidebar-text">แบบประเมิน</span>
         </a>
 
         <a href="{{ route('users') }}" class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('users') ? 'bg-[#FFD700] text-black font-bold border-yellow-500' : 'bg-[#FFF8DC]' }}">
-            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
-            </svg>
+            <i data-lucide="users" class="w-5 h-5 mr-3 flex-shrink-0"></i>
             <span class="font-bold sidebar-text">จัดการผู้ใช้</span>
         </a>
 
     </div>
     <div class="px-4 pb-6 mt-auto space-y-2">
         <button id="sidebarCollapseBtn" class="w-full flex items-center justify-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 bg-[#FFF8DC] transition-colors">
-            <svg id="collapse-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12h3" />
-            </svg>
+            <i id="collapse-icon" data-lucide="chevron-left" class="w-5 h-5"></i>
             <span class="font-bold sidebar-text ml-2">พับ</span>
         </button>
         <a href="{{ route('logout') }}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();" class="flex items-center justify-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 bg-[#FFF8DC] transition-colors">
-            <svg class="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-            </svg>
+            <i data-lucide="log-out" class="w-5 h-5 mr-2 flex-shrink-0"></i>
             <span class="font-bold sidebar-text">ออกจากระบบ</span>
         </a>
         <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
@@ -55,8 +43,90 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const sidebarNavLinks = document.querySelectorAll('.sidebar-nav-link');
         const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const mainContent = document.getElementById('mainContent');
+        const sidebarOpenBtn = document.getElementById('sidebarOpenBtn');
+        const sidebarCollapseBtn = document.getElementById('sidebarCollapseBtn');
+        const collapseIcon = document.getElementById('collapse-icon');
+        const sidebarTexts = document.querySelectorAll('.sidebar-text');
+        const sidebarNavLinks = document.querySelectorAll('.sidebar-nav-link');
+
+        // Initialize Lucide Icons
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+
+        // ฟังก์ชันเปิด/ปิด sidebar (hamburger button)
+        if (sidebarOpenBtn) {
+            sidebarOpenBtn.addEventListener('click', function() {
+                const isHidden = sidebar.classList.contains('-translate-x-full');
+                
+                if (isHidden) {
+                    // เปิด sidebar
+                    sidebar.classList.remove('-translate-x-full');
+                    overlay.classList.remove('hidden', 'pointer-events-none');
+                    overlay.classList.add('pointer-events-auto');
+                    setTimeout(() => overlay.classList.add('opacity-100'), 10);
+                    
+                    if (window.innerWidth >= 1024) {
+                        mainContent.style.marginLeft = '16rem'; // 256px = w-64
+                    }
+                    localStorage.setItem('sidebarHidden', 'false');
+                } else {
+                    // ปิด sidebar
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.remove('opacity-100', 'pointer-events-auto');
+                    overlay.classList.add('pointer-events-none');
+                    setTimeout(() => overlay.classList.add('hidden'), 500);
+                    
+                    mainContent.style.marginLeft = '0';
+                    localStorage.setItem('sidebarHidden', 'true');
+                }
+            });
+        }
+
+        // ฟังก์ชันพับ/ขยาย sidebar (collapse button)
+        if (sidebarCollapseBtn) {
+            sidebarCollapseBtn.addEventListener('click', function() {
+                const isCollapsed = sidebar.classList.contains('sidebar-collapsed');
+                
+                if (isCollapsed) {
+                    // ขยาย sidebar
+                    sidebar.classList.remove('sidebar-collapsed', 'w-20');
+                    sidebar.classList.add('w-64');
+                    mainContent.style.marginLeft = '16rem'; // 256px
+                    sidebarTexts.forEach(text => text.style.display = 'inline');
+                    collapseIcon.setAttribute('data-lucide', 'chevron-left');
+                    localStorage.setItem('sidebarCollapsed', 'false');
+                } else {
+                    // พับ sidebar
+                    sidebar.classList.add('sidebar-collapsed', 'w-20');
+                    sidebar.classList.remove('w-64');
+                    mainContent.style.marginLeft = '5rem'; // 80px
+                    sidebarTexts.forEach(text => text.style.display = 'none');
+                    collapseIcon.setAttribute('data-lucide', 'chevron-right');
+                    localStorage.setItem('sidebarCollapsed', 'true');
+                }
+                
+                // Re-initialize Lucide icons after changing
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            });
+        }
+
+        // คลิก overlay เพื่อปิด sidebar (มือถือ)
+        if (overlay) {
+            overlay.addEventListener('click', function() {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.remove('opacity-100', 'pointer-events-auto');
+                overlay.classList.add('pointer-events-none');
+                setTimeout(() => overlay.classList.add('hidden'), 500);
+                mainContent.style.marginLeft = '0';
+                localStorage.setItem('sidebarHidden', 'true');
+            });
+        }
 
         // เพิ่ม event listener ให้ทุกปุ่มนำทาง
         sidebarNavLinks.forEach(link => {
@@ -64,20 +134,42 @@
                 // ตรวจสอบว่า sidebar ถูกย่อ (collapsed) อยู่หรือไม่
                 if (sidebar.classList.contains('sidebar-collapsed')) {
                     // ขยาย sidebar ก่อนนำทาง
-                    const collapseBtn = document.getElementById('sidebarCollapseBtn');
-                    if (collapseBtn) {
-                        collapseBtn.click(); // เรียกใช้ฟังก์ชันขยาย sidebar
+                    if (sidebarCollapseBtn) {
+                        sidebarCollapseBtn.click();
                     }
-
+                    
                     // หน่วงเวลาเล็กน้อยเพื่อให้ animation เสร็จก่อนนำทาง
                     e.preventDefault();
                     const href = this.getAttribute('href');
                     setTimeout(() => {
                         window.location.href = href;
-                    }, 300); // รอ 300ms ให้ sidebar ขยายเสร็จ
+                    }, 300);
                 }
-                // ถ้า sidebar ไม่ถูกย่อ ให้นำทางตามปกติ
             });
+        });
+
+        // โหลดสถานะ sidebar จาก localStorage
+        window.addEventListener('load', function() {
+            const isHidden = localStorage.getItem('sidebarHidden') === 'true';
+            const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            
+            if (isHidden) {
+                sidebar.classList.add('-translate-x-full');
+                mainContent.style.marginLeft = '0';
+            } else if (isCollapsed) {
+                sidebar.classList.add('sidebar-collapsed', 'w-20');
+                sidebar.classList.remove('w-64');
+                mainContent.style.marginLeft = '5rem'; // 80px
+                sidebarTexts.forEach(text => text.style.display = 'none');
+                collapseIcon.setAttribute('data-lucide', 'chevron-right');
+                
+                // Re-initialize icons
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            } else {
+                mainContent.style.marginLeft = '16rem'; // 256px (default)
+            }
         });
     });
 </script>

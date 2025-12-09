@@ -20,7 +20,7 @@
                 <i data-lucide="arrow-left" class="w-4 h-4"></i> กลับ
             </button>
             <button
-                class="h-full px-6 text-primary-600 bg-blue-50 border-r border-gray-200 font-bold border-b-2 border-blue-600 flex items-center gap-2 cursor-pointer">
+                class="h-full px-6 text-blue-600 hover:text-blue-600 hover:bg-blue-50 border-r border-gray-200 font-medium transition flex items-center gap-2 cursor-pointer">
                 <i data-lucide="pen-tool" class="w-4 h-4"></i> ออกแบบ
             </button>
             <button id="previewBtn"
@@ -363,9 +363,85 @@
     </div>
 </div>
 
+    <!-- Manage Survey Modal -->
+    <div id="manageSurveyModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-gray-100 flex items-center justify-between bg-white">
+                <h3 class="font-bold text-lg text-blue-900">จัดการแบบประเมิน</h3>
+                <button id="closeManageModal" class="text-gray-400 hover:text-gray-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">วันที่เริ่ม</label>
+                        <div class="relative">
+                            <input type="datetime-local" id="surveyStartDate" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">วันที่สิ้นสุด</label>
+                        <div class="relative">
+                            <input type="datetime-local" id="surveyEndDate" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">จำกัดจำนวน</label>
+                        <input type="number" id="surveyLimit" value="100" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500 text-center">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">บทบาท</label>
+                        <select id="surveyRole" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500 bg-white">
+                            <option value="all">ทุกคน</option>
+                            <option value="student">นักศึกษา</option>
+                            <option value="staff">บุคลากร</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-500">สถานะ:</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm text-gray-500">แบบร่าง</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="surveyStatus" class="sr-only peer">
+                                <div class="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green-500"></div>
+                            </label>
+                            <span class="text-sm text-green-600">ใช้งานอยู่</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-500">ซ่อน</span>
+                         <div class="flex items-center gap-2">
+                            <i data-lucide="lock" class="w-4 h-4 text-yellow-500"></i>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="surveyHidden" class="sr-only peer">
+                                <div class="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                            <i data-lucide="lock" class="w-4 h-4 text-yellow-500"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative">
+                    <input type="text" id="surveyLink" value="https://BuuLib001..." readonly class="w-full border border-gray-300 rounded-full pl-4 pr-20 py-2 text-sm text-gray-600 bg-gray-50">
+                    <button id="copyLinkBtn" class="absolute right-1 top-1 bottom-1 bg-blue-900 text-white px-4 rounded-full text-xs hover:bg-blue-800 transition">คัดลอก</button>
+                </div>
+
+                <button id="confirmSaveBtn" class="w-full bg-white border border-gray-300 text-gray-700 py-2 rounded hover:bg-gray-50 transition font-medium">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Preview Modal -->
     <div id="previewModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
             <div class="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
                 <h3 class="font-semibold text-gray-800 flex items-center gap-2">
                     <i data-lucide="eye" class="w-4 h-4 text-blue-600"></i> ตัวอย่างแบบฟอร์ม
@@ -376,7 +452,7 @@
                 </button>
             </div>
             <div class="p-0 overflow-y-auto bg-gray-100 flex-1">
-                <div class="max-w-2xl mx-auto my-8 bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden">
+                <div class="max-w-3xl mx-auto my-8 bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden">
                     <div class="h-2 bg-blue-600 w-full"></div>
                     <div class="p-8">
                         <h1 id="previewTitle" class="text-2xl font-bold text-gray-900 mb-2"></h1>
@@ -1988,32 +2064,98 @@
             });
         }
 
-        // Save
-        document.getElementById('saveBtn').addEventListener('click', async () => {
-            const title = document.getElementById('surveyTitle').value;
-            const desc = document.getElementById('surveyDesc').value;
+        // Manage Survey Modal Logic
+        const manageSurveyModal = document.getElementById('manageSurveyModal');
+        const closeManageModal = document.getElementById('closeManageModal');
+        const confirmSaveBtn = document.getElementById('confirmSaveBtn');
+        const copyLinkBtn = document.getElementById('copyLinkBtn');
+        const surveyLink = document.getElementById('surveyLink');
 
-            try {
-                const res = await fetch('/save-survey', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                    },
-                    // If pages exist, send full pages structure; otherwise send elements for backward compatibility
-                    body: JSON.stringify({
-                        title,
-                        description: desc,
-                        pages: state.pages || undefined,
-                        elements: state.elements
-                    })
-                });
-                const data = await res.json();
-                alert('บันทึกแบบสอบถามเรียบร้อยแล้ว! ID: ' + data.id);
-            } catch (e) {
-                alert('เกิดข้อผิดพลาดในการบันทึก');
-            }
+        // Open modal on Save button click
+        document.getElementById('saveBtn').addEventListener('click', () => {
+            manageSurveyModal.classList.remove('hidden');
+            manageSurveyModal.classList.add('flex');
         });
+
+        // Close modal
+        if (closeManageModal) {
+            closeManageModal.addEventListener('click', () => {
+                manageSurveyModal.classList.add('hidden');
+                manageSurveyModal.classList.remove('flex');
+            });
+        }
+
+        // Copy Link
+        if (copyLinkBtn) {
+            copyLinkBtn.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(surveyLink.value);
+                    const originalText = copyLinkBtn.textContent;
+                    copyLinkBtn.textContent = 'คัดลอกแล้ว';
+                    setTimeout(() => copyLinkBtn.textContent = originalText, 1500);
+                } catch (err) {
+                    surveyLink.select();
+                    document.execCommand('copy');
+                    const originalText = copyLinkBtn.textContent;
+                    copyLinkBtn.textContent = 'คัดลอกแล้ว';
+                    setTimeout(() => copyLinkBtn.textContent = originalText, 1500);
+                }
+            });
+        }
+
+        // Confirm Save (inside modal)
+        if (confirmSaveBtn) {
+            confirmSaveBtn.addEventListener('click', async () => {
+                const title = document.getElementById('surveyTitle').value;
+                const desc = document.getElementById('surveyDesc').value;
+                
+                // Collect additional settings
+                const startDate = document.getElementById('surveyStartDate').value;
+                const endDate = document.getElementById('surveyEndDate').value;
+                const limit = document.getElementById('surveyLimit').value;
+                const role = document.getElementById('surveyRole').value;
+                const status = document.getElementById('surveyStatus').checked ? 'active' : 'draft';
+                const hidden = document.getElementById('surveyHidden').checked;
+
+                try {
+                    const res = await fetch('/save-survey', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                        },
+                        body: JSON.stringify({
+                            title,
+                            description: desc,
+                            pages: state.pages || undefined,
+                            elements: state.elements,
+                            // Send additional settings
+                            startDate,
+                            endDate,
+                            limit,
+                            role,
+                            status,
+                            hidden
+                        })
+                    });
+                    const data = await res.json();
+                    alert('บันทึกแบบสอบถามเรียบร้อยแล้ว! ID: ' + data.id);
+                    
+                    // Update link with real ID if available
+                    if (data.id) {
+                        surveyLink.value = window.location.origin + '/survey/' + data.id;
+                    }
+                    
+                    // Optional: Close modal after save
+                    // manageSurveyModal.classList.add('hidden');
+                    // manageSurveyModal.classList.remove('flex');
+                    
+                } catch (e) {
+                    console.error(e);
+                    alert('เกิดข้อผิดพลาดในการบันทึก');
+                }
+            });
+        }
 
         // Preview Logic: paginated preview (show one page at a time)
         const previewModal = document.getElementById('previewModal');

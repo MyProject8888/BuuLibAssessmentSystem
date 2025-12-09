@@ -72,6 +72,7 @@
     white-space: nowrap; /* ป้องกันข้อความขึ้นบรรทัดใหม่ */
 }
 
+
 /* Survey cards layout and styles */
 .survey-grid {
     display: grid;

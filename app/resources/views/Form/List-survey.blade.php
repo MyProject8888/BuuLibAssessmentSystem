@@ -108,7 +108,7 @@
             </div>
         </div>
 
-        <button id="createBtn" class="px-6 py-1.5   flex items-center gap-2 cursor-pointer">
+        <button type="button" id="createBtn" onclick="location.href='{{ route('Form.create') }}'" class="px-6 py-1.5   flex items-center gap-2 cursor-pointer">
             <i data-lucide="circle-plus" class="w-4 h-4"></i> สร้างแบบประเมิน
         </button>
     </div>

@@ -15,7 +15,7 @@
     <!-- Toolbar / Sub-header -->
     <div class="bg-white border-b border-gray-200 h-12 flex items-center justify-between px-4 shrink-0 z-10">
         <div class="flex items-center h-full">
-            <button onclick="window.location.href='/survey-list'"
+            <button onclick="location.href='{{ route('Form.list') }}'"
                 class="h-full px-6 text-gray-600 hover:text-blue-600 hover:bg-blue-50 border-r border-gray-200 font-medium transition flex items-center gap-2 cursor-pointer">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i> กลับ
             </button>

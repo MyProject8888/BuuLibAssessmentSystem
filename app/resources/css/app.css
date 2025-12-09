@@ -1,8 +1,37 @@
-/* filepath: /home/coop/65160149/testbuild/app/resources/css/app.css */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import 'tailwindcss';
 @import 'flowbite';
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@theme {
+    /* FONTS */
+    --font-sans: 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'system-ui', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'Noto Sans', 'sans-serif', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-body: 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'system-ui', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'Noto Sans', 'sans-serif', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'monospace';
+
+    /* COLORS */
+    --color-neutral-primary-soft: #ffffff;
+    --color-neutral-primary-medium: #f9fafb;
+    --color-neutral-secondary-medium: #f3f4f6;
+    --color-neutral-tertiary: #e5e7eb;
+    --color-neutral-tertiary-medium: #d1d5db;
+
+    --color-heading: #111827;
+    --color-body: #4b5563;
+    --color-body-subtle: #6b7280;
+
+    --color-brand: #1d4ed8;
+    --color-brand-strong: #1e40af;
+    --color-brand-medium: #93c5fd;
+    
+    --color-default: #e5e7eb;
+    --color-default-medium: #d1d5db;
+
+    --color-fg-danger: #dc2626;
+
+    /* BORDER RADIUS */
+    --radius-base: 0.5rem;
+    --radius-lg: 0.75rem;
+}
 
 
 

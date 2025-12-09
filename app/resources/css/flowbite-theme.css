@@ -1,0 +1,30 @@
+@theme {
+    /* FONTS */
+    --font-sans: 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'system-ui', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'Noto Sans', 'sans-serif', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-body: 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'system-ui', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'Noto Sans', 'sans-serif', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'monospace';
+
+    /* COLORS */
+    --color-neutral-primary-soft: var(--color-white);
+    --color-neutral-primary-medium: var(--color-gray-50);
+    --color-neutral-secondary-medium: var(--color-gray-100);
+    --color-neutral-tertiary: var(--color-gray-200);
+    --color-neutral-tertiary-medium: var(--color-gray-300);
+
+    --color-heading: var(--color-gray-900);
+    --color-body: var(--color-gray-600);
+    --color-body-subtle: var(--color-gray-500);
+
+    --color-brand: var(--color-blue-700);
+    --color-brand-strong: var(--color-blue-800);
+    --color-brand-medium: var(--color-blue-300);
+    
+    --color-default: var(--color-gray-200);
+    --color-default-medium: var(--color-gray-300);
+
+    --color-fg-danger: var(--color-red-600);
+
+    /* BORDER RADIUS */
+    --radius-base: 0.5rem;
+    --radius-lg: 0.75rem;
+}

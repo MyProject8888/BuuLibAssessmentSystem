@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OverviewController;
 
 Route::get('/', [AuthController::class, 'showLogin']);
 
@@ -35,6 +36,10 @@ Route::prefix('Form')->group(function () {
     Route::match(['get', 'post'], '/Design', [SurveyController::class, 'create'])->name('Form.create');
 });
 
+Route::get('/overview', [OverviewController::class, 'index'])->name('overview');
+
+
 Route::get('/users', [UserController::class, 'index'])->name('users');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+

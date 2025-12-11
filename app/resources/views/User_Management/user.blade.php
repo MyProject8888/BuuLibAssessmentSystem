@@ -2,6 +2,7 @@
 @section('content')
 
 <div class="p-6 -mt-10" >
+    
     <div class="bg-white border border-blue-500 rounded-lg shadow-lg p-4 min-h-[600px]">
         <!-- Toolbar -->
         <div class="flex justify-between items-center mb-4 bg-blue-900 p-2 rounded-t-lg">
@@ -55,9 +56,9 @@
                         <td class="px-6 py-4 text-center">
                             <div class="flex items-center justify-center">
                                 <label class="relative inline-flex items-center cursor-pointer">
-                                    <input type="checkbox" value="" class="sr-only peer" {{ $user->status->Status_name == 'Active' ? 'checked' : '' }}>
+                                    <input type="checkbox" value="" class="sr-only peer" {{ $user->User_status == '1' ? 'checked' : '' }}>
                                     <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-400"></div>
-                                    @if($user->status->Status_name == 'Active')
+                                    @if($user->User_status == '1') 
                                         <span class="ml-2 text-sm font-medium text-green-600">ใช้งาน</span>
                                     @else
                                         <span class="ml-2 text-sm font-medium text-red-500 bg-red-100 px-2 py-0.5 rounded">ไม่ใช้งาน</span>

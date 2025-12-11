@@ -10,7 +10,7 @@ class UserController extends Controller
     public function index()
     {
         // ดึงข้อมูล User พร้อม Role และ Status
-        $users = User::with(['role', 'status'])->get();
+        $users = User::with(['role'])->get();
         
         return view('User_Management.user', compact('users'));
     }

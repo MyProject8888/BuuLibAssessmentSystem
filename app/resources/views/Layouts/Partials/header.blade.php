@@ -8,8 +8,31 @@
         </div>
         <h1 class="text-3xl font-bold text-black hidden md:block" style="margin-left: 20px;">ระบบบริหารการจัดการ แบบประเมิน</h1>
     </div>
+
     <div class="text-right text-sm font-medium text-black">
-        <div>ชื่อ: John Cena</div>
-        <div>สิทธิ์: Super Admin</div>
+        @auth
+            <div>
+                ชื่อ:
+                {{
+                    auth()->user()->User_name
+                    ?? auth()->user()->Username
+                    ?? auth()->user()->username
+                    ?? auth()->user()->name
+                    ?? auth()->user()->email
+                    ?? 'ไม่ระบุ'
+                }}
+            </div>
+            <div>
+                สิทธิ์:
+                {{
+                    optional(optional(auth()->user())->role)->Role_name
+                    ?? auth()->user()->Type
+                    ?? auth()->user()->role_name
+                    ?? 'ไม่ระบุ'
+                }}
+            </div>
+        @else
+            <a href="{{ route('login') }}" class="inline-block px-3 py-1 bg-white text-black rounded">เข้าสู่ระบบ</a>
+        @endauth
     </div>
 </header>

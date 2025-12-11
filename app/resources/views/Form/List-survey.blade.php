@@ -98,6 +98,8 @@
 </div>
 
 
+
+
 <div class="total my-4 text-corlor-secondary flex justify-between items-center">
     @php
     $surveysCollection = collect($surveys ?? []);

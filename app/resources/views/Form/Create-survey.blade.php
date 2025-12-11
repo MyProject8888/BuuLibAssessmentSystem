@@ -2138,21 +2138,36 @@
                             hidden
                         })
                     });
-                    const data = await res.json();
-                    alert('บันทึกแบบสอบถามเรียบร้อยแล้ว! ID: ' + data.id);
-                    
+
+                    // If server returned non-2xx, try to extract useful message
+                    if (!res.ok) {
+                        let text = '';
+                        try {
+                            // try JSON first
+                            const j = await res.json();
+                            text = j.message || JSON.stringify(j);
+                        } catch (err) {
+                            try { text = await res.text(); } catch (e) { text = res.statusText }
+                        }
+                        console.error('Save failed', res.status, text);
+                        alert('เกิดข้อผิดพลาดในการบันทึก (เซิร์ฟเวอร์ตอบ: ' + res.status + ')\n' + text);
+                        return;
+                    }
+
+                    // parse successful JSON response
+                    let data = {};
+                    try { data = await res.json(); } catch (err) { /* ignore parse errors */ }
+
+                    alert('บันทึกแบบสอบถามเรียบร้อยแล้ว! ID: ' + (data.id || 'n/a'));
+
                     // Update link with real ID if available
                     if (data.id) {
                         surveyLink.value = window.location.origin + '/survey/' + data.id;
                     }
-                    
-                    // Optional: Close modal after save
-                    // manageSurveyModal.classList.add('hidden');
-                    // manageSurveyModal.classList.remove('flex');
-                    
+
                 } catch (e) {
                     console.error(e);
-                    alert('เกิดข้อผิดพลาดในการบันทึก');
+                    alert('เกิดข้อผิดพลาดในการบันทึก (ไม่สามารถเชื่อมต่อไปยังเซิร์ฟเวอร์ได้)');
                 }
             });
         }

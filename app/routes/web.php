@@ -41,6 +41,8 @@ Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->
 Route::prefix('Form')->group(function () {
     Route::get('/', [SurveyController::class, 'list'])->name('Form.list');
     Route::match(['get', 'post'], '/Design', [SurveyController::class, 'create'])->name('Form.create');
+    // Public route for taking/responding to a survey by id
+    Route::get('/{id}', [SurveyController::class, 'take'])->name('Form.take');
 });
 
 Route::get('/overview', [OverviewController::class, 'index'])->name('overview');

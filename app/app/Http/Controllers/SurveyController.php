@@ -84,4 +84,33 @@ class SurveyController extends Controller
 
         return response()->json(['id' => $form->Form_id], 201);
     }
+
+    /**
+     * Show survey for respondents (take survey).
+     * Loads the saved JSON from `Form_json` if available and passes it to the view.
+     */
+    public function take($id)
+    {
+        $form = Form::find($id);
+        if (!$form) {
+            abort(404);
+        }
+
+        // If Form_json exists and is an array, use it. Otherwise build a minimal structure.
+        $json = $form->Form_json;
+        if (!is_array($json) || empty($json)) {
+            $json = [
+                'title' => $form->Form_name ?? 'Untitled Survey',
+                'description' => '',
+                'pages' => [
+                    [
+                        'name' => 'หน้าที่ 1',
+                        'elements' => []
+                    ]
+                ]
+            ];
+        }
+
+        return view('Form.Form', ['survey' => $json, 'formModel' => $form]);
+    }
 }

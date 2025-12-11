@@ -3,6 +3,10 @@
 @section('content')
     <div class="space-y-6">
         {{-- Time Period Section --}}
+        {{-- CHANGES: ปรับ date picker ให้ responsive และ fit กับหน้าเว็บ
+             - เพิ่มขนาดคอนเทนเนอร์ของ date picker (`w-36 sm:w-40 md:w-48`) และใส่ `w-full` ให้ input
+             - เก็บสคริปต์ Chart.js ไว้ตามเดิมเพื่อให้กราฟแสดงผลเหมือนเดิม
+        --}}
         <div
             class="bg-[#003366] rounded-lg p-6 flex flex-col md:flex-row items-center justify-between text-white shadow-md">
             <div>
@@ -10,12 +14,12 @@
                 <p class="text-blue-200 text-sm">เลือกช่วงเวลาเพื่อดูข้อมูลแบบประเมิน</p>
             </div>
             <div class="flex items-center gap-4 mt-4 md:mt-0">
-                <div class="flex items-center bg-white rounded-md px-3 py-2">
-                    <input type="date" class="text-gray-700 bg-transparent border-none focus:ring-0 p-0 text-sm">
+                <div class="flex items-center bg-white rounded-md px-3 py-2 w-36 sm:w-40 md:w-48">
+                    <input type="date" class="w-full text-gray-700 bg-transparent border-none focus:ring-0 p-0 text-sm">
                 </div>
                 <span class="font-bold text-lg">ถึง</span>
-                <div class="flex items-center bg-white rounded-md px-3 py-2">
-                    <input type="date" class="text-gray-700 bg-transparent border-none focus:ring-0 p-0 text-sm">
+                <div class="flex items-center bg-white rounded-md px-3 py-2 w-36 sm:w-40 md:w-48">
+                    <input type="date" class="w-full text-gray-700 bg-transparent border-none focus:ring-0 p-0 text-sm">
                 </div>
             </div>
         </div>
@@ -67,7 +71,7 @@
                 <div class="flex justify-between items-start">
                     <div>
                         <h3 class="text-gray-500 font-medium mb-1">การแจ้งเตือนล่าสุด</h3>
-                        <div class="mt-3 flex items-start gap-0">
+                        <div class="mt-3 flex items-start gap-3">
                             <span class="inline-flex items-center justify-center bg-red-500 text-white rounded-full h-5 w-5 text-xs font-bold">!</span>
                             <p class="text-sm text-red-500">แบบฟอร์ม A ใกล้จะหมดอายุการทำแล้ว</p>
                         </div>
@@ -101,25 +105,21 @@
         </div>
     </div>
 
-    @push('scripts')
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                // Pie Chart
-                const pieCtx = document.getElementById('pieChart').getContext('2d');
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Inline chart initialization so scripts are output directly in this view
+        document.addEventListener('DOMContentLoaded', function () {
+            // Pie Chart
+            const pieEl = document.getElementById('pieChart');
+            if (pieEl && pieEl.getContext) {
+                const pieCtx = pieEl.getContext('2d');
                 new Chart(pieCtx, {
                     type: 'pie',
                     data: {
                         labels: ['ดีมาก 45%', 'ดี 35%', 'ปานกลาง 14%', 'พอใช้ 4%', 'ต้องปรับปรุง 1%'],
                         datasets: [{
                             data: [45, 35, 14, 4, 1],
-                            backgroundColor: [
-                                '#22C55E', // Green-500
-                                '#3B82F6', // Blue-500
-                                '#F59E0B', // Yellow-500
-                                '#EF4444', // Red-500
-                                '#7F1D1D'  // Red-900 (Darker)
-                            ],
+                            backgroundColor: ['#22C55E', '#3B82F6', '#F59E0B', '#EF4444', '#7F1D1D'],
                             borderWidth: 0
                         }]
                     },
@@ -127,19 +127,16 @@
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
-                            legend: {
-                                position: 'right',
-                                labels: {
-                                    usePointStyle: true,
-                                    pointStyle: 'circle'
-                                }
-                            }
+                            legend: { position: 'right', labels: { usePointStyle: true, pointStyle: 'circle' } }
                         }
                     }
                 });
+            }
 
-                // Bar Chart
-                const barCtx = document.getElementById('barChart').getContext('2d');
+            // Bar Chart
+            const barEl = document.getElementById('barChart');
+            if (barEl && barEl.getContext) {
+                const barCtx = barEl.getContext('2d');
                 new Chart(barCtx, {
                     type: 'bar',
                     data: {
@@ -147,12 +144,7 @@
                         datasets: [{
                             label: 'คะแนนเฉลี่ย (เต็ม 5)',
                             data: [4.8, 4.6, 3.2, 4.2],
-                            backgroundColor: [
-                                '#10B981', // Emerald
-                                '#10B981', // Emerald
-                                '#EF4444', // Red
-                                '#10B981'  // Emerald
-                            ],
+                            backgroundColor: ['#10B981', '#10B981', '#EF4444', '#10B981'],
                             borderRadius: 4,
                             barThickness: 40
                         }]
@@ -161,36 +153,14 @@
                         responsive: true,
                         maintainAspectRatio: false,
                         scales: {
-                            y: {
-                                beginAtZero: true,
-                                max: 5,
-                                grid: {
-                                    borderDash: [2, 2]
-                                }
-                            },
-                            x: {
-                                grid: {
-                                    display: false
-                                }
-                            }
+                            y: { beginAtZero: true, max: 5, grid: { borderDash: [2, 2] } },
+                            x: { grid: { display: false } }
                         },
-                        plugins: {
-                            legend: {
-                                display: false
-                            },
-                            title: {
-                                display: true,
-                                text: '',
-                                font: {
-                                    size: 12,
-                                    weight: 'normal'
-                                },
-                                color: '#6B7280'
-                            }
-                        }
+                        plugins: { legend: { display: false }, title: { display: true, text: '', font: { size: 12, weight: 'normal' }, color: '#6B7280' } }
                     }
                 });
-            });
-        </script>
-    @endpush
+            }
+        });
+    </script>
+    {{-- CHANGES: ย้ายสคริปต์ Chart.js มาเป็น inline ใน view นี้แทนการใช้ @push เพื่อไม่ต้องแก้ MainLayout --}}
 @endsection

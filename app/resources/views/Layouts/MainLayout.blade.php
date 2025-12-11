@@ -13,18 +13,18 @@
     <link rel="stylesheet" href="{{ asset('css/Layout.css') }}?v={{ time() }}">
 </head>
 
-<body class="page bg-gray-50">
+<body >
 
     <!-- Include Header -->
     @include('Layouts.Partials.header')
 
-    <div class="flex pt-24">
+    <div class="flex pt-20">
         
         <!-- Include Sidebar -->
         @include('Layouts.Partials.sidebar')
 
         <!-- Main Content -->
-        <main id="mainContent" class="flex-1 p-6 min-h-screen transition-all duration-500 ease-in-out" style="margin-left: 16rem;">
+        <main id="mainContent" class="content flex-1 p-6  transition-all duration-500 ease-in-out" style="margin-left: 16rem;">
             @yield('content')
         </main>
     </div>

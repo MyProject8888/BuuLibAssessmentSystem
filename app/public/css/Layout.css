@@ -5,8 +5,11 @@
         overflow: hidden;
     }
 
-    .content {
+    body .content {
         background-color: var(--bg-soft);
+        min-height: 90vh;
+        max-height: 90vh;
+
     }
 
     /* Sidebar Collapsible Styles */

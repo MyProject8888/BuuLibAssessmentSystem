@@ -17,7 +17,7 @@
 
 </head>
 
-<body class="page">
+<body >
 
     <!-- Header -->
     @include('Layouts.Partials.header')

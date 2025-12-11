@@ -1,14 +1,14 @@
 @extends('Layouts.MainLayout')
 
 @section('content')
-    <div class="space-y-6">
+    <div class="space-y-5">
         {{-- Time Period Section --}}
         {{-- CHANGES: ปรับ date picker ให้ responsive และ fit กับหน้าเว็บ
              - เพิ่มขนาดคอนเทนเนอร์ของ date picker (`w-36 sm:w-40 md:w-48`) และใส่ `w-full` ให้ input
              - เก็บสคริปต์ Chart.js ไว้ตามเดิมเพื่อให้กราฟแสดงผลเหมือนเดิม
         --}}
         <div
-            class="bg-[#003366] rounded-lg p-6 flex flex-col md:flex-row items-center justify-between text-white shadow-md">
+            class="bg-[#003366] rounded-lg p-3 flex flex-col md:flex-row items-center justify-between text-white shadow-md">
             <div>
                 <h2 class="text-xl font-bold">ช่วงเวลา</h2>
                 <p class="text-blue-200 text-sm">เลือกช่วงเวลาเพื่อดูข้อมูลแบบประเมิน</p>

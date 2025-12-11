@@ -4,8 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
         // 1. สร้างตาราง Role (ต้องมาก่อน User)
@@ -15,13 +14,6 @@ return new class extends Migration
             // Primary Key กำหนดอัตโนมัติจาก autoIncrement
         });
 
-        //  สร้างตาราง Status (ตัวปัญหา! ต้องมีตรงนี้)
-        if (!Schema::hasTable('Status')) {
-            Schema::create('Status', function (Blueprint $table) {
-                $table->integer('Status_id')->autoIncrement()->comment('ไอดีสถานะ');
-                $table->string('Status_name', 50)->comment('ชื่อสถานะ');
-            });
-        }
         // 2. สร้างตาราง User (ต้องมาก่อน Form)
         // Schema::create('User', function (Blueprint $table) {
         //     $table->integer('User_id')->autoIncrement()->comment('เลขไอดีของผู้ใช้');
@@ -49,13 +41,13 @@ return new class extends Migration
                 $table->enum('User_type', ['internal', 'external'])->default('external');
 
                 $table->integer('Role_id');    // <--- เช็คว่ามีบรรทัดนี้ไหม
-                $table->integer('Status_id');  // <--- ตัวปัญหา! ต้องมีบรรทัดนี้ครับ ไม่งั้น Error
+                $table->enum('User_status', ['0', '1'])->default('1')->comment('ใช้งาน (1), ไม่ใช้ (0)');  // <--- ตัวปัญหา! ต้องมีบรรทัดนี้ครับ ไม่งั้น Error
 
                 $table->dateTime('User_created_at')->useCurrent();
 
                 // Foreign Keys (ต้องมีคอลัมน์ข้างบนก่อน ถึงจะผูกด้านล่างได้)
                 $table->foreign('Role_id')->references('Role_id')->on('Role');
-                $table->foreign('Status_id')->references('Status_id')->on('Status');
+
             });
         }
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SurveyController;
@@ -29,23 +30,18 @@ Route::middleware('auth')->group(function () {
             return view('User_Management.user');
         })->name('users');
     });
+});
 
-    Route::prefix('Form')->group(function () {
+// Route to redirect to Google's OAuth page
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+
+// Route to handle the callback from Google
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+
+Route::prefix('Form')->group(function () {
     Route::get('/', [SurveyController::class, 'list'])->name('Form.list');
     Route::match(['get', 'post'], '/Design', [SurveyController::class, 'create'])->name('Form.create');
-    // Save survey payload (called from builder JS)
-    Route::post('/save', [SurveyController::class, 'store'])->name('Form.save');
-    // Backwards-compatible endpoint used by the frontend
-    Route::post('/save-survey', [SurveyController::class, 'store']);
 });
-});
-
-// Keep a root-level endpoint for legacy frontend POST path `/save-survey`
-Route::post('/save-survey', [SurveyController::class, 'store']);
-
-
-
-
 
 Route::get('/overview', [OverviewController::class, 'index'])->name('overview');
 

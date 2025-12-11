@@ -13,10 +13,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 2. เรียก StatusSeeder ที่เราเพิ่งสร้าง (เพื่อให้มี Status 1, 2 ก่อน)
-        $this->call([
-            StatusSeeder::class,
-        ]);
 
         // 3. สร้าง Role ตัวอย่าง (เพราะ User ต้องใช้ Role_id)
         $role = Role::create([
@@ -30,7 +26,7 @@ class DatabaseSeeder extends Seeder
             'User_password' => Hash::make('password'), // เข้ารหัสรหัสผ่าน
             'User_type' => 'internal',
             'Role_id' => $role->Role_id,     // เอา ID จาก Role ที่เพิ่งสร้าง
-            'Status_id' => 1,                // ให้เป็นสถานะ Active (จาก StatusSeeder)
+            'User_status' => '1',                // ให้เป็นสถานะ Active (จาก StatusSeeder)
         ]);
     }
 }

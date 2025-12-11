@@ -63,7 +63,7 @@
                             <div class="flex-grow border-t border-gray-200"></div>
                         </div>
 
-                        <a href="#"
+                        <a href="{{ route('auth.google.redirect') }}"
                             class="flex items-center justify-center w-full px-4 py-3 text-gray-700 transition-colors duration-200 transform bg-white border border-gray-300 rounded-lg hover:bg-gray-50 shadow-sm gap-2">
                             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
                                 <path

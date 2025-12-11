@@ -35,10 +35,6 @@ class User extends Authenticatable
         return $this->belongsTo(Role::class, 'Role_id', 'Role_id');
     }
 
-    public function status()
-    {
-        return $this->belongsTo(Status::class, 'Status_id', 'Status_id');
-    }
     public function forms()
     {
         return $this->hasMany(Form::class, 'User_id', 'User_id');

@@ -8,8 +8,6 @@
     <title>ระบบบริหารการจัดการแบบประเมิน</title>
     @stack('css')
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="{{ asset('css/Layout.css') }}?v={{ time() }}">
 </head>
 
@@ -28,12 +26,6 @@
             @yield('content')
         </main>
     </div>
-
-    <script>
-        // Initialize Lucide Icons
-        lucide.createIcons();
-    </script>
-
 
 </body>
 

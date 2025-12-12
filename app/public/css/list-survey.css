@@ -61,7 +61,20 @@
     outline: none;
     background: transparent;
     margin-left: 0.5rem;
-    width: 300px;
+    /* Make the input fluid; width is controlled by its container's flex size. */
+    width: 100%;
+    max-width: 900px; /* allow it to grow on large screens */
+}
+
+/* Responsive container for the search input (the HTML uses a .relative wrapper) */
+.fillter .relative {
+    flex: 1 1 420px;
+    min-width: 160px;
+    max-width: 100%;
+}
+
+@media (min-width: 1024px) {
+    .fillter .relative { max-width: 720px; }
 }
 
 .fillter button {
@@ -201,6 +214,21 @@
 .status-grid .dot.green { background: #4caf50; }
 .status-grid .dot.orange { background: #f39c12; }
 .status-grid .dot.red { background: #e74c3c; }
+
+/* General utility: small colored dot used across the UI (dropdowns, lists, etc.)
+   This allows using <span class="dot small green"></span> outside of
+   the `.status-grid` container (e.g. inside dropdown menu items). */
+.dot.small {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: .5rem;
+    vertical-align: middle;
+}
+.dot.green { background: #4caf50; }
+.dot.orange { background: #f39c12; }
+.dot.red { background: #e74c3c; }
 
 /* ensure status summary items are on one line */
 .status-grid {

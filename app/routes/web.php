@@ -40,12 +40,16 @@ Route::middleware('auth')->group(function () {
         // Backwards-compatible endpoint used by the frontend
         Route::post('/save-survey', [SurveyController::class, 'store']);
         Route::get('/{id}', [SurveyController::class, 'take'])->name('Form.take');
+        // Submit survey responses
+        Route::post('/{id}/submit', [SurveyController::class, 'submit'])->name('Form.submit');
 
     });
 });
 
 // Keep a root-level endpoint for legacy frontend POST path `/save-survey`
-// Route::post('/save-survey', [SurveyController::class, 'store']);
+// Some older frontend bundles post to `/save-survey` (no `/Form` prefix).
+// Provide a simple compatibility route so those clients do not get 404s.
+Route::post('/save-survey', [SurveyController::class, 'store']);
 
 
 

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Form;
+use App\Models\Answer;
+use App\Models\Response as ResponseModel;
 use Illuminate\Support\Facades\Auth;
 
 class SurveyController extends Controller
@@ -112,5 +114,82 @@ class SurveyController extends Controller
         }
 
         return view('Form.Form', ['survey' => $json, 'formModel' => $form]);
+    }
+
+    /**
+     * Submit a completed survey (save response + answers).
+     * Accepts JSON body like: { answers: [ { question_id: 1, answer: '...' }, ... ] }
+     */
+    public function submit(Request $request, $id)
+    {
+        $payload = $request->json()->all() ?: $request->all();
+        $answers = $payload['answers'] ?? $payload['responses'] ?? [];
+
+        $userId = Auth::check() ? Auth::user()->User_id : null;
+
+        try {
+            DB::beginTransaction();
+
+            $response = ResponseModel::create([
+                'User_id' => $userId,
+                'Form_id' => $id,
+                'Time' => now(),
+            ]);
+
+            foreach ($answers as $ans) {
+                // original identifier from client (may be string like 'q_u0zkcq1ie')
+                $qidRaw = $ans['question_id'] ?? $ans['questionId'] ?? $ans['Question_id'] ?? null;
+
+                // DB expects integer Question_id; only cast when numeric
+                $questionId = null;
+                if (is_numeric($qidRaw)) {
+                    // safe integer value
+                    $questionId = (int) $qidRaw;
+                }
+
+                if (isset($ans['answer'])) {
+                    $answerValue = $ans['answer'];
+                } elseif (isset($ans['value'])) {
+                    $answerValue = $ans['value'];
+                } elseif (isset($ans['Answer_text'])) {
+                    $answerValue = $ans['Answer_text'];
+                } else {
+                    $answerValue = $ans;
+                }
+
+                // Normalize answer text: if array or object store JSON, otherwise string
+                if (is_array($answerValue) || is_object($answerValue)) {
+                    $answerText = json_encode($answerValue, JSON_UNESCAPED_UNICODE);
+                } else {
+                    $answerText = (string) $answerValue;
+                }
+
+                // If question id is non-numeric, include the original key in the stored JSON
+                if ($questionId === null) {
+                    // store a JSON blob with the client question key and the answer
+                    $store = [
+                        'question_key' => $qidRaw,
+                        'answer' => (is_array($answerValue) || is_object($answerValue)) ? $answerValue : $answerText,
+                    ];
+                    $answerTextToStore = json_encode($store, JSON_UNESCAPED_UNICODE);
+                } else {
+                    $answerTextToStore = $answerText;
+                }
+
+                Answer::create([
+                    'Response_id' => $response->Response_id,
+                    'Question_id' => $questionId,
+                    'Answer_text' => $answerTextToStore,
+                ]);
+            }
+
+            DB::commit();
+
+            return response()->json(['success' => true, 'response_id' => $response->Response_id], 201);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error('Failed to save response: ' . $e->getMessage());
+            return response()->json(['error' => 'Failed to save response', 'exception' => $e->getMessage()], 500);
+        }
     }
 }

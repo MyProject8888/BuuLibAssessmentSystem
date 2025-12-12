@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-gray-100">
+<div >
     <div class="max-w-3xl mx-auto py-8 px-4">
         <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden">
             <!-- Blue top bar -->

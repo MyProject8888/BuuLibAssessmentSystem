@@ -16,6 +16,11 @@ class SurveyController extends Controller
         return view('Form/Create-survey');
     }
 
+    public function accept()
+    {
+        return view('Form/Accept');
+    }
+
     public function list()
     {
         // Load forms from DB and normalize fields expected by the blade

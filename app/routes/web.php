@@ -50,7 +50,7 @@ Route::middleware('auth')->group(function () {
 // Some older frontend bundles post to `/save-survey` (no `/Form` prefix).
 // Provide a simple compatibility route so those clients do not get 404s.
 Route::post('/save-survey', [SurveyController::class, 'store']);
-
+Route::get('/accept', [SurveyController::class, 'accept']);
 
 
 // Route to redirect to Google's OAuth page

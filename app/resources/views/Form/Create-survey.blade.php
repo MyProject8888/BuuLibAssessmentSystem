@@ -2165,6 +2165,9 @@
                         surveyLink.value = window.location.origin + '/survey/' + data.id;
                     }
 
+                    // Redirect to list page after successful save
+                    window.location.href = "{{ route('Form.list') }}";
+
                 } catch (e) {
                     console.error(e);
                     alert('เกิดข้อผิดพลาดในการบันทึก (ไม่สามารถเชื่อมต่อไปยังเซิร์ฟเวอร์ได้)');

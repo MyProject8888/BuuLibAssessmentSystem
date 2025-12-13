@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\PreventBack;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class, // ตั้งชื่อเล่นว่า 'role'
         ]);
+        $middleware->alias(['prevent-back' => PreventBack::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

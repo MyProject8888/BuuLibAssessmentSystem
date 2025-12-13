@@ -13,14 +13,14 @@ Route::get('/', [AuthController::class, 'showLogin']);
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::middleware('guest')->controller(AuthController::class)->group(function () {
+Route::middleware('prevent-back')->controller(AuthController::class)->group(function () {
     Route::prefix('auth')->group(function () {
         Route::get('/login', 'showLogin')->name('show.login');
         Route::post('/login', 'login')->name('login');
     });
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'prevent-back'])->group(function () {
     Route::get('/home', function () {
         return view('home', ['tests' => Auth::user()]);
     })->name('Home');
@@ -54,7 +54,7 @@ Route::get('/accept', [SurveyController::class, 'accept']);
 
 
 // Route to redirect to Google's OAuth page
-Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+Route::get('/auth/google/redirect/{type}', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
 
 // Route to handle the callback from Google
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');

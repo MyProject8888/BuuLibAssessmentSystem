@@ -30,6 +30,10 @@ class UserController extends Controller
         $users = $query->get();
         $roles = Role::all(); // Fetch roles for the create/edit forms
         
+        if ($request->ajax()) {
+            return view('User_Management.user_table', compact('users'))->render();
+        }
+
         return view('User_Management.user', compact('users', 'roles'));
     }
 

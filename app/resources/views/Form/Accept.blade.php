@@ -4,9 +4,10 @@
 @push('css')
     <link rel="stylesheet" href="{{ asset('css/accept-survey.css') }}?v={{ time() }}">
 @endpush
+
 <script src="https://unpkg.com/lucide@latest"></script>
 @section('content')
-
+<title>ทำแบบประเมินสำเร็จ</title>
 <div class="page">
     
     <div class="card ">

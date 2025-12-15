@@ -1,6 +1,8 @@
 @extends('Layouts.HeadLayout')
 
 @section('title', 'จัดการแบบสำรวจ')
+<title>ระบบบริหารการจัดการแบบประเมิน</title>
+
 @push('css')
     <link rel="stylesheet" href="{{ asset('css/create-survey.css') }}?v={{ time() }}">
 @endpush

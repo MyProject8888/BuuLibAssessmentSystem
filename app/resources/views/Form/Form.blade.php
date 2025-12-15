@@ -1,6 +1,7 @@
 @extends('Layouts.HeadLayout')
 
 @section('title', 'แบบประเมิน')
+<title>ทำแบบประเมิน</title>
 
 @push('css')
 <style>

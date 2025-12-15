@@ -1,0 +1,18 @@
+@import url('root.css');
+
+
+.page {
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.card {
+    background-color: var(--color-secondary) ;
+    border: 1px;
+    border-radius: 5px;
+    box-shadow:0 0 10px rgba(0, 0, 0, 0.3) ;
+    padding: 1%;
+
+}

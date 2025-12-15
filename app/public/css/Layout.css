@@ -54,6 +54,10 @@
             margin-left: 5rem;
             /* ml-20 */
         }
+
+        #main-content.ml-0 {
+            margin-left: 0 !important;
+        }
     }
 
     /* Mobile - no margin */

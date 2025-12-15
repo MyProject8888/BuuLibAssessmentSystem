@@ -11,21 +11,20 @@
     <link rel="stylesheet" href="{{ asset('css/Layout.css') }}?v={{ time() }}">
 </head>
 
-<body >
+<body>
 
-    <!-- Include Header -->
     @include('Layouts.Partials.header')
 
     <div class="flex pt-20">
-        
-        <!-- Include Sidebar -->
+
         @include('Layouts.Partials.sidebar')
 
-        <!-- Main Content -->
-        <main id="mainContent" class="content flex-1 p-6  transition-all duration-500 ease-in-out" style="margin-left: 16rem;">
+        <main id="main-content" class="content flex-1 lg:ml-64 p-6 min-h-screen transition-all duration-300 ease-in-out">
             @yield('content')
         </main>
     </div>
+
+    @stack('scripts')
 
 </body>
 

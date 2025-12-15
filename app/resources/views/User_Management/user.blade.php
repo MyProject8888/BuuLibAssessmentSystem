@@ -34,9 +34,26 @@
                 </form>
             </div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('users') }}" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-sm px-4 py-2 flex items-center">
-                    ทั้งหมด
-                </a>
+                <button id="dropdownDefaultButton" data-dropdown-toggle="dropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-sm px-4 py-2 text-center inline-flex items-center" type="button">
+                    {{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }} 
+                    <svg class="w-2.5 h-2.5 ms-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
+                    </svg>
+                </button>
+                <!-- Dropdown menu -->
+                <div id="dropdown" class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44">
+                    <ul class="py-2 text-sm text-gray-700" aria-labelledby="dropdownDefaultButton">
+                      <li>
+                        <a href="{{ route('users', ['search' => request('search')]) }}" class="block px-4 py-2 hover:bg-gray-100">ทั้งหมด</a>
+                      </li>
+                      @foreach($roles as $role)
+                      <li>
+                        <a href="{{ route('users', ['role_id' => $role->Role_id, 'search' => request('search')]) }}" class="block px-4 py-2 hover:bg-gray-100">{{ $role->Role_name }}</a>
+                      </li>
+                      @endforeach
+                    </ul>
+                </div>
+
                 <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-sm px-4 py-2">
                     + เพิ่มผู้ใช้ใหม่
                 </button>

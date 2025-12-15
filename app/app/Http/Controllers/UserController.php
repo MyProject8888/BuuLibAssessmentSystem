@@ -22,6 +22,11 @@ class UserController extends Controller
             });
         }
 
+        // Filter by Role
+        if ($request->has('role_id') && $request->role_id != '') {
+            $query->where('Role_id', $request->role_id);
+        }
+
         $users = $query->get();
         $roles = Role::all(); // Fetch roles for the create/edit forms
         

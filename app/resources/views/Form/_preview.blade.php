@@ -1,6 +1,6 @@
-<div class="min-h-screen bg-gray-100">
+<div class="Form" >
     <div class="max-w-3xl mx-auto py-8 px-4">
-        <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden">
+        <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell">
             <!-- Blue top bar -->
             <div class="h-2 bg-blue-600 w-full"></div>
             
@@ -283,9 +283,10 @@
                         <div class="space-y-4">`;
                     
                     (el.templateElements || []).forEach((child, ci) => {
-                        if (!child.displayOnly) {
-                            const childId = `${el.id}_${pi}_${child.id}`;
-                            html += renderPanelElement(child, childId, pi + 1, ci + 1);
+                            if (!child.displayOnly) {
+                                const childId = `${el.id}_${pi}_${child.id}`;
+                                // pass the parent's display number so children are numbered like "4.1", "4.2"
+                                html += renderPanelElement(child, childId, displayNum, ci + 1);
                         }
                     });
                     
@@ -299,18 +300,29 @@
         return html;
     }
     
-    // Render element inside panel
+    // Render element inside panel by delegating to renderElement so markup, badge and spacing match exactly
     function renderPanelElement(el, id, panelNum, childNum) {
-        let html = `<div class="space-y-2">
-            <label class="text-sm font-medium text-gray-700">${panelNum}.${childNum} ${el.label}${el.required ? '<span class="required-asterisk">*</span>' : ''}</label>`;
-        
+        const copy = Object.assign({}, el);
+        copy.id = id; // ensure unique input `name`
+        const displayNum = `${panelNum}.${childNum}`;
+        return renderElement(copy, displayNum);
+
+        // Placeholder/description (same spacing as top-level)
+        if (el.placeholder) {
+            html += `<p class="text-sm text-gray-500 mb-3 ml-8">${el.placeholder}</p>`;
+        }
+
+        // Inputs container (align with top-level inputs)
+        html += `<div class="ml-8">`;
         switch(el.type) {
             case 'text':
                 html += `<input type="text" name="${id}" class="form-control" placeholder="${el.placeholder || ''}" ${el.required ? 'required' : ''}>`;
                 break;
+
             case 'textarea':
                 html += `<textarea name="${id}" rows="3" class="form-control" placeholder="${el.placeholder || ''}" ${el.required ? 'required' : ''}></textarea>`;
                 break;
+
             case 'select':
                 html += `<select name="${id}" class="form-control" ${el.required ? 'required' : ''}>
                     <option value="">กรุณาเลือก...</option>`;
@@ -319,10 +331,118 @@
                 });
                 html += `</select>`;
                 break;
-            // Add other types as needed
+
+            case 'radio':
+                html += `<div class="space-y-2">`;
+                (el.options || []).forEach((opt, i) => {
+                    html += `<div class="radio-option" onclick="selectRadio('${id}', ${i})">
+                        <div class="radio-circle" data-radio="${id}-${i}"></div>
+                        <span class="text-gray-700">${opt}</span>
+                        <input type="radio" name="${id}" value="${opt}" class="hidden" ${el.required ? 'required' : ''}>
+                    </div>`;
+                });
+                html += `</div>`;
+                break;
+
+            case 'checkbox':
+                html += `<div class="space-y-2">`;
+                (el.options || []).forEach((opt, i) => {
+                    html += `<div class="checkbox-option" onclick="toggleCheckbox('${id}', ${i})">
+                        <div class="checkbox-square" data-checkbox="${id}-${i}"></div>
+                        <span class="text-gray-700">${opt}</span>
+                        <input type="checkbox" name="${id}[]" value="${opt}" class="hidden">
+                    </div>`;
+                });
+                html += `</div>`;
+                break;
+
+            case 'rating':
+                html += `<div class="flex items-center justify-center gap-3 py-4">`;
+                for (let i = 1; i <= (el.max || 5); i++) {
+                    html += `<button type="button" class="rating-button" onclick="selectRating('${id}', ${i})" data-rating="${id}-${i}">
+                        ${i}
+                    </button>`;
+                }
+                html += `</div>
+                <input type="hidden" name="${id}" ${el.required ? 'required' : ''}>`;
+                break;
+
+            case 'multiselect':
+                html += `<select name="${id}[]" class="form-control" multiple ${el.required ? 'required' : ''}>`;
+                (el.options || []).forEach(opt => {
+                    html += `<option value="${opt}">${opt}</option>`;
+                });
+                html += `</select>`;
+                break;
+
+            case 'boolean':
+                html += `<div class="flex items-center gap-6">
+                    <div class="radio-option" onclick="selectRadio('${id}', 0)">
+                        <div class="radio-circle" data-radio="${id}-0"></div>
+                        <span>${el.trueLabel || 'ใช่'}</span>
+                        <input type="radio" name="${id}" value="true" class="hidden" ${el.required ? 'required' : ''}>
+                    </div>
+                    <div class="radio-option" onclick="selectRadio('${id}', 1)">
+                        <div class="radio-circle" data-radio="${id}-1"></div>
+                        <span>${el.falseLabel || 'ไม่ใช่'}</span>
+                        <input type="radio" name="${id}" value="false" class="hidden" ${el.required ? 'required' : ''}>
+                    </div>
+                </div>`;
+                break;
+
+            case 'file':
+                html += `<div class="file-upload-area" onclick="document.getElementById('file-${id}').click()">
+                    <i data-lucide="upload-cloud" class="w-8 h-8 mx-auto mb-2 text-gray-400"></i>
+                    <p class="text-gray-500">คลิกเพื่ออัปโหลดไฟล์</p>
+                    <input type="file" id="file-${id}" name="${id}" class="hidden" ${el.required ? 'required' : ''}>
+                </div>`;
+                break;
+
+            case 'image':
+                if (el.options && el.options.length) {
+                    html += `<div class="image-picker-grid">`;
+                    el.options.forEach((src, i) => {
+                        html += `<div class="image-option" onclick="selectImage('${id}', ${i})" data-image="${id}-${i}">
+                            <img src="${src}" alt="Option ${i + 1}">
+                        </div>`;
+                    });
+                    html += `</div>
+                    <input type="hidden" name="${id}" ${el.required ? 'required' : ''}>`;
+                }
+                break;
+
+            case 'ranking':
+                html += `<div id="ranking-${id}" class="space-y-2">`;
+                (el.options || []).forEach((opt, i) => {
+                    html += `<div class="ranking-item" draggable="true" data-rank-id="${i}">
+                        <i data-lucide="grip-vertical" class="w-4 h-4 text-gray-400"></i>
+                        <span class="text-gray-700 flex-1">${opt}</span>
+                    </div>`;
+                });
+                html += `</div>
+                <input type="hidden" name="${id}" ${el.required ? 'required' : ''}>`;
+                break;
+
+            case 'paneldynamic':
+                // nested panels: render instances similar to outer panels
+                const nestedCount = el.panelCount || 1;
+                for (let pi = 0; pi < nestedCount; pi++) {
+                    html += `<div class="p-4 bg-gray-50 rounded border border-gray-200 mb-4">
+                        <div class="text-sm text-gray-600 font-medium mb-4">ชุดที่ ${pi + 1}</div>
+                        <div class="space-y-4">`;
+
+                    (el.templateElements || []).forEach((child, ci) => {
+                        const childId = `${id}_${pi}_${child.id}`;
+                        html += renderPanelElement(child, childId, pi + 1, ci + 1);
+                    });
+
+                    html += `</div></div>`;
+                }
+                break;
         }
         
-        html += `</div>`;
+        // close inputs container and outer wrapper
+        html += `</div></div>`;
         return html;
     }
     
@@ -514,12 +634,50 @@
         }
         
         console.log('Form submitted with answers:', answers);
-        
-        // Here you would normally send the data to the server
-        alert('ขอบคุณสำหรับการตอบแบบสอบถาม!\\n\\n(ในระบบจริงจะบันทึกข้อมูลลงฐานข้อมูล)');
-        
-        // Optionally redirect or reset form
-        // window.location.href = '/thank-you';
+
+        // Build payload expected by the controller: array of { question_id, answer }
+        const payloadAnswers = Object.keys(answers).map(k => ({ question_id: k, answer: answers[k] }));
+
+        // Get form id from server-rendered `formModel` when available
+        const formId = {{ isset($formModel) ? ($formModel->Form_id) : 'null' }};
+        if (!formId) {
+            alert('ไม่พบไอดีแบบสำรวจบนเซิร์ฟเวอร์ — ไม่สามารถส่งข้อมูลได้ (ทดสอบในโหมดตัวอย่าง)');
+            return;
+        }
+
+        // CSRF token (assumes layout includes <meta name="csrf-token" content="...">)
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : null;
+
+        fetch(`/Form/${formId}/submit`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {})
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ answers: payloadAnswers })
+        })
+        .then(async res => {
+            if (res.status === 201) {
+                const data = await res.json();
+                alert('ขอบคุณสำหรับการตอบแบบสอบถาม!\nID การตอบ: ' + (data.response_id || '-'));
+                // Optionally redirect to a thank-you page
+                // window.location.href = '/thank-you';
+            } else if (res.status === 419) {
+                alert('SESSION / CSRF หมดอายุ — กรุณารีเฟรชหน้าแล้วลองอีกครั้ง');
+            } else if (res.status === 302) {
+                alert('ยังไม่ได้ล็อกอิน — ระบบถูกเปลี่ยนเส้นทางไปที่หน้าเข้าสู่ระบบ');
+            } else {
+                const err = await res.text();
+                console.error('Submit failed:', res.status, err);
+                alert('เกิดข้อผิดพลาดในการส่งข้อมูล (ดูคอนโซลสำหรับรายละเอียด)');
+            }
+        })
+        .catch(err => {
+            console.error('Network error submitting form:', err);
+            alert('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ (ตรวจสอบคอนโซลและล็อกของเซิร์ฟเวอร์)');
+        });
     });
     
     // Initialize on page load

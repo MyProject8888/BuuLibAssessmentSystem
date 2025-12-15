@@ -1,6 +1,8 @@
 @extends('Layouts.HeadLayout')
 
 @section('title', 'จัดการแบบสำรวจ')
+<title>ระบบบริหารการจัดการแบบประเมิน</title>
+
 @push('css')
     <link rel="stylesheet" href="{{ asset('css/create-survey.css') }}?v={{ time() }}">
 @endpush
@@ -2164,6 +2166,9 @@
                     if (data.id) {
                         surveyLink.value = window.location.origin + '/survey/' + data.id;
                     }
+
+                    // Redirect to list page after successful save
+                    window.location.href = "{{ route('Form.list') }}";
 
                 } catch (e) {
                     console.error(e);

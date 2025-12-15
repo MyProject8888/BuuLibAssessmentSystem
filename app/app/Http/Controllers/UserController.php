@@ -3,15 +3,97 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Role;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        // ดึงข้อมูล User พร้อม Role และ Status
-        $users = User::with(['role'])->get();
+        $query = User::with(['role']);
+
+        // Search functionality
+        if ($request->has('search') && $request->search != '') {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('User_name', 'like', "%{$search}%")
+                  ->orWhere('User_Email', 'like', "%{$search}%");
+            });
+        }
+
+        // Filter by Role
+        if ($request->has('role_id') && $request->role_id != '') {
+            $query->where('Role_id', $request->role_id);
+        }
+
+        $users = $query->get();
+        $roles = Role::all(); // Fetch roles for the create/edit forms
         
-        return view('User_Management.user', compact('users'));
+        if ($request->ajax()) {
+            return view('User_Management.user_table', compact('users'))->render();
+        }
+
+        return view('User_Management.user', compact('users', 'roles'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'User_name' => 'required|string|max:255',
+            'User_Email' => 'required|email|unique:User,User_Email',
+            'User_password' => 'required|string|min:6',
+            'Role_id' => 'required|exists:Role,Role_id',
+            'User_type' => 'required|in:internal,external',
+        ]);
+
+        User::create([
+            'User_name' => $request->User_name,
+            'User_Email' => $request->User_Email,
+            'User_password' => Hash::make($request->User_password),
+            'Role_id' => $request->Role_id,
+            'User_type' => $request->User_type,
+            'User_status' => '1', // Default active
+            'User_created_at' => now(),
+        ]);
+
+        return redirect()->route('users')->with('success', 'เพิ่มผู้ใช้สำเร็จ');
+    }
+
+    public function update(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        $request->validate([
+            'User_name' => 'required|string|max:255',
+            'User_Email' => 'required|email|unique:User,User_Email,'.$id.',User_id',
+            'Role_id' => 'required|exists:Role,Role_id',
+            'User_type' => 'required|in:internal,external',
+            'User_status' => 'required|in:0,1',
+        ]);
+
+        $data = [
+            'User_name' => $request->User_name,
+            'User_Email' => $request->User_Email,
+            'Role_id' => $request->Role_id,
+            'User_type' => $request->User_type,
+            'User_status' => $request->User_status,
+        ];
+
+        if ($request->filled('User_password')) {
+            $data['User_password'] = Hash::make($request->User_password);
+        }
+
+        $user->update($data);
+
+        return redirect()->route('users')->with('success', 'อัปเดตข้อมูลผู้ใช้สำเร็จ');
+    }
+
+    public function destroy($id)
+    {
+        $user = User::findOrFail($id);
+        $user->delete();
+
+        return redirect()->route('users')->with('success', 'ลบผู้ใช้สำเร็จ');
     }
 }

@@ -3,10 +3,14 @@
     body {
         font-family: 'Sarabun', sans-serif;
         overflow: hidden;
+        background-color: var(--bg-soft);
+
     }
 
-    .content {
-        background-color: var(--bg-soft);
+    body .content {
+        min-height: 90vh;
+        max-height: 90vh;
+
     }
 
     /* Sidebar Collapsible Styles */
@@ -16,11 +20,13 @@
 
     @media (min-width: 1024px) {
         #sidebar {
-            width: 16rem; /* w-64 */
+            width: 16rem;
+            /* w-64 */
         }
 
         #sidebar.sidebar-collapsed {
-            width: 5rem; /* w-20 */
+            width: 5rem;
+            /* w-20 */
         }
 
         #sidebar.sidebar-collapsed .sidebar-text {
@@ -40,11 +46,17 @@
 
         /* Main content transition */
         #main-content {
-            margin-left: 16rem; /* ml-64 */
+            margin-left: 16rem;
+            /* ml-64 */
         }
 
         #main-content.main-content-collapsed {
-            margin-left: 5rem; /* ml-20 */
+            margin-left: 5rem;
+            /* ml-20 */
+        }
+
+        #main-content.ml-0 {
+            margin-left: 0 !important;
         }
     }
 

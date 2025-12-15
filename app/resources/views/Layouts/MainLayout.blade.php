@@ -5,35 +5,26 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบบริหารการจัดการแบบประเมิน</title>
+    <!-- <title>ระบบบริหารการจัดการแบบประเมิน</title> -->
     @stack('css')
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="{{ asset('css/Layout.css') }}?v={{ time() }}">
 </head>
 
-<body class="page bg-gray-50">
+<body>
 
-    <!-- Include Header -->
     @include('Layouts.Partials.header')
 
-    <div class="flex pt-24">
-        
-        <!-- Include Sidebar -->
+    <div class="flex pt-20">
+
         @include('Layouts.Partials.sidebar')
 
-        <!-- Main Content -->
-        <main id="mainContent" class="flex-1 p-6 min-h-screen transition-all duration-500 ease-in-out" style="margin-left: 16rem;">
+        <main id="main-content" class="content flex-1 lg:ml-64 p-6 min-h-screen transition-all duration-300 ease-in-out">
             @yield('content')
         </main>
     </div>
 
-    <script>
-        // Initialize Lucide Icons
-        lucide.createIcons();
-    </script>
-
+    @stack('scripts')
 
 </body>
 

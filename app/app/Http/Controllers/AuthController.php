@@ -30,29 +30,26 @@ class AuthController extends Controller
         $User = User::where('User_name', $data['username'])->first();
 
 
-        // เช็ค User และ รหัสผ่าน (แบบ hash)
-        if ($User && Hash::check($data['password'], $User->User_password)) {
-            Auth::login($User);
-            $request->session()->regenerate();
-            return redirect()->route('Home');
+        // เช็คว่า User มีอยู่หรือไม่
+        if (!$User) {
+            throw ValidationException::withMessages(['msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง']);
         }
-        // $request->validate([
-        //     'username' => 'required',
-        //     'password' => 'required|string',
-        // ]);
 
-        // $credentials = [
-        //     'User_name' => $request->username,
-        //     'password' => $request->password
-        // ];
+        // เช็ค User ถูกปิดใช้งานหรือไม่
+        if ($User->User_status !== '1') { // หรือใช้ != '1' ถ้า status เป็น string
+            throw ValidationException::withMessages(['msg' => 'บัญชีของคุณถูกปิดใช้งาน']);
+        }
 
-        // if (Auth::attempt($credentials)) {
-        //     $request->session()->regenerate();
+        // เช็ครหัสผ่าน
+        if (!Hash::check($data['password'], $User->User_password)) {
+            throw ValidationException::withMessages(['msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง']);
+        }
 
-        //     return redirect()->route('Home');
-        // }
+        // Login สำเร็จ
+        Auth::login($User);
+        $request->session()->regenerate();
 
-        throw ValidationException::withMessages(['msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง']);
+        return redirect()->route('Home');
 
     }
     public function logout(Request $request)

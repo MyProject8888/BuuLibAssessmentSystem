@@ -20,6 +20,7 @@ class SurveyController extends Controller
     {
         return view('Form/Accept');
     }
+   
 
     public function list()
     {

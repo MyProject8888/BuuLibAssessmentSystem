@@ -37,4 +37,9 @@ class SubDashboardController extends Controller
 			'answers'
 		));
 	}
+
+	public function userform()
+    {
+        return view('dashboard.UserForm');
+    }
 }

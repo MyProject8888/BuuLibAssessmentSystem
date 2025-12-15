@@ -12,24 +12,26 @@
     <div class="space-y-6">
         {{-- ส่วนข้อมูลสรุปแบบประเมิน --}}
         <div class="bg-white rounded-lg shadow-md p-6">
-            <div class="flex flex-wrap items-center justify-between mb-4">
-                <div class="text-2xl font-bold">ชื่อแบบประเมิน</div>
-                <div class="flex space-x-2">
-                    <button class="px-4 py-2 border rounded-lg font-semibold hover:bg-gray-100">กลับ</button>
-                    <button class="px-4 py-2 border rounded-lg font-semibold hover:bg-gray-100 flex items-center"><span class="material-icons mr-1">person</span> ผู้ทำ</button>
-                    <button class="px-4 py-2 border rounded-lg font-semibold hover:bg-gray-100 flex items-center"><span class="material-icons mr-1">edit</span> แก้ไข</button>
+            <div class="bg-white rounded-lg p-6 flex flex-col md:flex-row items-center justify-between text-gray-900 shadow-md mb-6 border border-black">
+                <div>
+                    <h2 class="text-xl font-bold ">ชื่อแบบประเมิน</h2>
+                </div>
+                <div class="flex space-x-2 mt-4 md:mt-0">
+                    <button class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 transition-colors">กลับ</button>
+                    <button class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"><span class="material-icons mr-1">person</span> ผู้ทำ</button>
+                    <button class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"><span class="material-icons mr-1">edit</span> แก้ไข</button>
                 </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div class="border rounded-lg p-6 text-left">
+                <div class="border border-black rounded-lg p-6 text-left">
                     <div class="text-gray-500 text-sm mb-2">จำนวนผู้ทำทั้งหมด</div>
                     <div class="text-2xl font-bold">100 คน</div>
                 </div>
-                <div class="border rounded-lg p-6 text-left">
+                <div class="border border-black rounded-lg p-6 text-left">
                     <div class="text-gray-500 text-sm mb-2">วันที่สร้าง</div>
                     <div class="text-2xl font-bold">10/11/2025</div>
                 </div>
-                <div class="border rounded-lg p-6 text-left">
+                <div class="border border-black rounded-lg p-6 text-left">
                     <div class="text-gray-500 text-sm mb-2">ความภักดีของลูกค้า</div>
                     <div class="text-2xl font-bold">45</div>
                 </div>
@@ -49,7 +51,7 @@
                     </div>
                 </div>
             </div>
-            {{-- ส่วนสรุปเพิ่มเติม --}}
+            <!-- {{-- ส่วนสรุปเพิ่มเติม --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="border rounded-lg p-4 text-center">
                     <div class="text-gray-500">จำนวนผู้ตอบคำถาม</div>
@@ -61,7 +63,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </div> -->
 
     {{-- Material Icons CDN --}}
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">

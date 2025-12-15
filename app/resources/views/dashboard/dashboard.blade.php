@@ -1,8 +1,20 @@
 @extends('Layouts.MainLayout')
 
+{{--
+    ไฟล์ view: หน้า Dashboard
+    - ขยายมาจาก `Layouts.MainLayout` (ส่วนหัว/เมนู/โครงหน้า)
+    - ส่วน `@section('content')` นี้เป็นเนื้อหาหลักของแดชบอร์ด
+--}}
+
 @section('content')
     <div class="space-y-6">
         {{-- Time Period Section --}}
+        {{--
+            ส่วนเลือกช่วงเวลา (date pickers)
+            - ใช้ input type="date" สำหรับเลือกวันเริ่มต้นและวันสิ้นสุด
+            - คลาส `w-36 sm:w-40 md:w-48` ช่วยให้ช่องวันที่ responsive
+            - ปัจจุบันยังไม่ได้ผูกกับการกรองข้อมูลฝั่ง server — เป็น UI เท่านั้น
+        --}}
         {{-- CHANGES: ปรับ date picker ให้ responsive และ fit กับหน้าเว็บ
              - เพิ่มขนาดคอนเทนเนอร์ของ date picker (`w-36 sm:w-40 md:w-48`) และใส่ `w-full` ให้ input
              - เก็บสคริปต์ Chart.js ไว้ตามเดิมเพื่อให้กราฟแสดงผลเหมือนเดิม
@@ -25,8 +37,15 @@
         </div>
 
         {{-- Stats Cards --}}
+        {{--
+            การ์ดสถิติแบบสรุป (Total Forms / Respondents / Notifications)
+            - ข้อมูลตัวเลขในไฟล์นี้เป็นตัวอย่าง (hard-coded)
+            - สามารถแทนที่ด้วยตัวแปร Blade ที่มาจาก Controller (เช่น `$totalFormsCount`)
+            - แต่ละการ์ดมีไอคอนและข้อความสั้น ๆ เพื่อสื่อสถานะ/เทรนด์
+        --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             {{-- Total Forms --}}
+            {{-- การ์ดแสดงจำนวนแบบประเมินทั้งหมด (ตัวอย่างแสดง 1,234) --}}
             <div class="bg-white rounded-lg shadow-md p-6 border border-gray-100 relative overflow-hidden">
                 <div class="flex justify-between items-start">
                     <div>
@@ -47,6 +66,7 @@
             </div>
 
             {{-- Respondents --}}
+            {{-- การ์ดแสดงจำนวนผู้ตอบแบบประเมิน (ตัวอย่างแสดง 856) --}}
             <div class="bg-white rounded-lg shadow-md p-6 border border-gray-100">
                 <div class="flex justify-between items-start">
                     <div>
@@ -67,6 +87,7 @@
             </div>
 
             {{-- Notifications --}}
+            {{-- การ์ดแสดงการแจ้งเตือนล่าสุด (ข้อความเตือนแสดงตัวอย่าง) --}}
             <div class="bg-white rounded-lg shadow-md p-6 border border-gray-100 relative overflow-hidden">
                 <div class="flex justify-between items-start">
                     <div>
@@ -86,6 +107,12 @@
         </div>
 
         {{-- Charts Section --}}
+        {{--
+            ส่วนกราฟ: แบ่งเป็น Pie Chart และ Bar Chart
+            - ใช้ `<canvas>` เป็นจุดที่ Chart.js จะ render กราฟ
+            - ข้อมูลในกราฟถูกกำหนดเป็นค่าแบบ hard-coded ในสคริปต์ด้านล่าง
+            - หากต้องการข้อมูลจริง ให้ส่งตัวแปรจาก Controller แล้วใช้ Blade/JSON แทน
+        --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {{-- Pie Chart --}}
             <div class="bg-white rounded-lg shadow-md p-6 border border-gray-100">
@@ -107,17 +134,22 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        // Inline chart initialization so scripts are output directly in this view
+        // สคริปต์สำหรับสร้างกราฟ (Chart.js)
+        // - โหลดจาก CDN ข้างบน
+        // - แสดงผลเมื่อ DOM พร้อม (DOMContentLoaded)
+        // - ข้อมูลในตัวอย่างนี้เป็นค่า static (hard-coded) เพื่อดีโม
         document.addEventListener('DOMContentLoaded', function () {
-            // Pie Chart
+            // Pie Chart: แสดงการกระจายของผลการประเมิน
             const pieEl = document.getElementById('pieChart');
             if (pieEl && pieEl.getContext) {
                 const pieCtx = pieEl.getContext('2d');
                 new Chart(pieCtx, {
                     type: 'pie',
                     data: {
+                        // labels: ชื่อแต่ละช่องของพาย
                         labels: ['ดีมาก 45%', 'ดี 35%', 'ปานกลาง 14%', 'พอใช้ 4%', 'ต้องปรับปรุง 1%'],
                         datasets: [{
+                            // data: ค่าสัดส่วนของแต่ละกลุ่ม
                             data: [45, 35, 14, 4, 1],
                             backgroundColor: ['#22C55E', '#3B82F6', '#F59E0B', '#EF4444', '#7F1D1D'],
                             borderWidth: 0
@@ -133,15 +165,17 @@
                 });
             }
 
-            // Bar Chart
+            // Bar Chart: แสดงคะแนนเฉลี่ยตามหมวดหมู่
             const barEl = document.getElementById('barChart');
             if (barEl && barEl.getContext) {
                 const barCtx = barEl.getContext('2d');
                 new Chart(barCtx, {
                     type: 'bar',
                     data: {
+                        // labels: ชื่อหมวดหมู่แต่ละแท่ง
                         labels: ['แบบประเมินความพึงพอใจหอสมุด', 'แบบประเมินสาขาขาดแคลน', 'แบบประเมินกิจกรรมสัปดาห์หอสมุด', 'แบบประเมินกิจกรรมการอบรม'],
                         datasets: [{
+                            // data: ค่าเฉลี่ยสำหรับแต่ละหมวด (full 5)
                             label: 'คะแนนเฉลี่ย (เต็ม 5)',
                             data: [4.8, 4.6, 3.2, 4.2],
                             backgroundColor: ['#10B981', '#10B981', '#EF4444', '#10B981'],

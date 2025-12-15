@@ -8,6 +8,7 @@ use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OverviewController;
+use App\Http\Controllers\SubDashboardController;
 
 Route::get('/', [AuthController::class, 'showLogin']);
 
@@ -66,3 +67,6 @@ Route::get('/overview', [OverviewController::class, 'index'])->name('overview');
 Route::get('/users', [UserController::class, 'index'])->name('users');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+Route::get('/subdashboard', [SubDashboardController::class, 'index'])->name('subdashdashboard');
+

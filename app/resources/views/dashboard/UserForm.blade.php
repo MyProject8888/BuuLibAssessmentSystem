@@ -56,38 +56,53 @@
         </div>
 
         {{-- Data Table --}}
-        <div class="bg-white rounded-lg shadow-md border border-gray-300 overflow-hidden">
-            <table class="w-full border-collapse">
-                <thead class="bg-[#FFD700]">
+        <div class="bg-white rounded-lg shadow-md border border-gray-300">
+            <table class="w-full table-fixed border-collapse">
+                <thead class="bg-[#FFD200]">
                     <tr>
-                        <th class="w-24 px-6 py-4 text-center text-lg font-bold text-gray-900">
+                        <th class="w-24 px-4 py-4 text-center text-lg font-bold text-gray-900 border-r border-gray-400">
                             ลำดับ
                         </th>
-                        <th class="px-6 py-4 text-left text-lg font-bold text-gray-900">
+                        <th class="px-4 py-4 text-center text-lg font-bold text-gray-900 border-r border-gray-400">
                             รายชื่อผู้ทำแบบประเมิน
                         </th>
-                        <th class="w-48 px-6 py-4 text-center text-lg font-bold text-gray-900">
+                        <th class="w-48 px-4 py-4 text-center text-lg font-bold text-gray-900">
                             วันที่ทำ
                         </th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    @forelse($users as $index => $user)
-                        <tr class="bg-[#FFF8DC] border-b hover:bg-yellow-100">
-                            <td class="px-6 py-4 text-center font-medium">{{ $index + 1 }}</td>
-                            <td class="px-6 py-4 font-medium text-gray-900">{{ $user['name'] ?? '-' }}</td>
-                            <td class="px-6 py-4 text-center">
-                                {{ isset($user['date']) ? \Carbon\Carbon::parse($user['date'])->format('m/d/Y') : '-' }}
-                            </td>
-                        </tr>
-                    @empty
+                    @if(isset($users) && count($users) > 0)
+                        @foreach($users as $index => $user)
+                            <tr class="{{ $index % 2 == 0 ? 'bg-[#FFFBEB]' : 'bg-white' }} border-b border-gray-300">
+                                <td class="px-4 py-4 text-center text-lg font-medium border-r border-gray-300">
+                                    {{ $index + 1 }}
+                                </td>
+                                <td class="px-4 py-4 text-lg text-gray-800 border-r border-gray-300 pl-10">
+                                    {{ $user['name'] ?? '-' }}
+                                </td>
+                                <td class="px-4 py-4 text-center text-lg text-gray-800">
+                                    {{ isset($user['date']) ? \Carbon\Carbon::parse($user['date'])->format('m/d/Y') : '-' }}
+                                </td>
+                            </tr>
+                        @endforeach
+
+                        {{-- เติมแถวเปล่าให้สูงเท่ากัน --}}
+                        @for($i = count($users); $i < 6; $i++)
+                            <tr class="{{ $i % 2 == 0 ? 'bg-[#FFFBEB]' : 'bg-white' }} border-b border-gray-300 h-16">
+                                <td class="border-r border-gray-300"></td>
+                                <td class="border-r border-gray-300"></td>
+                                <td></td>
+                            </tr>
+                        @endfor
+                    @else
                         <tr>
-                            <td colspan="3" class="px-6 py-8 text-center text-gray-500">
-                                ไม่มีข้อมูลผู้ทำแบบประเมิน
+                            <td colspan="3" class="py-10 text-center text-lg text-gray-500">
+                                ไม่พบข้อมูล
                             </td>
                         </tr>
-                    @endforelse
+                    @endif
                 </tbody>
             </table>
         </div>

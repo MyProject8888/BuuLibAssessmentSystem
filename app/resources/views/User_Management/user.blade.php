@@ -4,19 +4,23 @@
 <div class="p-6 -mt-10" >
     
     @if(session('success'))
-        <div class="alert-success" role="alert">
-            <span class="alert-title">สำเร็จ!</span> {{ session('success') }}
+        <div class="alert-success flex items-start justify-between gap-3" role="alert" data-alert>
+            <div><span class="alert-title">สำเร็จ!</span> {{ session('success') }}</div>
+            <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
         </div>
     @endif
 
     @if($errors->any())
-        <div class="alert-error" role="alert">
-            <span class="alert-title">เกิดข้อผิดพลาด!</span>
-            <ul class="alert-list">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+        <div class="alert-error flex items-start justify-between gap-3" role="alert" data-alert>
+            <div>
+                <span class="alert-title">เกิดข้อผิดพลาด!</span>
+                <ul class="alert-list">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+            <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
         </div>
     @endif
 
@@ -34,24 +38,26 @@
                 </form>
             </div>
             <div class="toolbar-actions">
-                <button id="dropdownDefaultButton" data-dropdown-toggle="dropdown" class="btn-primary" type="button">
-                    {{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }} 
-                    <svg class="w-2.5 h-2.5 ms-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
-                    </svg>
-                </button>
-                <!-- Dropdown menu -->
-                <div id="dropdown" class="dropdown-menu">
-                    <ul class="dropdown-list" aria-labelledby="dropdownDefaultButton">
-                      <li>
-                        <a href="{{ route('users', ['search' => request('search')]) }}" class="dropdown-item">ทั้งหมด</a>
-                      </li>
-                      @foreach($roles as $role)
-                      <li>
-                        <a href="{{ route('users', ['role_id' => $role->Role_id, 'search' => request('search')]) }}" class="dropdown-item">{{ $role->Role_name }}</a>
-                      </li>
-                      @endforeach
-                    </ul>
+                <div class="relative inline-block">
+                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-sm px-4 py-2 text-center inline-flex items-center" type="button">
+                        {{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }} 
+                        <svg class="w-2.5 h-2.5 ms-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
+                        </svg>
+                    </button>
+                    <!-- Dropdown menu -->
+                    <div id="roleDropdown" class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44">
+                        <ul class="py-2 text-sm text-gray-700" aria-labelledby="dropdownDefaultButton">
+                          <li>
+                            <a href="{{ route('users', ['search' => request('search')]) }}" class="block px-4 py-2 hover:bg-gray-100">ทั้งหมด</a>
+                          </li>
+                          @foreach($roles as $role)
+                          <li>
+                            <a href="{{ route('users', ['role_id' => $role->Role_id, 'search' => request('search')]) }}" class="block px-4 py-2 hover:bg-gray-100">{{ $role->Role_name }}</a>
+                          </li>
+                          @endforeach
+                        </ul>
+                    </div>
                 </div>
 
                 <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary">
@@ -66,7 +72,7 @@
                 <thead class="table-header">
                     <tr>
                         <th scope="col" class="px-6 py-3 text-center">ลำดับ</th>
-                        <th scope="col" class="px-6 py-3">ชื่อผู้ใช้</th>
+                        <th scope="col" class="px-6 py-3 text-center">ชื่อผู้ใช้</th>
                         <th scope="col" class="px-6 py-3">อีเมล</th>
                         <th scope="col" class="px-6 py-3">สิทธิ</th>
                         <th scope="col" class="px-6 py-3 text-center">สถานะ</th>
@@ -106,11 +112,25 @@
             }, 300); // Delay 300ms to prevent too many requests
         });
     });
+
+    // Auto-dismiss alerts and allow manual close
+    document.addEventListener('DOMContentLoaded', function() {
+        const alerts = document.querySelectorAll('[data-alert]');
+        alerts.forEach(alert => {
+            // auto close after 4s
+            setTimeout(() => alert.remove(), 5000);
+
+            const closeBtn = alert.querySelector('[data-alert-close]');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => alert.remove());
+            }
+        });
+    });
 </script>
 
 <!-- Create User Modal -->
-<div id="createUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-28" style="z-index: 9999;">
-    <div class="relative w-full max-w-3xl p-4">
+<div id="createUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-32 sm:pt-40 px-2 sm:px-4" style="z-index: 9999;">
+    <div class="relative w-full max-w-3xl">
         <div class="relative bg-white rounded-lg shadow">
             <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center" data-modal-hide="createUserModal">
                 <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
@@ -118,8 +138,8 @@
                 </svg>
                 <span class="sr-only">Close modal</span>
             </button>
-            <div class="px-6 py-6 lg:px-8">
-                <h3 class="mb-4 text-xl font-medium text-gray-900">เพิ่มผู้ใช้ใหม่</h3>
+            <div class="px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+                <h3 class="mb-4 text-lg sm:text-xl font-medium text-gray-900">เพิ่มผู้ใช้ใหม่</h3>
                 <form action="{{ route('users.store') }}" method="POST">
                     @csrf
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -160,8 +180,8 @@
 </div>
 
 <!-- Edit User Modal -->
-<div id="editUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-28" style="z-index: 9999;">
-    <div class="relative w-full max-w-3xl p-4">
+<div id="editUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-32 sm:pt-40 px-2 sm:px-4" style="z-index: 9999;">
+    <div class="relative w-full max-w-3xl">
         <div class="relative bg-white rounded-lg shadow">
             <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center" data-modal-hide="editUserModal">
                 <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
@@ -169,8 +189,8 @@
                 </svg>
                 <span class="sr-only">Close modal</span>
             </button>
-            <div class="px-6 py-6 lg:px-8">
-                <h3 class="mb-4 text-xl font-medium text-gray-900">แก้ไขข้อมูลผู้ใช้</h3>
+            <div class="px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+                <h3 class="mb-4 text-lg sm:text-xl font-medium text-gray-900">แก้ไขข้อมูลผู้ใช้</h3>
                 <form id="editUserForm" action="" method="POST">
                     @csrf
                     @method('PUT')
@@ -213,6 +233,14 @@
                         </div>
                     </div>
                     <button type="submit" class="w-full text-black bg-[#FFD700] hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">บันทึกการแก้ไข</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full text-black bg-[#FFD700] hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center mt-4">บันทึกการแก้ไข</button>
                 </form>
             </div>
         </div>

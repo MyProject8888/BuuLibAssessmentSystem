@@ -2,7 +2,7 @@
 
 /* Button Styles */
 .btn-primary {
-    @apply bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-sm px-4 py-2 text-center inline-flex items-center;
+    @apply bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-sm px-3 py-2 text-center inline-flex items-center;
 }
 
 .btn-submit {
@@ -41,15 +41,15 @@
 
 /* Container Styles */
 .user-container {
-    @apply bg-white border border-blue-500 rounded-lg shadow-lg p-4 min-h-[600px];
+    @apply bg-white border border-blue-500 rounded-lg shadow-lg p-2 sm:p-4 min-h-[400px] sm:min-h-[600px];
 }
 
 .toolbar {
-    @apply flex justify-between items-center mb-4 bg-blue-900 p-2 rounded-t-lg;
+    @apply flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 mb-4 bg-blue-900 p-2 rounded-t-lg;
 }
 
 .search-container {
-    @apply flex items-center gap-2 w-1/2;
+    @apply flex items-center gap-2 w-full sm:w-1/2;
 }
 
 .search-input {
@@ -74,29 +74,38 @@
 }
 
 .table-header {
-    @apply text-base text-black uppercase bg-[#FFD700];
+    @apply text-xs sm:text-base text-black uppercase bg-[#FFD700];
 }
 
 .table-header-cell {
-    @apply px-6 py-3;
+    @apply px-2 sm:px-6 py-2 sm:py-3;
 }
 
 .table-header-cell-center {
-    @apply px-6 py-3 text-center;
+    @apply px-2 sm:px-6 py-2 sm:py-3 text-center;
+}
+
+/* Table Cell Responsive */
+.table-cell {
+    @apply px-2 sm:px-6 py-2 sm:py-4;
+}
+
+.table-cell-center {
+    @apply px-2 sm:px-6 py-2 sm:py-4 text-center;
 }
 
 /* Modal Styles - Use Flowbite default classes instead */
 /* Kept only modal body and title for consistency */
 .modal-body {
-    @apply px-6 py-6 lg:px-8;
+    @apply px-4 py-4 sm:px-6 sm:py-6 lg:px-8;
 }
 
 .modal-title {
-    @apply mb-4 text-xl font-medium text-gray-900;
+    @apply mb-4 text-lg sm:text-xl font-medium text-gray-900;
 }
 
 .modal-form {
-    @apply space-y-6;
+    @apply space-y-4 sm:space-y-6;
 }
 
 /* Dropdown Styles */
@@ -114,10 +123,44 @@
 
 /* Toolbar Button Group */
 .toolbar-actions {
-    @apply flex items-center gap-2;
+    @apply flex items-center justify-end gap-2 w-full sm:w-auto;
 }
 
 /* Utility Classes */
 .sr-only {
     @apply sr-only;
+}
+
+/* Mobile Table Card View */
+@media (max-width: 640px) {
+    .table thead {
+        display: none;
+    }
+    
+    .table tbody tr {
+        display: block;
+        margin-bottom: 1rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+    }
+    
+    .table tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem;
+        border-bottom: 1px solid #f3f4f6;
+    }
+    
+    .table tbody td:last-child {
+        border-bottom: none;
+    }
+    
+    .table tbody td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: #374151;
+        margin-right: 1rem;
+    }
 }

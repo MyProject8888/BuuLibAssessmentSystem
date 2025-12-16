@@ -18,6 +18,10 @@ class UserFormController extends Controller
             ['name' => 'Jane Smith', 'email' => 'jane@example.com', 'date' => '2025-12-15'],
         ];
 
-        return view('dashboard.UserForm', compact('users'));
+        // คำนวณข้อมูลสรุป
+        $totalUsers = count($users);
+        $latestDate = collect($users)->max('date');
+
+        return view('dashboard.UserForm', compact('users', 'totalUsers', 'latestDate'));
     }
 }

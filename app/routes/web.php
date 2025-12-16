@@ -10,6 +10,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\UserFormController;
+use App\Http\Controllers\SubDashboardController;
 
 Route::get('/', [AuthController::class, 'showLogin']);
 
@@ -77,3 +78,4 @@ Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard
 
 Route::get('/userform', [UserFormController::class, 'index'])->name('user.form');
 
+Route::get('/subdashboard', [SubDashboardController::class, 'index'])->name('subdashdashboard');

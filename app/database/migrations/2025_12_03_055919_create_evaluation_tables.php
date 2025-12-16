@@ -126,7 +126,7 @@ return new class extends Migration {
             $table->integer('Answer_id')->autoIncrement()->comment('ไอดีของคำตอบ');
 
             $table->integer('Response_id')->comment('การทำแบบประเมิไหนใครทำ');
-            $table->integer('Question_id')->comment('คำถามไหน');
+            $table->integer('Question_id')->nullable()->comment('คำถามไหน'); // ✅ อนุญาตให้เป็น null
             $table->text('Answer_text')->comment('คำตอบแบบพิมพ์เอง');
 
             // Foreign Keys

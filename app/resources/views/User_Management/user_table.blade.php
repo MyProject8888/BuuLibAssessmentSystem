@@ -4,15 +4,19 @@
     <td class="px-2 sm:px-6 py-2 sm:py-4 font-medium text-gray-900 text-center" data-label="ชื่อผู้ใช้">{{ $user->User_name }}</td>
     <td class="px-2 sm:px-6 py-2 sm:py-4 text-xs sm:text-sm break-all" data-label="อีเมล">{{ $user->User_Email }}</td>
     <td class="px-2 sm:px-6 py-2 sm:py-4" data-label="สิทธิ">{{ $user->role->Role_name ?? '-' }}</td>
+    @php
+        $isActive = ($user->User_status === '1' || $user->User_status === 1 || strtolower((string) $user->User_status) === 'active');
+        $isInternal = ($user->User_type === 'internal' || $user->User_type === 1 || $user->User_type === '1');
+    @endphp
     <td class="px-2 sm:px-6 py-2 sm:py-4 text-center" data-label="สถานะ">
-        @if($user->User_status == '1') 
+        @if($isActive)
             <span class="text-xs sm:text-sm font-medium text-green-600 bg-green-100 px-2 py-0.5 rounded">ใช้งาน</span>
         @else
             <span class="text-xs sm:text-sm font-medium text-red-500 bg-red-100 px-2 py-0.5 rounded">ไม่ใช้งาน</span>
         @endif
     </td>
     <td class="px-2 sm:px-6 py-2 sm:py-4 text-center text-xs sm:text-sm" data-label="บัญชี">
-        {{ $user->User_type == 'internal' ? 'ภายใน' : 'ภายนอก' }}
+        {{ $isInternal ? 'ภายใน' : 'ภายนอก' }}
     </td>
     <td class="px-2 sm:px-6 py-2 sm:py-4 text-center" data-label="จัดการ">
         <div class="flex justify-center sm:justify-center gap-2">

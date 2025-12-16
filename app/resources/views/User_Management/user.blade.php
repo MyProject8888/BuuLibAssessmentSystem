@@ -34,6 +34,9 @@
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z"/>
                         </svg>
                     </div>
+                    <input type="hidden" name="role_id" value="{{ request('role_id') }}">
+                    <input type="hidden" name="status" value="{{ request('status') }}">
+                    <input type="hidden" name="user_type" value="{{ request('user_type') }}">
                     <input type="text" name="search" value="{{ request('search') }}" class="search-input" placeholder="ค้นหาชื่อหรืออีเมล">
                 </form>
             </div>
@@ -49,15 +52,36 @@
                     <div id="roleDropdown" class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44">
                         <ul class="py-2 text-sm text-gray-700" aria-labelledby="dropdownDefaultButton">
                           <li>
-                            <a href="{{ route('users', ['search' => request('search')]) }}" class="block px-4 py-2 hover:bg-gray-100">ทั้งหมด</a>
+                            <a href="{{ route('users', ['search' => request('search'), 'status' => request('status'), 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">ทั้งหมด</a>
                           </li>
                           @foreach($roles as $role)
                           <li>
-                            <a href="{{ route('users', ['role_id' => $role->Role_id, 'search' => request('search')]) }}" class="block px-4 py-2 hover:bg-gray-100">{{ $role->Role_name }}</a>
+                            <a href="{{ route('users', [
+                                'role_id' => $role->Role_id,
+                                'search' => request('search'),
+                                'status' => request('status'),
+                                'user_type' => request('user_type')
+                            ]) }}" class="block px-4 py-2 hover:bg-gray-100">{{ $role->Role_name }}</a>
                           </li>
                           @endforeach
                         </ul>
                     </div>
+                </div>
+
+                <div>
+                    <select id="statusFilter" class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block px-4 py-2" onchange="updateFilters()">
+                        <option value="">ทุกสถานะ</option>
+                        <option value="1" {{ request('status') == '1' ? 'selected' : '' }}>เปิดใช้งาน</option>
+                        <option value="0" {{ request('status') == '0' ? 'selected' : '' }}>ปิดใช้งาน</option>
+                    </select>
+                </div>
+
+                <div>
+                    <select id="userTypeFilter" class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block px-4 py-2" onchange="updateFilters()">
+                        <option value="">ทุกประเภทบัญชี</option>
+                        <option value="internal" {{ request('user_type') == 'internal' ? 'selected' : '' }}>บุคคลภายใน</option>
+                        <option value="external" {{ request('user_type') == 'external' ? 'selected' : '' }}>บุคคลภายนอก</option>
+                    </select>
                 </div>
 
                 <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary">
@@ -95,21 +119,55 @@
         $('input[name="search"]').on('keyup', function() {
             clearTimeout(timer);
             let query = $(this).val();
-            let role_id = "{{ request('role_id') }}";
             
             timer = setTimeout(function() {
+                // Read the latest filter values at request time
+                const role_id = $('input[name="role_id"]').val();
+                const status = $('#statusFilter').val();
+                const user_type = $('#userTypeFilter').val();
+
                 $.ajax({
                     url: "{{ route('users') }}",
                     type: "GET",
                     data: {
                         search: query,
-                        role_id: role_id
+                        role_id: role_id,
+                        status: status,
+                        user_type: user_type
                     },
                     success: function(data) {
                         $('#userTableBody').html(data);
                     }
                 });
             }, 300); // Delay 300ms to prevent too many requests
+        });
+
+        // Update filters function
+        window.updateFilters = function() {
+            const searchValue = $('input[name="search"]').val();
+            const roleValue = $('input[name="role_id"]').val();
+            const statusValue = $('#statusFilter').val();
+            const userTypeValue = $('#userTypeFilter').val();
+            
+            // Build URL with all parameters
+            const params = new URLSearchParams();
+            if (searchValue) params.append('search', searchValue);
+            if (roleValue) params.append('role_id', roleValue);
+            if (statusValue) params.append('status', statusValue);
+            if (userTypeValue) params.append('user_type', userTypeValue);
+            
+            window.location.href = "{{ route('users') }}" + (params.toString() ? '?' + params.toString() : '');
+        };
+        
+        // Keep hidden fields in sync
+        $('#statusFilter, #userTypeFilter').on('change', function() {
+            const searchForm = document.querySelector('.search-container form');
+            if (searchForm) {
+                const statusHidden = searchForm.querySelector('input[name="status"]');
+                const typeHidden = searchForm.querySelector('input[name="user_type"]');
+                if (statusHidden) statusHidden.value = $('#statusFilter').val();
+                if (typeHidden) typeHidden.value = $('#userTypeFilter').val();
+            }
         });
     });
 

@@ -23,8 +23,30 @@ class UserController extends Controller
         }
 
         // Filter by Role
-        if ($request->has('role_id') && $request->role_id != '') {
+        if ($request->has('role_id') && $request->role_id !== '') {
             $query->where('Role_id', $request->role_id);
+        }
+
+        // Filter by Status (accepts 1/0 or active/inactive)
+        if ($request->has('status') && $request->status !== '') {
+            $statusParam = $request->status;
+            $statusValue = match (strtolower((string) $statusParam)) {
+                'active' => '1',
+                'inactive' => '0',
+                default => (string) $statusParam,
+            };
+            $query->where('User_status', $statusValue);
+        }
+
+        // Filter by Account Type (internal/external)
+        if ($request->has('user_type') && $request->user_type !== '') {
+            $typeParam = strtolower((string) $request->user_type);
+            $typeValue = match ($typeParam) {
+                '1', 'internal' => 'internal',
+                '0', 'external' => 'external',
+                default => $typeParam,
+            };
+            $query->where('User_type', $typeValue);
         }
 
         $users = $query->get();

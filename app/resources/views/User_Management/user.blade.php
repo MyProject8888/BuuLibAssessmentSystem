@@ -69,7 +69,7 @@
                 </div>
 
                 <div>
-                    <select id="statusFilter" class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block px-4 py-2" onchange="updateFilters()">
+                    <select id="statusFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-sm px-4 py-2 border-0 focus:ring-2 focus:ring-yellow-600" onchange="updateFilters()">
                         <option value="">ทุกสถานะ</option>
                         <option value="1" {{ request('status') == '1' ? 'selected' : '' }}>เปิดใช้งาน</option>
                         <option value="0" {{ request('status') == '0' ? 'selected' : '' }}>ปิดใช้งาน</option>
@@ -77,7 +77,7 @@
                 </div>
 
                 <div>
-                    <select id="userTypeFilter" class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block px-4 py-2" onchange="updateFilters()">
+                    <select id="userTypeFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-sm px-4 py-2 border-0 focus:ring-2 focus:ring-yellow-600" onchange="updateFilters()">
                         <option value="">ทุกประเภทบัญชี</option>
                         <option value="internal" {{ request('user_type') == 'internal' ? 'selected' : '' }}>บุคคลภายใน</option>
                         <option value="external" {{ request('user_type') == 'external' ? 'selected' : '' }}>บุคคลภายนอก</option>
@@ -109,6 +109,39 @@
                 </tbody>
             </table>
         </div>
+
+        <!-- Pagination -->
+        <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4" id="paginationContainer">
+            <div class="text-sm text-gray-600">
+                แสดง {{ $users->firstItem() ?? 0 }} - {{ $users->lastItem() ?? 0 }} จาก {{ $users->total() }} รายการ
+            </div>
+            @if ($users->hasPages())
+            <nav class="flex items-center gap-2">
+                {{-- Previous Page Link --}}
+                @if ($users->onFirstPage())
+                    <span class="px-3 py-2 text-sm text-gray-400 bg-gray-100 rounded cursor-not-allowed">ก่อนหน้า</span>
+                @else
+                    <a href="{{ $users->previousPageUrl() }}" class="px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">ก่อนหน้า</a>
+                @endif
+
+                {{-- Pagination Elements --}}
+                @foreach (range(1, $users->lastPage()) as $page)
+                    @if ($page == $users->currentPage())
+                        <span class="px-3 py-2 text-sm text-white bg-[#FFD700] border border-[#FFD700] rounded font-medium">{{ $page }}</span>
+                    @else
+                        <a href="{{ $users->url($page) }}" class="px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">{{ $page }}</a>
+                    @endif
+                @endforeach
+
+                {{-- Next Page Link --}}
+                @if ($users->hasMorePages())
+                    <a href="{{ $users->nextPageUrl() }}" class="px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">ถัดไป</a>
+                @else
+                    <span class="px-3 py-2 text-sm text-gray-400 bg-gray-100 rounded cursor-not-allowed">ถัดไป</span>
+                @endif
+            </nav>
+            @endif
+        </div>
     </div>
 </div>
 
@@ -137,6 +170,12 @@
                     },
                     success: function(data) {
                         $('#userTableBody').html(data);
+                        // Hide pagination when searching
+                        if (query.length > 0) {
+                            $('#paginationContainer').hide();
+                        } else {
+                            $('#paginationContainer').show();
+                        }
                     }
                 });
             }, 300); // Delay 300ms to prevent too many requests

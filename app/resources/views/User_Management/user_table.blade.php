@@ -1,6 +1,11 @@
+@php
+    $startIndex = method_exists($users, 'currentPage') 
+        ? ($users->currentPage() - 1) * $users->perPage() 
+        : 0;
+@endphp
 @forelse($users as $index => $user)
 <tr class="bg-[#FFF8DC] border-b hover:bg-yellow-100">
-    <td class="px-2 sm:px-6 py-2 sm:py-4 text-center font-medium" data-label="ลำดับ">{{ $index + 1 }}</td>
+    <td class="px-2 sm:px-6 py-2 sm:py-4 text-center font-medium" data-label="ลำดับ">{{ $startIndex + $index + 1 }}</td>
     <td class="px-2 sm:px-6 py-2 sm:py-4 font-medium text-gray-900 text-center" data-label="ชื่อผู้ใช้">{{ $user->User_name }}</td>
     <td class="px-2 sm:px-6 py-2 sm:py-4 text-xs sm:text-sm break-all" data-label="อีเมล">{{ $user->User_Email }}</td>
     <td class="px-2 sm:px-6 py-2 sm:py-4" data-label="สิทธิ">{{ $user->role->Role_name ?? '-' }}</td>

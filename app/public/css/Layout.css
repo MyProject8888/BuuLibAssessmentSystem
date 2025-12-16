@@ -10,7 +10,7 @@
     body .content {
         min-height: 90vh;
         max-height: 90vh;
-
+        overflow-y: hidden;
     }
 
     /* Sidebar Collapsible Styles */

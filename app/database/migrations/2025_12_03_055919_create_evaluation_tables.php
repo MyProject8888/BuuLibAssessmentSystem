@@ -10,7 +10,7 @@ return new class extends Migration {
         // 1. สร้างตาราง Role (ต้องมาก่อน User)
         Schema::create('Role', function (Blueprint $table) {
             $table->integer('Role_id')->autoIncrement()->comment('หมายเลขของโรล');
-            $table->string('Role_name', 10)->comment('ชื่อของโรล');
+            $table->string('Role_name', 20)->comment('ชื่อของโรล');
             // Primary Key กำหนดอัตโนมัติจาก autoIncrement
         });
 

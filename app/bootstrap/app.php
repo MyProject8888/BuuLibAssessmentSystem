@@ -13,9 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'role' => \App\Http\Middleware\CheckRole::class, // ตั้งชื่อเล่นว่า 'role'
+            'role' => \App\Http\Middleware\CheckRole::class,
+            'prevent-back' => PreventBack::class,
         ]);
-        $middleware->alias(['prevent-back' => PreventBack::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

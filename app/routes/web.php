@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\DashboardController;
@@ -26,12 +27,18 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         return view('home', ['tests' => Auth::user()]);
     })->name('Home');
 
+    // User Management Routes - Super Admin Only
     Route::middleware('role:Super Admin')->group(function () {
-        Route::get('/users', function () {
-            return view('User_Management.user');
-        })->name('users');
+        Route::get('/users', [UserController::class, 'index'])->name('users');
+        Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
+        Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
     });
 
+    // Dashboard Routes
+    Route::get('/overview', [OverviewController::class, 'index'])->name('overview');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/subdashboard', [SubDashboardController::class, 'index'])->name('subdashdashboard');
 
     Route::prefix('Form')->group(function () {
         Route::get('/', [SurveyController::class, 'list'])->name('Form.list');
@@ -59,18 +66,4 @@ Route::get('/auth/google/redirect/{type}', [GoogleAuthController::class, 'redire
 
 // Route to handle the callback from Google
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
-
-
-
-Route::get('/overview', [OverviewController::class, 'index'])->name('overview');
-
-
-Route::get('/users', [UserController::class, 'index'])->name('users');
-Route::post('/users', [UserController::class, 'store'])->name('users.store');
-Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
-Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
-
-Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-
-Route::get('/subdashboard', [SubDashboardController::class, 'index'])->name('subdashdashboard');
 

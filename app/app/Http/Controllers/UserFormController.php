@@ -3,25 +3,25 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\Response;
+use App\Models\Form;
 
 class UserFormController extends Controller
 {
     /**
-     * แสดงหน้า UserForm (รายชื่อผู้ทำแบบประเมิน)
-     * ส่งข้อมูล mock data ไปยัง view
+     * แสดงหน้า UserForm (รายชื่อผู้ทำแบบประเมินทั้งหมด)
+     * ดึงข้อมูลจาก Response table พร้อม User และ Form
      */
     public function index()
     {
-        // ตัวอย่างข้อมูลผู้ใช้ที่ทำแบบประเมิน (สามารถเปลี่ยนเป็น query จริงได้)
-        $users = [
-            ['name' => 'John Doe', 'email' => 'john@example.com', 'date' => '2025-12-16'],
-            ['name' => 'Jane Smith', 'email' => 'jane@example.com', 'date' => '2025-12-15'],
-        ];
+        // ดึง Response ทั้งหมดพร้อมข้อมูล User และ Form
+        $responses = Response::with(['user', 'form'])
+            ->orderBy('Time', 'desc')
+            ->get();
 
-        // คำนวณข้อมูลสรุป
-        $totalUsers = count($users);
-        $latestDate = collect($users)->max('date');
+        // นับจำนวนผู้ทำแบบประเมินทั้งหมด
+        $totalUsers = $responses->count();
 
-        return view('dashboard.UserForm', compact('users', 'totalUsers', 'latestDate'));
+        return view('dashboard.UserForm', compact('responses', 'totalUsers'));
     }
 }

@@ -174,26 +174,28 @@
                     $owner = optional($survey->owner)->name ?? $survey->owner_name ?? $survey->created_by ?? '-';
                 @endphp
                 <div class="survey-card {{ $class }}">
-                    <div class="status-dot" title="{{ $status }}"></div>
-                    <h4 class="card-title">{{ $name }}</h4>
-                    <div class="card-content">
-                        <div class="card-row">
-                            <div class="label">สร้างเมื่อ</div>
-                            <div class="value">{{ $created }}</div>
+                    <a href="{{ route('Form.users', $survey->id) }}" class="card-link block text-inherit no-underline">
+                        <div class="status-dot" title="{{ $status }}"></div>
+                        <h4 class="card-title">{{ $name }}</h4>
+                        <div class="card-content">
+                            <div class="card-row">
+                                <div class="label">สร้างเมื่อ</div>
+                                <div class="value">{{ $created }}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="label">หมดเวลา</div>
+                                <div class="value">{{ $end }}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="label">จำนวนผู้ร่วม</div>
+                                <div class="value">{{ $participants }}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="label">สร้างโดย</div>
+                                <div class="value">{{ $owner }}</div>
+                            </div>
                         </div>
-                        <div class="card-row">
-                            <div class="label">หมดเวลา</div>
-                            <div class="value">{{ $end }}</div>
-                        </div>
-                        <div class="card-row">
-                            <div class="label">จำนวนผู้ร่วม</div>
-                            <div class="value">{{ $participants }}</div>
-                        </div>
-                        <div class="card-row">
-                            <div class="label">สร้างโดย</div>
-                            <div class="value">{{ $owner }}</div>
-                        </div>
-                    </div>
+                    </a>
                     <button class="share-btn" aria-label="share"><i data-lucide="share-2"></i></button>
                     <a href="{{ url('/Form/' . $survey->id) }}" class="view-btn"><i data-lucide="eye" class="w-4 h-4"></i> ดู</a>
                 </div>

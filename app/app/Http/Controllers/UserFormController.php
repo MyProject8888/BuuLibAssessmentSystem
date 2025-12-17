@@ -12,16 +12,25 @@ class UserFormController extends Controller
      * แสดงหน้า UserForm (รายชื่อผู้ทำแบบประเมินทั้งหมด)
      * ดึงข้อมูลจาก Response table พร้อม User และ Form
      */
-    public function index()
+    public function index($formId = null)
     {
-        // ดึง Response ทั้งหมดพร้อมข้อมูล User และ Form
-        $responses = Response::with(['user', 'form'])
-            ->orderBy('Time', 'desc')
-            ->get();
+        // ถ้ามี $formId ให้กรองผลลัพธ์เฉพาะ Response ของ Form นั้น
+        $query = Response::with(['user', 'form'])->orderBy('Time', 'desc');
+        if ($formId) {
+            $query->where('Form_id', $formId);
+        }
 
-        // นับจำนวนผู้ทำแบบประเมินทั้งหมด
+        $responses = $query->get();
+
+        // นับจำนวนผู้ทำแบบประเมินที่ถูกดึงมา
         $totalUsers = $responses->count();
 
-        return view('dashboard.UserForm', compact('responses', 'totalUsers'));
+        // โหลดข้อมูลฟอร์มเพื่อแสดงหัวเรื่องหรือใช้ใน view (ถ้ามี)
+        $form = null;
+        if ($formId) {
+            $form = Form::find($formId);
+        }
+
+        return view('dashboard.UserForm', compact('responses', 'totalUsers', 'form', 'formId'));
     }
 }

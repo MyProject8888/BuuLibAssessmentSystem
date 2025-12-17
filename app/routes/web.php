@@ -66,3 +66,5 @@ Route::get('/auth/google/redirect/{type}', [GoogleAuthController::class, 'redire
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 
 Route::get('/userform', [UserFormController::class, 'index'])->name('user.form');
+    // Route to display responses for a specific form (clicking a form should go here)
+    Route::get('/Form/{id}/users', [UserFormController::class, 'index'])->name('Form.users');

@@ -14,7 +14,7 @@
         <div class="bg-white rounded-lg shadow-md p-6">
             <div class="bg-white rounded-lg p-6 flex flex-col md:flex-row items-center justify-between text-gray-900 shadow-md mb-6 border border-black">
                 <div>
-                    <h2 class="text-xl font-bold ">ชื่อแบบประเมิน</h2>
+                    <h2 class="text-xl font-bold ">{{ isset($surveyName) ? $surveyName : 'ชื่อแบบประเมิน' }}</h2>
                 </div>
                 <div class="flex space-x-2 mt-4 md:mt-0">
                     <button class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 transition-colors">กลับ</button>

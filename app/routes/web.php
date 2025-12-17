@@ -50,6 +50,9 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         Route::post('/{id}/submit', [SurveyController::class, 'submit'])->name('Form.submit');
 
     });
+
+    // Route to show subdashboard for a specific form (analytics page)
+    Route::get('/Form/{id}/subdashboard', [SubDashboardController::class, 'index'])->name('Form.subdashboard');
 });
 
 // Keep a root-level endpoint for legacy frontend POST path /save-survey

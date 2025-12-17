@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\Form;
 
 class SubDashboardController extends Controller
 {
@@ -10,10 +11,16 @@ class SubDashboardController extends Controller
 	 * แสดงหน้า Subdashboard (BUU LIB)
 	 * ส่งข้อมูล mock data ไปยัง view
 	 */
-	public function index()
+	public function index($formId = null)
 	{
+		// ถ้ามี formId ให้โหลดข้อมูลฟอร์มจริงมาใช้ในการแสดงผล
+		$form = null;
+		if ($formId) {
+			$form = Form::find($formId);
+		}
+
 		// ตัวอย่างข้อมูล mock (สามารถเปลี่ยนเป็น query จริงได้ภายหลัง)
-		$surveyName = 'ชื่อแบบประเมิน';
+		$surveyName = $form ? ($form->Form_name ?? 'ชื่อแบบประเมิน') : 'ชื่อแบบประเมิน';
 		$totalUsers = 100;
 		$createdDate = '10/11/2025';
 		$customerLoyalty = 45;

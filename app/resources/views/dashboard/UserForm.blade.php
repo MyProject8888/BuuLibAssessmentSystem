@@ -6,7 +6,7 @@
             {{-- Back Button (Left) --}}
             <div class="flex-shrink-0">
                 <a href="{{ url()->previous() }}"
-                    class="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition duration-300 bg-white font-semibold">
+                    class="px-6 py-2 border border-blue-300 rounded-lg hover:bg-gray-100 transition duration-300 bg-white font-semibold">
                     กลับ
                 </a>
             </div>

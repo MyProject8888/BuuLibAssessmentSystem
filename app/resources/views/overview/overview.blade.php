@@ -1,10 +1,10 @@
 @extends('Layouts.MainLayout')
 @section('title', 'ภาพรวม')
 @section('content')
-    <div class="max-w-6xl mx-auto">
-        {{-- about filter --}}
-        <div class="bg-blue p-4 rounded-lg shadow-md mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
-            {{-- input search --}}
+    <div class="mx-auto"> <!-- remove class max-w-6xl -->
+        <!-- about filter -->
+        <div class="px-5 py-7 rounded-lg shadow-md mb-6 flex flex-col md:flex-row  items-center gap-4 bg-blue-900">
+            <!-- input search -->
             <div class="w-full md:w-1/3">
                 <div class="relative">
                     <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
@@ -16,25 +16,18 @@
                     </div>
                     <input type="search"
                         class="block w-full p-2.5 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-white focus:ring-blue-500 focus:border-blue-500 placeholder-gray-400"
-                        placeholder="search" required>
+                        placeholder="ค้นหาชื่อแบบประเมิน..." required>
                 </div>
             </div>
 
-            <div class="flex gap-2 w-full md:w-auto justify-end">
-                <button
-                    class="bg-custom-yellow text-black font-medium rounded-lg text-sm px-4 py-2.5 shadow-sm inline-flex items-center gap-2 hover:bg-yellow-400 transition"
-                    type="button">
-                    2025-11-13
-                    <svg class="w-4 h-4 text-gray-800" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
-                        fill="currentColor" viewBox="0 0 24 24">
-                        <path fill-rule="evenodd"
-                            d="M6 2a1 1 0 0 0-1 1v1H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1V3a1 1 0 1 0-2 0v1H7V3a1 1 0 0 0-1-1Zm0 5a1 1 0 0 0 0 2h8a1 1 0 1 0 0-2H6Z"
-                            clip-rule="evenodd" />
-                    </svg>
-                </button>
+            <!-- filter -->
+            <div class="flex gap-4 md:w-auto justify-start">
+                <input class="bg-[#FFD700] text-black rounded-lg text-sm shadow-sm gap-2 hover:bg-yellow-400 transition"
+                    type="date">
+                </input>
 
                 <button id="dropdownDefaultButton" data-dropdown-toggle="dropdown"
-                    class="bg-custom-yellow text-black font-medium rounded-lg text-sm px-4 py-2.5 shadow-sm inline-flex items-center hover:bg-yellow-400 transition"
+                    class="bg-[#FFD700] text-black font-medium rounded-lg text-sm px-4 py-2.5 shadow-sm inline-flex items-center hover:bg-yellow-400 transition"
                     type="button">
                     ที่ต้องทำ
                     <svg class="w-2.5 h-2.5 ms-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none"
@@ -53,44 +46,5 @@
                 </div>
             </div>
         </div>
-
-        <div class="relative overflow-x-auto rounded-lg shadow-md border border-gray-200 bg-white">
-            <table class="w-full text-sm text-left rtl:text-right text-gray-800">
-                <thead class="text-base text-gray-900 uppercase bg-custom-yellow border-b border-black">
-                    <tr>
-                        <th scope="col" class="px-6 py-4 font-bold text-center">แบบประเมิน</th>
-                        <th scope="col" class="px-6 py-4 font-bold text-center">วันที่หมดเวลา</th>
-                        <th scope="col" class="px-6 py-4 font-bold text-center">ผลประเมิน</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="bg-custom-cream border-b border-gray-200 hover:bg-yellow-100 transition">
-                        <td class="px-6 py-4 font-medium text-lg text-center md:text-left">แบบประเมิน1</td>
-                        <td class="px-6 py-4 text-lg text-center">11/17/2025</td>
-                        <td class="px-6 py-4 text-center">
-                            <span
-                                class="bg-red-200 text-red-800 text-xs font-medium px-4 py-1.5 rounded-full border border-red-300">ยังไม่ทำ</span>
-                        </td>
-                    </tr>
-                    <tr class="bg-white border-b border-gray-200 hover:bg-gray-50 transition">
-                        <td class="px-6 py-4 font-medium text-lg text-center md:text-left">แบบประเมิน2</td>
-                        <td class="px-6 py-4 text-lg text-center">11/17/2025</td>
-                        <td class="px-6 py-4 text-center">
-                            <span
-                                class="bg-red-200 text-red-800 text-xs font-medium px-4 py-1.5 rounded-full border border-red-300">ยังไม่ทำ</span>
-                        </td>
-                    </tr>
-                    <tr class="bg-custom-cream border-b border-gray-200 hover:bg-yellow-100 transition">
-                        <td class="px-6 py-4 font-medium text-lg text-center md:text-left">แบบประเมิน3</td>
-                        <td class="px-6 py-4 text-lg text-center">11/17/2025</td>
-                        <td class="px-6 py-4 text-center">
-                            <span
-                                class="bg-green-200 text-green-800 text-xs font-medium px-5 py-1.5 rounded-full border border-green-300">ทำแล้ว</span>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
     </div>
 @endsection

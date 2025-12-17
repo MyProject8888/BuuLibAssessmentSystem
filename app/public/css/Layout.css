@@ -8,9 +8,11 @@
     }
 
     body .content {
-        min-height: 90vh;
-        max-height: 90vh;
-        overflow-y: hidden;
+        min-height: 100%;
+    
+        overflow-y:hidden; /* ซ่อนแถบเลื่อนแนวตั้ง */
+
+        padding-bottom: 2rem;
     }
 
     /* Sidebar Collapsible Styles */

@@ -25,7 +25,7 @@
     @endif
 
     <!-- Filter Section -->
-    <div class="user-container mb-4 !min-h-0 !p-2 sm:!p-4">
+    <div class="user-container mb-4">
         <div class="toolbar">
             <div class="search-container">
                 <form action="{{ route('users') }}" method="GET" class="relative w-full">
@@ -42,14 +42,14 @@
             </div>
             <div class="toolbar-actions grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
                 <div class="relative col-span-2 sm:col-span-1">
-                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 sm:px-4 py-2 text-center inline-flex items-center justify-between w-full" type="button">
+                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 sm:px-4 py-2.5 text-center inline-flex items-center justify-between gap-3 w-full" type="button">
                         <span class="truncate">{{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }}</span>
-                        <svg class="w-2.5 h-2.5 ms-2" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                        <svg class="w-3.5 h-3.5 flex-shrink-0 ml-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
                         </svg>
                     </button>
                     <!-- Dropdown menu -->
-                    <div id="roleDropdown" class="z-10 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44">
+                    <div id="roleDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-lg w-44 absolute mt-2">
                         <ul class="py-2 text-sm text-gray-700" aria-labelledby="dropdownDefaultButton">
                           <li>
                             <a href="{{ route('users', ['search' => request('search'), 'status' => request('status'), 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">ทั้งหมด</a>
@@ -69,7 +69,7 @@
                 </div>
 
                 <div class="col-span-1">
-                    <select id="statusFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-2 sm:px-4 py-2 border-0 focus:ring-2 focus:ring-yellow-600 w-full" onchange="updateFilters()">
+                    <select id="statusFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-2 sm:px-4 py-2.5 border-0 focus:ring-2 focus:ring-yellow-600 w-full" onchange="updateFilters()">
                         <option value="">ทุกสถานะ</option>
                         <option value="1" {{ request('status') == '1' ? 'selected' : '' }}>เปิดใช้งาน</option>
                         <option value="0" {{ request('status') == '0' ? 'selected' : '' }}>ปิดใช้งาน</option>
@@ -77,14 +77,14 @@
                 </div>
 
                 <div class="col-span-1">
-                    <select id="userTypeFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-2 sm:px-4 py-2 border-0 focus:ring-2 focus:ring-yellow-600 w-full" onchange="updateFilters()">
-                        <option value="">ประเภทบัญชี</option>
+                    <select id="userTypeFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-2 sm:px-4 py-2.5 border-0 focus:ring-2 focus:ring-yellow-600 w-full" onchange="updateFilters()">
+                        <option value="">บัญชีทั้งหมด</option>
                         <option value="internal" {{ request('user_type') == 'internal' ? 'selected' : '' }}>บุคคลภายใน</option>
                         <option value="external" {{ request('user_type') == 'external' ? 'selected' : '' }}>บุคคลภายนอก</option>
                     </select>
                 </div>
 
-                <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary col-span-2 justify-center text-xs sm:text-sm px-3 sm:px-4">
+                <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 py-2.5">
                     + เพิ่มผู้ใช้ใหม่
                 </button>
             </div>
@@ -94,9 +94,9 @@
     <!-- Table Section -->
     <div class="user-container">
         <!-- Table -->
-        <div class="table-container max-h-[500px] overflow-y-auto">
+        <div class="table-container" style="max-height: 440px; overflow-y: auto; overflow-x: auto;">
             <table class="table">
-                <thead class="table-header sticky top-0 z-10">
+                <thead class="table-header" style="position: sticky; top: 0; z-index: 10;">
                     <tr>
                         <th scope="col" class="px-6 py-3 text-center">ลำดับ</th>
                         <th scope="col" class="px-6 py-3 text-center">ชื่อผู้ใช้</th>
@@ -352,14 +352,6 @@
                         </div>
                     </div>
                     <button type="submit" class="w-full text-black bg-[#FFD700] hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">บันทึกการแก้ไข</button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-                        </select>
-                    </div>
-                    <button type="submit" class="w-full text-black bg-[#FFD700] hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center mt-4">บันทึกการแก้ไข</button>
                 </form>
             </div>
         </div>

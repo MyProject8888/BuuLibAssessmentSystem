@@ -59,7 +59,10 @@
             <button id="dropdownStatusButton" data-dropdown-toggle="dropdownStatus" data-dropdown-delay="500"
                 class="inline-flex items-center justify-center text-black bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none"
                 type="button">
-                <span class="{{ $statusDotClass }} me-2"></span>{{ $statusLabel }}
+                @if($statusParamTop)
+                    <span class="{{ $statusDotClass }} me-2"></span>
+                @endif
+                {{ $statusLabel }}
                 <svg class="w-4 h-4 ms-1.5 -me-0.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24"
                     height="24" fill="none" viewBox="0 0 24 24">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -159,7 +162,7 @@
     </div>
 
     <!-- survey cards grid (dynamic) -->
-    <div class="survey-grid my-6">
+    <div class="survey-grid ">
         @if($surveysCollection->isEmpty())
             <div class="empty-state p-6 bg-white rounded-base border border-default">ยังไม่มีแบบสำรวจ</div>
         @else

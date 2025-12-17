@@ -41,11 +41,11 @@
 
 /* Container Styles */
 .user-container {
-    @apply bg-white border border-blue-500 rounded-lg shadow-lg p-2 sm:p-4 min-h-[400px] sm:min-h-[600px];
+    @apply bg-white border border-blue-500 rounded-lg shadow-lg p-3 sm:p-4;
 }
 
 .toolbar {
-    @apply flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 mb-4 bg-blue-900 p-2 rounded-t-lg;
+    @apply flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 bg-blue-900 p-2 sm:p-3 rounded-lg;
 }
 
 .search-container {

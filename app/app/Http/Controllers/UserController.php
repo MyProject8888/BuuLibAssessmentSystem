@@ -49,7 +49,7 @@ class UserController extends Controller
             $query->where('User_type', $typeValue);
         }
 
-        $users = $query->paginate(7)->appends($request->except('page'));
+        $users = $query->paginate(10)->appends($request->except('page'));
         $roles = Role::all(); // Fetch roles for the create/edit forms
         
         if ($request->ajax()) {

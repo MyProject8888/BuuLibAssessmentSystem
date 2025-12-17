@@ -1,338 +1,569 @@
 @import url('root.css');
 
+/* ===== FILTER BAR ===== */
 .fillter {
-    background-color: var(--color-third);
-    border-radius: var(--radius-xl);
-    padding: calc(var(--spacing) * 4);
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
-    
-    /* เพิ่ม Flexbox เพื่อจัดเรียงแนวนอน และรองรับการ wrap บนอุปกรณ์เล็ก */
+    background: var(--color-third);
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
+    border: 1px solid rgba(0, 0, 0, 0.05);
 }
 
-.fillter InputGroup {
-    background-color: var(--color-secondary);
-    /* border: 1px solid black; */
-    /* border-radius: var(--radius-xl); */
-    
-    /* จัดเรียง icon กับ input */
-    display: flex;
-    align-items: center;
-    padding: 0.5rem 1rem;
-    border-radius: 8px;
+/* Search input container */
+.fillter .relative {
+    flex: 1 1 280px;
+    min-width: 200px;
+    max-width: 100%;
 }
 
-.fillter .yellobtn {
-    gap: 1%;
-}
-
-/* filter layout: input grows, controls stay compact */
-.fillter InputGroup {
-    flex: 1 1 320px;
-    min-width: 160px;
-    max-width: 720px;
-}
-.fillter InputGroup Input {
+.fillter .relative input[type="text"] {
     width: 100%;
-    max-width: 420px;
+    padding: 0.625rem 1rem 0.625rem 2.5rem;
+    font-size: 0.875rem;
+    border: 1px solid var(--color-gray-light);
+    border-radius: 10px;
+    background: var(--color-secondary);
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
+
+.fillter .relative input[type="text"]:focus {
+    border-color: var(--color-third);
+    box-shadow: 0 0 0 3px rgba(31, 96, 227, 0.15);
+    outline: none;
+}
+
+.fillter .relative input[type="text"]::placeholder {
+    color: var(--color-gray-dark);
+}
+
+/* Button group */
 .fillter .yellobtn {
     flex: 0 0 auto;
     display: flex;
     justify-content: flex-end;
-    gap: .5rem;
+    gap: 0.625rem;
     align-items: center;
-}
-.fillter .btn {
-    flex: 0 0 auto;
-}
-/* override utility class that forces full width inside the filter bar */
-.fillter .btn button {
-    width: auto !important;
+    flex-wrap: wrap;
 }
 
-.fillter InputGroup Input {
-    border: none;
-    outline: none;
-    background: transparent;
-    margin-left: 0.5rem;
-    /* Make the input fluid; width is controlled by its container's flex size. */
-    width: 100%;
-    max-width: 900px; /* allow it to grow on large screens */
-}
-
-/* Responsive container for the search input (the HTML uses a .relative wrapper) */
-.fillter .relative {
-    flex: 1 1 420px;
-    min-width: 160px;
-    max-width: 100%;
-}
-
-@media (min-width: 1024px) {
-    .fillter .relative { max-width: 720px; }
-}
-
-.fillter button {
-    background-color: var(--color-primary);
-    /* color: var(--color-secondary); */
-    border: 1px solid black;
-    border-radius: var(--radius-xl);
-    white-space: nowrap; /* ป้องกันข้อความขึ้นบรรทัดใหม่ */
-}
-
-
-/* Survey cards layout and styles */
-.survey-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.25rem;
-}
-
-.survey-card {
-    position: relative;
-    background: #fff;
-    border-radius: 12px;
-    padding: 1.25rem;
-    box-shadow: 0 6px 18px rgba(11, 18, 38, 0.06);
-    border: 2px solid rgba(0,0,0,0.06);
-    min-height: 210px;
-    overflow: visible;
-}
-
-.survey-card .card-title {
-    margin: 0 0 0.6rem 0;
-    color: #333;
-    font-weight: 600;
-}
-
-.card-content {
-    display: grid;
-    gap: .5rem;
-    margin-top: .5rem;
-}
-
-.card-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: .5rem;
-    align-items: center;
-}
-.card-row .label {
-    color: #8a8f98;
-    font-size: 0.9rem;
-}
-.card-row .value {
-    color: #222;
-    font-weight: 600;
-    text-align: left;
-}
-
-.status-dot {
-    position: absolute;
-    right: -10px;
-    top: -10px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-    border: 4px solid white; /* white ring to separate from card */
-}
-
-.share-btn {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    width: 46px;
-    height: 36px;
-    border-radius: 6px;
-    background: #fff;
-    border: 1px solid rgba(0,0,0,0.06);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+/* Filter buttons */
+.fillter button,
+.fillter .yellobtn button {
+    background: var(--color-primary);
+    color: #1f2937;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 10px;
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     cursor: pointer;
 }
-.share-btn i, .share-btn svg {
-    width: 18px;
-    height: 18px;
-    color: #2b6cb0;
+
+.fillter button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
 }
 
-/* status variants */
-.status-green { border-color: #4caf50; }
-.status-green .status-dot { background: #4caf50; }
-
-.status-orange { border-color: #f39c12; }
-.status-orange .status-dot { background: #f39c12; }
-
-.status-red { border-color: #e74c3c; }
-.status-red .status-dot { background: #e74c3c; }
-
-@media (max-width: 640px) {
-    .survey-grid { grid-template-columns: 1fr; }
-    .fillter { padding: calc(var(--spacing) * 2); }
-    .share-btn { width: 42px; height: 34px; }
-    .survey-card { min-height: auto; }
-    /* Ensure dot is inside for all mobile sizes up to 640px */
-    .status-dot { right: 10px; top: 10px; border: none; }
+.fillter button:active {
+    transform: translateY(0);
 }
 
-@media (min-width: 641px) {
-    .survey-grid { grid-template-columns: repeat(2, 1fr); }
+
+
+/* ===== TOTAL & STATUS SUMMARY ===== */
+.total {
+    background: var(--color-secondary);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin: 1.25rem 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    /* color: var(--color-secondary); */
+    font-weight: 500;
 }
 
-@media (min-width: 1024px) {
-    .survey-grid { grid-template-columns: repeat(3, 1fr); }
+.status-grid {
+    display: flex !important;
+    align-items: center;
+    gap: 1.25rem;
+    flex-wrap: nowrap;
 }
 
-/* card responsive tweaks */
-.survey-card {
-    padding: 1rem;
-}
-.card-row {
-    grid-template-columns: 120px 1fr;
-}
-
-@media (max-width: 480px) {
-    .card-row { grid-template-columns: 1fr; }
-    .card-row .label { font-size: 0.85rem; }
-    .card-row .value { font-size: 0.95rem; }
-    /* Force dot inside on small screens to prevent X scroll */
-    .status-dot { right: 10px; top: 10px; width: 18px; height: 18px; border: none; }
+.status-grid > div {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    padding: 0.375rem 0.75rem;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    /* color: var(--color-secondary); */
+    transition: background 0.2s ease;
 }
 
-/* small colored dot used in the header status summary */
+.status-grid > div:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+/* ===== STATUS DOTS ===== */
+.dot.small,
 .status-grid .dot.small {
     display: inline-block;
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    margin-right: .5rem;
+    margin-right: 0.5rem;
     vertical-align: middle;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
 }
-.status-grid .dot.green { background: #4caf50; }
-.status-grid .dot.orange { background: #f39c12; }
-.status-grid .dot.red { background: #e74c3c; }
 
-/* General utility: small colored dot used across the UI (dropdowns, lists, etc.)
-   This allows using <span class="dot small green"></span> outside of
-   the `.status-grid` container (e.g. inside dropdown menu items). */
-.dot.small {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    margin-right: .5rem;
-    vertical-align: middle;
+.dot.green { background: #22c55e; }
+.dot.orange { background: #f59e0b; }
+.dot.red { background: #ef4444; }
+
+/* ===== SURVEY CARDS GRID ===== */
+.survey-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    padding: 0.5rem 0 1.5rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
 }
-.dot.green { background: #4caf50; }
-.dot.orange { background: #f39c12; }
-.dot.red { background: #e74c3c; }
 
-/* ensure status summary items are on one line on desktop */
-.status-grid {
-    display: flex !important;
+.survey-card {
+    position: relative;
+    background: var(--color-secondary);
+    border-radius: 16px;
+    padding: 1.25rem 1.25rem 3.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+    border: 2px solid transparent;
+    min-height: 200px;
+    overflow: visible;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.survey-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px -4px rgba(0, 0, 0, 0.12), 0 4px 8px -2px rgba(0, 0, 0, 0.06);
+}
+
+.survey-card .card-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+.survey-card .card-title {
+    margin: 0 0 1rem 0;
+    color: var(--color-third);
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    padding-right: 2rem;
+}
+
+.card-content {
+    display: grid;
+    gap: 0.625rem;
+}
+
+.card-row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 0.75rem;
     align-items: center;
-    gap: 1rem;
-    flex-wrap: nowrap;
 }
-.status-grid > div {
+
+.card-row .label {
+    color: var(--color-gray-dark);
+    font-size: 0.85rem;
+    font-weight: 400;
+}
+
+.card-row .value {
+    color: #1f2937;
+    font-weight: 500;
+    font-size: 0.9rem;
+    text-align: left;
+}
+
+/* Status dot on card */
+.status-dot {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    border: 3px solid var(--color-secondary);
+    transition: transform 0.2s ease;
+}
+
+.survey-card:hover .status-dot {
+    transform: scale(1.15);
+}
+
+/* Share button */
+.share-btn {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--color-gray-light);
+    border: 1px solid #e5e7eb;
     display: inline-flex;
     align-items: center;
-    gap: .5rem;
-    white-space: nowrap;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
 }
 
-/* ===== MOBILE RESPONSIVE ===== */
-
-/* Status summary: wrap and stack on small screens */
-@media (max-width: 640px) {
-    .total {
-        flex-direction: column;
-        align-items: flex-start !important;
-        gap: 0.5rem;
-    }
-    .status-grid {
-        flex-wrap: wrap !important;
-        gap: 0.5rem !important;
-        font-size: 0.85rem;
-    }
-    .status-grid > div {
-        white-space: nowrap;
-    }
+.share-btn:hover {
+    background: var(--color-third);
+    border-color: var(--color-third);
 }
 
-/* Create button: hide text on mobile, show only icon */
-#createBtn .btn-text {
-    display: inline;
-}
-@media (max-width: 640px) {
-    #createBtn .btn-text {
-        display: none;
-    }
-    #createBtn {
-        padding: 0.5rem 0.75rem !important;
-    }
-    .fillter .yellobtn {
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        gap: 0.5rem;
-    }
+.share-btn:hover i,
+.share-btn:hover svg {
+    color: var(--color-secondary);
 }
 
-/* View button on survey cards - always hidden */
+.share-btn i, .share-btn svg {
+    width: 18px;
+    height: 18px;
+    color: var(--color-gray-dark);
+    transition: color 0.2s ease;
+}
+
+/* Status variants */
+.status-green {
+    border-color: #22c55e;
+    background: linear-gradient(135deg, var(--color-secondary) 0%, #f0fdf4 100%);
+}
+.status-green .status-dot { background: #22c55e; }
+.status-green:hover { border-color: #16a34a; }
+
+.status-orange {
+    border-color: #f59e0b;
+    background: linear-gradient(135deg, var(--color-secondary) 0%, #fffbeb 100%);
+}
+.status-orange .status-dot { background: #f59e0b; }
+.status-orange:hover { border-color: #d97706; }
+
+.status-red {
+    border-color: #ef4444;
+    background: linear-gradient(135deg, var(--color-secondary) 0%, #fef2f2 100%);
+}
+.status-red .status-dot { background: #ef4444; }
+.status-red:hover { border-color: #dc2626; }
+
+/* View button - hidden */
 .view-btn {
     display: none !important;
 }
 
-/* Mobile: make only the survey grid scrollable (keep totals/status fixed) */
+/* Empty state */
+.empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    background: var(--color-gray-light);
+    border-radius: 16px;
+    color: var(--color-gray-dark);
+    font-size: 1rem;
+    grid-column: 1 / -1;
+}
+
+/* ===== DROPDOWN MENUS (Flowbite compatible) ===== */
+#dropdownStatus,
+#dropdownDelay {
+    border-radius: 12px;
+    padding: 0.5rem;
+    margin-top: 0.5rem;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+
+#dropdownStatus ul li a,
+#dropdownDelay ul li a {
+    border-radius: 8px;
+    padding: 0.625rem 0.875rem;
+    transition: all 0.15s ease;
+}
+
+#dropdownStatus ul li a:hover,
+#dropdownDelay ul li a:hover {
+    background: #f3f4f6;
+}
+
+/* ===== RESPONSIVE: MOBILE (< 480px) ===== */
+@media (max-width: 480px) {
+    .fillter {
+        padding: 1rem;
+        gap: 0.875rem;
+        border-radius: 12px;
+    }
+
+    .fillter .relative {
+        flex: 1 1 100%;
+        min-width: 100%;
+    }
+
+    .fillter .yellobtn {
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .fillter button {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.8rem;
+    }
+
+    #createBtn .btn-text {
+        display: none;
+    }
+
+    #createBtn {
+        padding: 0.5rem 0.75rem !important;
+    }
+
+    .total {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.875rem 1rem;
+    }
+
+    .status-grid {
+        flex-wrap: wrap !important;
+        gap: 0.5rem !important;
+        width: 100%;
+    }
+
+    .status-grid > div {
+        font-size: 0.8rem;
+        padding: 0.25rem 0.5rem;
+    }
+
+    .survey-grid {
+        gap: 1rem;
+        padding: 0.5rem 0;
+    }
+
+    .survey-card {
+        padding: 1rem 1rem 3rem;
+        min-height: auto;
+        border-radius: 12px;
+    }
+
+    .survey-card .card-title {
+        font-size: 1rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .card-row {
+        grid-template-columns: 1fr;
+        gap: 0.25rem;
+    }
+
+    .card-row .label {
+        font-size: 0.8rem;
+    }
+
+    .card-row .value {
+        font-size: 0.875rem;
+    }
+
+    .status-dot {
+        width: 12px;
+        height: 12px;
+        right: 10px;
+        top: 10px;
+        border-width: 2px;
+    }
+
+    .share-btn {
+        width: 36px;
+        height: 36px;
+        right: 10px;
+        bottom: 10px;
+    }
+}
+
+/* ===== RESPONSIVE: SMALL TABLETS (481px - 640px) ===== */
+@media (min-width: 481px) and (max-width: 640px) {
+    .fillter {
+        padding: 1rem 1.25rem;
+    }
+
+    .fillter .relative {
+        flex: 1 1 50%;
+        min-width: 180px;
+    }
+
+    .fillter .yellobtn {
+        gap: 0.5rem;
+    }
+
+    #createBtn .btn-text {
+        display: none;
+    }
+
+    .total {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .status-grid {
+        flex-wrap: wrap !important;
+        gap: 0.625rem !important;
+    }
+
+    .survey-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .card-row {
+        grid-template-columns: 100px 1fr;
+    }
+}
+
+/* ===== RESPONSIVE: TABLETS (641px - 1023px) ===== */
+@media (min-width: 641px) and (max-width: 1023px) {
+    .fillter .relative {
+        flex: 1 1 300px;
+        max-width: 400px;
+    }
+
+    .survey-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.25rem;
+    }
+
+    .total {
+        font-size: 0.875rem;
+    }
+
+    .status-grid {
+        gap: 1rem;
+    }
+
+    .status-grid > div {
+        font-size: 0.825rem;
+        padding: 0.3rem 0.625rem;
+    }
+}
+
+/* ===== RESPONSIVE: DESKTOP (≥ 1024px) ===== */
+@media (min-width: 1024px) {
+    .fillter {
+        padding: 1.25rem 1.75rem;
+    }
+
+    .fillter .relative {
+        flex: 1 1 350px;
+        max-width: 500px;
+    }
+
+    .survey-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+    }
+
+    .survey-card {
+        padding: 1.5rem 1.5rem 4rem;
+    }
+
+    .card-row {
+        grid-template-columns: 120px 1fr;
+    }
+}
+
+/* ===== RESPONSIVE: LARGE DESKTOP (≥ 1280px) ===== */
+@media (min-width: 1280px) {
+    .fillter .relative {
+        max-width: 600px;
+    }
+
+    .survey-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+/* ===== SCROLLABLE SURVEY GRID ===== */
+/* Allow scrolling for survey grid */
+.survey-grid {
+    overflow-x: hidden;
+    overflow-y: auto;
+    box-sizing: border-box;
+    width: 100%;
+    padding-bottom: 6rem; /* ample space for last card */
+    max-height: calc(100vh - 280px);
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Ensure the main content wrapper allows scrolling */
+#surveysWrapper {
+    overflow: visible;
+}
+
 @media (max-width: 640px) {
     .survey-grid {
-        max-height: calc(100vh - 160px);
-        overflow-y: auto;
-        overflow-x: hidden;
-        -webkit-overflow-scrolling: touch;
-        padding-right: 6px;
-        box-sizing: border-box;
-        width: 100%;
+        padding-right: 4px;
+        padding-bottom: 8rem; /* extra space on mobile */
+        max-height: calc(100vh - 300px);
     }
-    .survey-grid::-webkit-scrollbar { width: 6px; }
-    .survey-grid::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 3px; }
-    .survey-grid::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
 
-    /* Ensure cards don't overflow horizontally */
-    .survey-grid, .survey-card { width: 100%; max-width: 100%; box-sizing: border-box; }
-
-    /* Show dropdown selected text on mobile */
-    #dropdownStatusButton .btn-label,
-    #dropdownDelayButton .btn-label {
-        display: inline !important;
-    }
+    .survey-grid::-webkit-scrollbar { width: 4px; }
+    .survey-grid::-webkit-scrollbar-track { background: transparent; }
+    .survey-grid::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
 }
 
-/* Desktop / Tablet: scroll only the survey grid area as well
-   Keep the totals/status section visible and outside the scrolling region.
-   Adjust `200px` if header + filters height differs. */
 @media (min-width: 641px) {
     .survey-grid {
-        max-height: calc(100vh - 200px);
-        overflow-y: auto;
-        overflow-x: hidden;
-        -webkit-overflow-scrolling: touch;
         padding-right: 8px;
-        box-sizing: border-box;
-        width: 100%;
+        max-height: calc(100vh - 260px);
     }
 
-    .survey-grid::-webkit-scrollbar { width: 8px; }
-    .survey-grid::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
-    .survey-grid::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
-
-    /* Ensure cards don't exceed container width */
-    .survey-grid, .survey-card { width: 100%; max-width: 100%; box-sizing: border-box; }
+    .survey-grid::-webkit-scrollbar { width: 6px; }
+    .survey-grid::-webkit-scrollbar-track { background: var(--color-gray-light); border-radius: 4px; }
+    .survey-grid::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .survey-grid::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 }
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.survey-card {
+    animation: fadeIn 0.3s ease-out;
+}
+
+/* Stagger animation for cards */
+.survey-card:nth-child(1) { animation-delay: 0.05s; }
+.survey-card:nth-child(2) { animation-delay: 0.1s; }
+.survey-card:nth-child(3) { animation-delay: 0.15s; }
+.survey-card:nth-child(4) { animation-delay: 0.2s; }
+.survey-card:nth-child(5) { animation-delay: 0.25s; }
+.survey-card:nth-child(6) { animation-delay: 0.3s; }

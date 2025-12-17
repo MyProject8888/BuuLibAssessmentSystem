@@ -22,27 +22,80 @@ class SurveyController extends Controller
     }
    
 
-    public function list()
+    public function list(\Illuminate\Http\Request $request)
     {
         // Load forms from DB and normalize fields expected by the blade
         try {
-            $forms = Form::with('user')->orderBy('Form_create_at', 'desc')->get();
+            $query = Form::with('user');
+
+            // Filtering: owner, status, and free-text search
+            $filter = $request->query('filter');
+            if ($filter === 'mine' && \Illuminate\Support\Facades\Auth::check()) {
+                $query->where('User_id', \Illuminate\Support\Facades\Auth::user()->User_id);
+            }
+
+            // Status filter (semantic values: active, pending, inactive)
+            $statusFilter = $request->query('status');
+            if ($statusFilter) {
+                $sf = strtolower($statusFilter);
+                if ($sf === 'active') {
+                    $query->where('Form_status', 1);
+                } elseif ($sf === 'pending') {
+                    $query->where('Form_status', 2);
+                } elseif ($sf === 'inactive') {
+                    $query->whereNotIn('Form_status', [1, 2]);
+                }
+            }
+
+            // Free-text search: match form name or owner's name
+            $search = trim((string) $request->query('q', ''));
+            if ($search !== '') {
+                $term = '%' . str_replace('%', '\\%', $search) . '%';
+                $query->where(function ($q) use ($term) {
+                    $q->where('Form_name', 'like', $term)
+                        ->orWhereHas('user', function ($uq) use ($term) {
+                            $uq->where('User_name', 'like', $term);
+                        });
+                });
+            }
+            // Sorting
+            $sort = $request->query('sort');
+            if ($sort === 'participants') {
+                $query->orderBy('Form_view_count', 'desc');
+            } elseif ($sort === 'newest' || !$sort) {
+                $query->orderBy('Form_create_at', 'desc');
+            } elseif ($sort === 'oldest') {
+                $query->orderBy('Form_create_at', 'asc');
+            } else {
+                $query->orderBy('Form_create_at', 'desc');
+            }
+
+            $forms = $query->get();
             $surveys = $forms->map(function ($f) {
                 $user = $f->user;
                 // Blade expects either $survey->owner->name or $survey->owner_name
                 $ownerName = optional($user)->User_name ?? null;
                 $ownerObj = $ownerName ? (object) ['name' => $ownerName] : null;
 
-                $arr = [
-                    'id' => $f->Form_id,
-                    'title' => $f->Form_name,
-                    'status' => ($f->Form_status == 1 ? 'active' : 'inactive'),
-                    'created_at' => $f->Form_create_at,
-                    'end_date' => $f->Form_end_date,
-                    'participants_count' => $f->Form_view_count,
-                    'owner' => $ownerObj,
-                    'owner_name' => $ownerName,
-                ];
+                    // Map numeric Form_status to semantic status strings used by blade
+                    $status = 'inactive';
+                    if (isset($f->Form_status)) {
+                        // 1 = active, 2 = draft/pending, anything else = inactive
+                        if ((int) $f->Form_status === 1) $status = 'active';
+                        elseif ((int) $f->Form_status === 2) $status = 'pending';
+                        else $status = 'inactive';
+                    }
+
+                    $arr = [
+                        'id' => $f->Form_id,
+                        'title' => $f->Form_name,
+                        'status' => $status,
+                        'created_at' => $f->Form_create_at,
+                        'end_date' => $f->Form_end_date,
+                        'participants_count' => $f->Form_view_count,
+                        'owner' => $ownerObj,
+                        'owner_name' => $ownerName,
+                    ];
                 return (object) $arr;
             });
         } catch (\Exception $e) {
@@ -78,9 +131,13 @@ class SurveyController extends Controller
         $userId = Auth::check() ? Auth::user()->User_id : 1;
 
         // Set reasonable defaults for required columns in the existing schema
+        // Determine numeric status to persist: frontend sends 'active' or 'draft'
+        $statusStr = strtolower($payload['status'] ?? ($request->input('status') ?? 'draft'));
+        $statusNum = ($statusStr === 'active') ? 1 : 2; // 1 = active, 2 = draft/pending
+
         $form = Form::create([
             'Form_name' => $title,
-            'Form_status' => 1,
+            'Form_status' => $statusNum,
             'Form_limit' => intval($payload['limit'] ?? 0),
             'Form_start_date' => $payload['startDate'] ?? now(),
             'Form_end_date' => $payload['endDate'] ?? now(),

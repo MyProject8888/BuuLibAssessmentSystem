@@ -25,7 +25,7 @@
 
 
     <!-- Main Content -->
-        <div class="content pt-20 ">
+        <div class="pt-20"> <!-- rm class content -->
             @yield('content')
         </div>
 

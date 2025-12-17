@@ -66,7 +66,7 @@
                         </div>
 
                         <div class="relative flex py-2 items-center">
-                            <div class="flex-grow border-t border-gray-200"></div>
+                            <div class="grow border-t border-gray-200"></div>
                         </div>
 
                         <a href="{{ route('auth.google.redirect', ['type' => 'external']) }}"

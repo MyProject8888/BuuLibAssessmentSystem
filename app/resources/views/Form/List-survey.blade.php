@@ -15,18 +15,43 @@
 
     <div class="fillter items-center gap-3 w-full md:w-auto inline-block">
         <div class="relative ">
-            <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
-                <svg class="w-4 h-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
-                    fill="none" viewBox="0 0 20 20">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
-                </svg>
-                <span class="sr-only">Search icon</span>
-            </div>
-            <input type="text" id="search"
-                class="block w-full p-2 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500  dark:border-gray-600 dark:placeholder-gray-400 dark:text-black dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                placeholder="Search...">
+            <form method="GET" action="{{ route('Form.list') }}">
+                <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
+                    <svg class="w-4 h-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                        fill="none" viewBox="0 0 20 20">
+                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
+                    </svg>
+                    <span class="sr-only">Search icon</span>
+                </div>
+                <input type="text" name="q" id="search"
+                    value="{{ request()->get('q','') }}"
+                    class="block w-full p-2 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500  dark:border-gray-600 dark:placeholder-gray-400 dark:text-black dark:focus:ring-blue-500 dark:focus:border-blue-500"
+                    placeholder="Search...">
+                {{-- Preserve current filters/sort when searching --}}
+                @foreach(request()->except('q') as $k => $v)
+                    @if(is_string($v) || is_numeric($v))
+                        <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+                    @endif
+                @endforeach
+            </form>
         </div>
+
+        @php
+            // Compute button labels and dot class based on current request params
+            $statusParamTop = request()->get('status');
+            if ($statusParamTop === 'active') { $statusLabel = 'ใช้งาน'; $statusDotClass = 'dot small green'; }
+            elseif ($statusParamTop === 'pending') { $statusLabel = 'รอดำเนินการ'; $statusDotClass = 'dot small orange'; }
+            elseif ($statusParamTop === 'inactive') { $statusLabel = 'ปิดใช้งาน'; $statusDotClass = 'dot small red'; }
+            else { $statusLabel = 'สถานะ'; $statusDotClass = 'dot small'; }
+
+            $filterParamTop = request()->get('filter');
+            $sortParamTop = request()->get('sort');
+            if ($filterParamTop === 'mine') $sortLabel = 'ของฉัน';
+            elseif ($sortParamTop === 'participants') $sortLabel = 'จำนวนผู้มีส่วนร่วม';
+            elseif ($sortParamTop === 'newest') $sortLabel = 'ล่าสุด';
+            else $sortLabel = 'ลำดับ';
+        @endphp
 
 
         <div class="yellobtn flex justify-end">
@@ -34,7 +59,7 @@
             <button id="dropdownStatusButton" data-dropdown-toggle="dropdownStatus" data-dropdown-delay="500"
                 class="inline-flex items-center justify-center text-black bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none"
                 type="button">
-                สถานะ
+                <span class="{{ $statusDotClass }} me-2"></span>{{ $statusLabel }}
                 <svg class="w-4 h-4 ms-1.5 -me-0.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24"
                     height="24" fill="none" viewBox="0 0 24 24">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -47,18 +72,22 @@
                 class="z-10 hidden bg-neutral-primary-medium border border-default-medium rounded-base shadow-lg w-44">
                 <ul class="p-2 text-sm text-body font-medium" aria-labelledby="dropdownStatusButton">
                     <li>
-                        <a href="#"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded"><span
+                        <a href="{{ request()->url() . (count(request()->except('status')) ? ('?' . http_build_query(request()->except('status'))) : '') }}"
+                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ทั้งหมด</a>
+                    </li>
+                    <li>
+                        <a href="{{ request()->fullUrlWithQuery(['status'=>'active']) }}"
+                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span
                                 class="dot small green"></span>ใช้งาน</a>
                     </li>
                     <li>
-                        <a href="#"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded"><span
+                        <a href="{{ request()->fullUrlWithQuery(['status'=>'pending']) }}"
+                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span
                                 class="dot small orange"></span>รอดำเนินการ</a>
                     </li>
                     <li>
-                        <a href="#"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded"><span
+                        <a href="{{ request()->fullUrlWithQuery(['status'=>'inactive']) }}"
+                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span
                                 class="dot small red"></span>ปิดใช้งาน</a>
                     </li>
 
@@ -69,7 +98,7 @@
             <button id="dropdownDelayButton" data-dropdown-toggle="dropdownDelay" data-dropdown-delay="500"
                 class="inline-flex items-center justify-center text-black bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none"
                 type="button">
-                ลำดับ
+                {{ $sortLabel }}
                 <svg class="w-4 h-4 ms-1.5 -me-0.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24"
                     height="24" fill="none" viewBox="0 0 24 24">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -82,21 +111,19 @@
                 class="z-10 hidden bg-neutral-primary-medium border border-default-medium rounded-base shadow-lg w-44">
                 <ul class="p-2 text-sm text-body font-medium" aria-labelledby="dropdownDelayButton">
                     <li>
-                        <a href="#"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded">Dashboard</a>
+                        <a href="{{ request()->url() . (count(request()->except('sort','filter')) ? ('?' . http_build_query(request()->except('sort','filter'))) : '') }}"
+                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ทั้งหมด</a>
                     </li>
                     <li>
-                        <a href="#"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded">Settings</a>
+                        <a href="{{ request()->fullUrlWithQuery(['sort'=>'newest']) }}"
+                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ล่าสุด</a>
                     </li>
                     <li>
-                        <a href="#"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded">Earnings</a>
+                        <a href="{{ request()->fullUrlWithQuery(['filter'=>'mine']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ของฉัน</a>
                     </li>
                     <li>
-                        <a href="#"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded">Sign
-                            out</a>
+                        <a href="{{ request()->fullUrlWithQuery(['sort'=>'participants']) }}"
+                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">จำนวนผู้มีส่วนร่วม</a>
                     </li>
                 </ul>
             </div>
@@ -112,6 +139,7 @@
 
 
 
+    <div id="surveysWrapper">
     <div class="total my-4 text-corlor-secondary flex justify-between items-center">
         @php
             $surveysCollection = collect($surveys ?? []);
@@ -119,6 +147,8 @@
             $activeCount = $surveysCollection->where('status', 'active')->count();
             $pendingCount = $surveysCollection->where('status', 'pending')->count();
             $inactiveCount = $surveysCollection->where('status', 'inactive')->count();
+
+            // (labels computed above)
         @endphp
         <div>ทั้งหมด : {{ $total }} รายการ</div>
         <div class="status-grid inline-grid grid-cols-3 gap-4">
@@ -170,6 +200,8 @@
         @endif
     </div>
 
+    </div>
+
 
 
 
@@ -177,6 +209,52 @@
 
     <script>
         lucide.createIcons();
+
+        (function(){
+            const input = document.getElementById('search');
+            const wrapperId = 'surveysWrapper';
+            const debounce = (fn,wait)=>{let t; return (...a)=>{clearTimeout(t); t=setTimeout(()=>fn(...a), wait);}};
+
+            async function fetchAndReplace(url, replaceUrl=true){
+                try{
+                    const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                    if (!res.ok) return;
+                    const txt = await res.text();
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(txt, 'text/html');
+                    const newWrap = doc.getElementById(wrapperId);
+                    const oldWrap = document.getElementById(wrapperId);
+                    if (newWrap && oldWrap) {
+                        oldWrap.innerHTML = newWrap.innerHTML;
+                        lucide.createIcons();
+                    }
+                    if (replaceUrl) history.replaceState(null, '', url);
+                } catch (e) { console.error('AJAX fetch failed', e); }
+            }
+
+            const doSearch = debounce(function(){
+                const params = new URLSearchParams(window.location.search);
+                params.set('q', input.value || '');
+                const url = window.location.pathname + (params.toString() ? ('?' + params.toString()) : '');
+                fetchAndReplace(url, true);
+            }, 200);
+
+            if (input) {
+                input.addEventListener('input', doSearch);
+                input.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); const params = new URLSearchParams(window.location.search); params.set('q', input.value || ''); fetchAndReplace(window.location.pathname + (params.toString()?('?'+params.toString()):''), true); } });
+            }
+
+            // Intercept dropdown links with class 'ajax-filter'
+            document.addEventListener('click', function(e){
+                const a = e.target.closest && e.target.closest('a.ajax-filter');
+                if (!a) return;
+                e.preventDefault();
+                const href = a.getAttribute('href');
+                if (href) fetchAndReplace(href, true);
+                // update search input value from new URL
+                try{ const u = new URL(href, window.location.origin); const q = u.searchParams.get('q') || ''; if (input) input.value = q; }catch(err){}
+            });
+        })();
     </script>
 
 

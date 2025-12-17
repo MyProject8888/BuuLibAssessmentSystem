@@ -24,9 +24,6 @@ Route::middleware('prevent-back')->controller(AuthController::class)->group(func
 });
 
 Route::middleware(['auth', 'prevent-back'])->group(function () {
-    Route::get('/home', function () {
-        return view('home', ['tests' => Auth::user()]);
-    })->name('Home');
 
     // User Management Routes - Super Admin Only
     Route::middleware('role:Super Admin')->group(function () {

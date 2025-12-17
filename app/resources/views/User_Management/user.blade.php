@@ -24,8 +24,8 @@
         </div>
     @endif
 
-    <div class="user-container">
-        <!-- Toolbar -->
+    <!-- Filter Section -->
+    <div class="user-container mb-4 !min-h-0 !p-2">
         <div class="toolbar">
             <div class="search-container">
                 <form action="{{ route('users') }}" method="GET" class="relative w-full">
@@ -89,7 +89,10 @@
                 </button>
             </div>
         </div>
+    </div>
 
+    <!-- Table Section -->
+    <div class="user-container">
         <!-- Table -->
         <div class="table-container">
             <table class="table">

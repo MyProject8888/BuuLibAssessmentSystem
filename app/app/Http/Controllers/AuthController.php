@@ -14,7 +14,7 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (Auth::check()) {
-            return redirect()->route('Home');
+            return redirect()->route('overview');
         }
         return view('Login.login');
 
@@ -22,7 +22,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         if (Auth::check()) {
-            return redirect()->route('Home');
+            return redirect()->route('overview');
         }
         $data = $request->all();
 

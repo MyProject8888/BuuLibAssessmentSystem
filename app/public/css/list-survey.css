@@ -177,6 +177,9 @@
     .survey-grid { grid-template-columns: 1fr; }
     .fillter { padding: calc(var(--spacing) * 2); }
     .share-btn { width: 42px; height: 34px; }
+    .survey-card { min-height: auto; }
+    /* Ensure dot is inside for all mobile sizes up to 640px */
+    .status-dot { right: 10px; top: 10px; border: none; }
 }
 
 @media (min-width: 641px) {
@@ -199,7 +202,8 @@
     .card-row { grid-template-columns: 1fr; }
     .card-row .label { font-size: 0.85rem; }
     .card-row .value { font-size: 0.95rem; }
-    .status-dot { right: -8px; top: -8px; width: 18px; height: 18px; }
+    /* Force dot inside on small screens to prevent X scroll */
+    .status-dot { right: 10px; top: 10px; width: 18px; height: 18px; border: none; }
 }
 
 /* small colored dot used in the header status summary */
@@ -230,7 +234,7 @@
 .dot.orange { background: #f39c12; }
 .dot.red { background: #e74c3c; }
 
-/* ensure status summary items are on one line */
+/* ensure status summary items are on one line on desktop */
 .status-grid {
     display: flex !important;
     align-items: center;
@@ -242,4 +246,93 @@
     align-items: center;
     gap: .5rem;
     white-space: nowrap;
+}
+
+/* ===== MOBILE RESPONSIVE ===== */
+
+/* Status summary: wrap and stack on small screens */
+@media (max-width: 640px) {
+    .total {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 0.5rem;
+    }
+    .status-grid {
+        flex-wrap: wrap !important;
+        gap: 0.5rem !important;
+        font-size: 0.85rem;
+    }
+    .status-grid > div {
+        white-space: nowrap;
+    }
+}
+
+/* Create button: hide text on mobile, show only icon */
+#createBtn .btn-text {
+    display: inline;
+}
+@media (max-width: 640px) {
+    #createBtn .btn-text {
+        display: none;
+    }
+    #createBtn {
+        padding: 0.5rem 0.75rem !important;
+    }
+    .fillter .yellobtn {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+}
+
+/* View button on survey cards - always hidden */
+.view-btn {
+    display: none !important;
+}
+
+/* Mobile: make only the survey grid scrollable (keep totals/status fixed) */
+@media (max-width: 640px) {
+    .survey-grid {
+        max-height: calc(100vh - 160px);
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        padding-right: 6px;
+        box-sizing: border-box;
+        width: 100%;
+    }
+    .survey-grid::-webkit-scrollbar { width: 6px; }
+    .survey-grid::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 3px; }
+    .survey-grid::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 3px; }
+
+    /* Ensure cards don't overflow horizontally */
+    .survey-grid, .survey-card { width: 100%; max-width: 100%; box-sizing: border-box; }
+
+    /* Show dropdown selected text on mobile */
+    #dropdownStatusButton .btn-label,
+    #dropdownDelayButton .btn-label {
+        display: inline !important;
+    }
+}
+
+/* Desktop / Tablet: scroll only the survey grid area as well
+   Keep the totals/status section visible and outside the scrolling region.
+   Adjust `200px` if header + filters height differs. */
+@media (min-width: 641px) {
+    .survey-grid {
+        max-height: calc(100vh - 200px);
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        padding-right: 8px;
+        box-sizing: border-box;
+        width: 100%;
+    }
+
+    .survey-grid::-webkit-scrollbar { width: 8px; }
+    .survey-grid::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+    .survey-grid::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+
+    /* Ensure cards don't exceed container width */
+    .survey-grid, .survey-card { width: 100%; max-width: 100%; box-sizing: border-box; }
 }

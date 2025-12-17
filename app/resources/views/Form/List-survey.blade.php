@@ -43,18 +43,18 @@
             if ($statusParamTop === 'active') { $statusLabel = 'ใช้งาน'; $statusDotClass = 'dot small green'; }
             elseif ($statusParamTop === 'pending') { $statusLabel = 'รอดำเนินการ'; $statusDotClass = 'dot small orange'; }
             elseif ($statusParamTop === 'inactive') { $statusLabel = 'ปิดใช้งาน'; $statusDotClass = 'dot small red'; }
-            else { $statusLabel = 'สถานะ'; $statusDotClass = 'dot small'; }
+            else { $statusLabel = 'ทั้งหมด'; $statusDotClass = 'dot small'; }
 
             $filterParamTop = request()->get('filter');
             $sortParamTop = request()->get('sort');
             if ($filterParamTop === 'mine') $sortLabel = 'ของฉัน';
             elseif ($sortParamTop === 'participants') $sortLabel = 'จำนวนผู้มีส่วนร่วม';
             elseif ($sortParamTop === 'newest') $sortLabel = 'ล่าสุด';
-            else $sortLabel = 'ลำดับ';
+            else $sortLabel = 'ทั้งหมด';
         @endphp
 
 
-        <div class="yellobtn flex justify-end">
+        <div class="yellobtn flex justify-end" id="filterSection">
 
             <button id="dropdownStatusButton" data-dropdown-toggle="dropdownStatus" data-dropdown-delay="500"
                 class="inline-flex items-center justify-center text-black bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none"
@@ -131,7 +131,7 @@
 
             <button type="button" id="createBtn" onclick="location.href='{{ route('Form.create') }}'"
                 class="px-6 py-1.5   flex items-center gap-2 cursor-pointer">
-                <i data-lucide="circle-plus" class="w-4 h-4"></i> สร้างแบบประเมิน
+                <i data-lucide="circle-plus" class="w-4 h-4"></i> <span class="btn-text">สร้างแบบประเมิน</span>
             </button>
         </div>
     </div>
@@ -195,6 +195,7 @@
                         </div>
                     </div>
                     <button class="share-btn" aria-label="share"><i data-lucide="share-2"></i></button>
+                    <a href="{{ url('/Form/' . $survey->id) }}" class="view-btn"><i data-lucide="eye" class="w-4 h-4"></i> ดู</a>
                 </div>
             @endforeach
         @endif
@@ -226,8 +227,17 @@
                     const oldWrap = document.getElementById(wrapperId);
                     if (newWrap && oldWrap) {
                         oldWrap.innerHTML = newWrap.innerHTML;
-                        lucide.createIcons();
                     }
+
+                    const newFilters = doc.getElementById('filterSection');
+                    const oldFilters = document.getElementById('filterSection');
+                    if (newFilters && oldFilters) {
+                        oldFilters.innerHTML = newFilters.innerHTML;
+                        if (typeof initFlowbite === 'function') initFlowbite();
+                    }
+                    
+                    lucide.createIcons();
+
                     if (replaceUrl) history.replaceState(null, '', url);
                 } catch (e) { console.error('AJAX fetch failed', e); }
             }

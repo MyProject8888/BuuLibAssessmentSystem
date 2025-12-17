@@ -147,7 +147,8 @@ class SurveyController extends Controller
             'Form_json' => $formJson,
         ]);
 
-        return response()->json(['id' => $form->Form_id], 201);
+        $url = route('Form.users', $form->Form_id);
+        return response()->json(['id' => $form->Form_id, 'url' => $url], 201);
     }
 
     /**

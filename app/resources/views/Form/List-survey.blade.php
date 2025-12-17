@@ -43,14 +43,14 @@
             if ($statusParamTop === 'active') { $statusLabel = 'ใช้งาน'; $statusDotClass = 'dot small green'; }
             elseif ($statusParamTop === 'pending') { $statusLabel = 'รอดำเนินการ'; $statusDotClass = 'dot small orange'; }
             elseif ($statusParamTop === 'inactive') { $statusLabel = 'ปิดใช้งาน'; $statusDotClass = 'dot small red'; }
-            else { $statusLabel = 'ทั้งหมด'; $statusDotClass = 'dot small'; }
+            else { $statusLabel = 'สถานะ'; $statusDotClass = 'dot small'; }
 
             $filterParamTop = request()->get('filter');
             $sortParamTop = request()->get('sort');
             if ($filterParamTop === 'mine') $sortLabel = 'ของฉัน';
             elseif ($sortParamTop === 'participants') $sortLabel = 'จำนวนผู้มีส่วนร่วม';
             elseif ($sortParamTop === 'newest') $sortLabel = 'ล่าสุด';
-            else $sortLabel = 'ทั้งหมด';
+            else $sortLabel = 'ลำดับ';
         @endphp
 
 
@@ -174,7 +174,7 @@
                     $owner = optional($survey->owner)->name ?? $survey->owner_name ?? $survey->created_by ?? '-';
                 @endphp
                 <div class="survey-card {{ $class }}">
-                    <a href="{{ route('Form.users', $survey->id) }}" class="card-link block text-inherit no-underline">
+                    <a href="{{ route('Form.subdashboard', $survey->id) }}" class="card-link block text-inherit no-underline">
                         <div class="status-dot" title="{{ $status }}"></div>
                         <h4 class="card-title">{{ $name }}</h4>
                         <div class="card-content">

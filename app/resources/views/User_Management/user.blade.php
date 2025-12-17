@@ -25,7 +25,7 @@
     @endif
 
     <!-- Filter Section -->
-    <div class="user-container mb-4 !min-h-0 !p-2">
+    <div class="user-container mb-4 !min-h-0 !p-2 sm:!p-4">
         <div class="toolbar">
             <div class="search-container">
                 <form action="{{ route('users') }}" method="GET" class="relative w-full">
@@ -37,14 +37,14 @@
                     <input type="hidden" name="role_id" value="{{ request('role_id') }}">
                     <input type="hidden" name="status" value="{{ request('status') }}">
                     <input type="hidden" name="user_type" value="{{ request('user_type') }}">
-                    <input type="text" name="search" value="{{ request('search') }}" class="search-input" placeholder="ค้นหาชื่อหรืออีเมล">
+                    <input type="text" name="search" value="{{ request('search') }}" class="search-input text-xs sm:text-sm" placeholder="ค้นหาชื่อหรืออีเมล">
                 </form>
             </div>
-            <div class="toolbar-actions">
-                <div class="relative inline-block">
-                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-sm px-4 py-2 text-center inline-flex items-center" type="button">
-                        {{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }} 
-                        <svg class="w-2.5 h-2.5 ms-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+            <div class="toolbar-actions grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+                <div class="relative col-span-2 sm:col-span-1">
+                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 sm:px-4 py-2 text-center inline-flex items-center justify-between w-full" type="button">
+                        <span class="truncate">{{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }}</span>
+                        <svg class="w-2.5 h-2.5 ms-2" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
                         </svg>
                     </button>
@@ -68,23 +68,23 @@
                     </div>
                 </div>
 
-                <div>
-                    <select id="statusFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-sm px-4 py-2 border-0 focus:ring-2 focus:ring-yellow-600" onchange="updateFilters()">
+                <div class="col-span-1">
+                    <select id="statusFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-2 sm:px-4 py-2 border-0 focus:ring-2 focus:ring-yellow-600 w-full" onchange="updateFilters()">
                         <option value="">ทุกสถานะ</option>
                         <option value="1" {{ request('status') == '1' ? 'selected' : '' }}>เปิดใช้งาน</option>
                         <option value="0" {{ request('status') == '0' ? 'selected' : '' }}>ปิดใช้งาน</option>
                     </select>
                 </div>
 
-                <div>
-                    <select id="userTypeFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-sm px-4 py-2 border-0 focus:ring-2 focus:ring-yellow-600" onchange="updateFilters()">
-                        <option value="">ทุกประเภทบัญชี</option>
+                <div class="col-span-1">
+                    <select id="userTypeFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-2 sm:px-4 py-2 border-0 focus:ring-2 focus:ring-yellow-600 w-full" onchange="updateFilters()">
+                        <option value="">ประเภทบัญชี</option>
                         <option value="internal" {{ request('user_type') == 'internal' ? 'selected' : '' }}>บุคคลภายใน</option>
                         <option value="external" {{ request('user_type') == 'external' ? 'selected' : '' }}>บุคคลภายนอก</option>
                     </select>
                 </div>
 
-                <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary">
+                <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary col-span-2 justify-center text-xs sm:text-sm px-3 sm:px-4">
                     + เพิ่มผู้ใช้ใหม่
                 </button>
             </div>
@@ -94,9 +94,9 @@
     <!-- Table Section -->
     <div class="user-container">
         <!-- Table -->
-        <div class="table-container">
+        <div class="table-container max-h-[500px] overflow-y-auto">
             <table class="table">
-                <thead class="table-header">
+                <thead class="table-header sticky top-0 z-10">
                     <tr>
                         <th scope="col" class="px-6 py-3 text-center">ลำดับ</th>
                         <th scope="col" class="px-6 py-3 text-center">ชื่อผู้ใช้</th>
@@ -114,33 +114,52 @@
         </div>
 
         <!-- Pagination -->
-        <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4" id="paginationContainer">
-            <div class="text-sm text-gray-600">
+        <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3" id="paginationContainer">
+            <div class="text-xs sm:text-sm text-gray-600 order-2 sm:order-1">
                 แสดง {{ $users->firstItem() ?? 0 }} - {{ $users->lastItem() ?? 0 }} จาก {{ $users->total() }} รายการ
             </div>
             @if ($users->hasPages())
-            <nav class="flex items-center gap-2">
+            <nav class="flex items-center gap-1 sm:gap-2 order-1 sm:order-2 flex-wrap justify-center">
                 {{-- Previous Page Link --}}
                 @if ($users->onFirstPage())
-                    <span class="px-3 py-2 text-sm text-gray-400 bg-gray-100 rounded cursor-not-allowed">ก่อนหน้า</span>
+                    <span class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-400 bg-gray-100 rounded cursor-not-allowed">ก่อนหน้า</span>
                 @else
-                    <a href="{{ $users->previousPageUrl() }}" class="px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">ก่อนหน้า</a>
+                    <a href="{{ $users->previousPageUrl() }}" class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">ก่อนหน้า</a>
                 @endif
 
                 {{-- Pagination Elements --}}
-                @foreach (range(1, $users->lastPage()) as $page)
+                @php
+                    $start = max(1, $users->currentPage() - 1);
+                    $end = min($users->lastPage(), $users->currentPage() + 1);
+                @endphp
+                
+                @if($start > 1)
+                    <a href="{{ $users->url(1) }}" class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">1</a>
+                    @if($start > 2)
+                        <span class="px-1 sm:px-2 py-1.5 text-xs sm:text-sm text-gray-500">...</span>
+                    @endif
+                @endif
+
+                @foreach (range($start, $end) as $page)
                     @if ($page == $users->currentPage())
-                        <span class="px-3 py-2 text-sm text-white bg-[#FFD700] border border-[#FFD700] rounded font-medium">{{ $page }}</span>
+                        <span class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-black bg-[#FFD700] border border-[#FFD700] rounded font-medium">{{ $page }}</span>
                     @else
-                        <a href="{{ $users->url($page) }}" class="px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">{{ $page }}</a>
+                        <a href="{{ $users->url($page) }}" class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">{{ $page }}</a>
                     @endif
                 @endforeach
 
+                @if($end < $users->lastPage())
+                    @if($end < $users->lastPage() - 1)
+                        <span class="px-1 sm:px-2 py-1.5 text-xs sm:text-sm text-gray-500">...</span>
+                    @endif
+                    <a href="{{ $users->url($users->lastPage()) }}" class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">{{ $users->lastPage() }}</a>
+                @endif
+
                 {{-- Next Page Link --}}
                 @if ($users->hasMorePages())
-                    <a href="{{ $users->nextPageUrl() }}" class="px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">ถัดไป</a>
+                    <a href="{{ $users->nextPageUrl() }}" class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">ถัดไป</a>
                 @else
-                    <span class="px-3 py-2 text-sm text-gray-400 bg-gray-100 rounded cursor-not-allowed">ถัดไป</span>
+                    <span class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-400 bg-gray-100 rounded cursor-not-allowed">ถัดไป</span>
                 @endif
             </nav>
             @endif

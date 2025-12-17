@@ -4,7 +4,7 @@
     <div class="max-w-6xl mx-auto">
         {{-- about filter --}}
         <div class="bg-blue p-4 rounded-lg shadow-md mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
-
+            {{-- input search --}}
             <div class="w-full md:w-1/3">
                 <div class="relative">
                     <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">

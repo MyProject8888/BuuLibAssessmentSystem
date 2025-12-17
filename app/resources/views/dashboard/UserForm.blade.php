@@ -5,10 +5,17 @@
         <div class="relative flex items-center justify-between mb-6">
             {{-- Back Button (Left) --}}
             <div class="flex-shrink-0">
-                <a href="{{ url()->previous() }}"
-                    class="px-6 py-2 border border-blue-300 rounded-lg hover:bg-gray-100 transition duration-300 bg-white font-semibold">
-                    กลับ
-                </a>
+                @if(isset($formId) && $formId)
+                    <a href="{{ route('Form.subdashboard', $formId) }}"
+                        class="px-6 py-2 border border-blue-300 rounded-lg hover:bg-gray-100 transition duration-300 bg-white font-semibold">
+                        กลับ
+                    </a>
+                @else
+                    <a href="{{ url()->previous() }}"
+                        class="px-6 py-2 border border-blue-300 rounded-lg hover:bg-gray-100 transition duration-300 bg-white font-semibold">
+                        กลับ
+                    </a>
+                @endif
             </div>
 
             {{-- Title (Center) --}}

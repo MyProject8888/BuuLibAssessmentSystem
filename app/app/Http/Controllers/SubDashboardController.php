@@ -41,7 +41,9 @@ class SubDashboardController extends Controller
 			'pieLabels',
 			'pieData',
 			'respondents',
-			'answers'
+			'answers',
+			'formId',
+			'form'
 		));
 	}
 

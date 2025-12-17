@@ -17,8 +17,8 @@
                     <h2 class="text-xl font-bold ">{{ isset($surveyName) ? $surveyName : 'ชื่อแบบประเมิน' }}</h2>
                 </div>
                 <div class="flex space-x-2 mt-4 md:mt-0">
-                    <button class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 transition-colors">กลับ</button>
-                    <button class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"><span class="material-icons mr-1">person</span> ผู้ทำ</button>
+                    <a href="{{ route('Form.list') }}" class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 transition-colors inline-block">กลับ</a>
+                    <a href="{{ isset($formId) ? route('Form.users', $formId) : route('user.form') }}" class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors inline-flex"><span class="material-icons mr-1">person</span> ผู้ทำ</a>
                     <button class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"><span class="material-icons mr-1">edit</span> แก้ไข</button>
                 </div>
             </div>

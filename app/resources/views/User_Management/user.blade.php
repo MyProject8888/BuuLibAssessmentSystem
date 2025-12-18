@@ -131,6 +131,12 @@
                     </div>
                 </div>
 
+                <button data-modal-target="importUserModal" data-modal-toggle="importUserModal" class="btn-primary justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
+                    <svg class="w-4 h-4 mr-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 19">
+                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15h.01M4 12.5a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Zm7 0a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Z"/>
+                    </svg>
+                    Import
+                </button>
                 <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                     + เพิ่มผู้ใช้ใหม่
                 </button>
@@ -401,6 +407,83 @@
         </div>
     </div>
 </div>
+
+<!-- Import User Modal -->
+<div id="importUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-32 sm:pt-40 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
+    <div class="relative w-full max-w-md">
+        <div class="relative bg-white rounded-lg shadow">
+            <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center" data-modal-hide="importUserModal">
+                <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                </svg>
+                <span class="sr-only">Close modal</span>
+            </button>
+            <div class="px-6 py-6 text-center">
+                <svg class="mx-auto mb-4 text-gray-400 w-12 h-12" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
+                </svg>
+                <h3 class="mb-4 text-lg font-medium text-gray-900">นำเข้าข้อมูลผู้ใช้</h3>
+                <p class="mb-5 text-sm text-gray-500">อัปโหลดไฟล์ Excel (.xlsx, .xls) หรือ CSV เพื่อนำเข้าข้อมูลผู้ใช้</p>
+                
+                <form action="{{ route('users.import') }}" method="POST" enctype="multipart/form-data">
+                    @csrf
+                    <div class="mb-4">
+                        <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6" id="upload-placeholder">
+                                <svg class="w-8 h-8 mb-2 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
+                                </svg>
+                                <p class="mb-1 text-sm text-gray-500"><span class="font-semibold">คลิกเพื่อเลือกไฟล์</span></p>
+                                <p class="text-xs text-gray-500">.xlsx, .xls, .csv (สูงสุด 10MB)</p>
+                            </div>
+                            <div class="hidden flex-col items-center justify-center pt-5 pb-6" id="file-selected">
+                                <svg class="w-8 h-8 mb-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                <p class="mb-1 text-sm text-gray-700 font-semibold" id="file-name"></p>
+                            </div>
+                            <input id="import-file-input" name="file" type="file" class="hidden" accept=".xlsx,.xls,.csv" required onchange="handleFileSelect(this)">
+                        </label>
+                    </div>
+                    
+                    <div class="flex justify-center gap-3">
+                        <a href="{{ route('users.template') }}" class="py-2.5 px-5 text-sm font-medium text-gray-700 bg-white rounded-lg border border-gray-300 hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-gray-200">
+                            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                            Template
+                        </a>
+                        <button type="submit" class="py-2.5 px-5 text-sm font-medium text-black bg-[#FFD700] rounded-lg hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-yellow-300">
+                            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                            </svg>
+                            นำเข้าข้อมูล
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function handleFileSelect(input) {
+        const placeholder = document.getElementById('upload-placeholder');
+        const fileSelected = document.getElementById('file-selected');
+        const fileName = document.getElementById('file-name');
+        
+        if (input.files && input.files[0]) {
+            placeholder.classList.add('hidden');
+            fileSelected.classList.remove('hidden');
+            fileSelected.classList.add('flex');
+            fileName.textContent = input.files[0].name;
+        } else {
+            placeholder.classList.remove('hidden');
+            fileSelected.classList.add('hidden');
+            fileSelected.classList.remove('flex');
+        }
+    }
+</script>
 
 <script>
     function openEditModal(user) {

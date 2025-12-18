@@ -29,6 +29,8 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
     Route::middleware('role:Super Admin')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::post('/users/import', [UserController::class, 'import'])->name('users.import');
+        Route::get('/users/template', [UserController::class, 'downloadTemplate'])->name('users.template');
         Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
         Route::patch('/users/{id}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggleStatus');
         Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');

@@ -11,9 +11,15 @@ class Form extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'Form_name', 'Form_status', 'Form_limit', 
-        'Form_start_date', 'Form_end_date', 'Form_create_at', 
-        'User_id', 'Form_view_count', 'Form_json'
+        'Form_name',
+        'Form_status',
+        'Form_limit',
+        'Form_start_date',
+        'Form_end_date',
+        'Form_create_at',
+        'User_id',
+        'Form_view_count',
+        'Form_json'
     ];
 
     // แปลง JSON อัตโนมัติเวลาดึงข้อมูล
@@ -37,5 +43,10 @@ class Form extends Model
     public function roles()
     {
         return $this->belongsToMany(Role::class, 'Form_Role_Assignment', 'Form_id', 'Role_id');
+    }
+
+    public function responses()
+    {
+        return $this->hasMany(Response::class, 'Form_id', 'Form_id');
     }
 }

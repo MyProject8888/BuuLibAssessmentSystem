@@ -171,7 +171,7 @@
                     $status = $survey->status ?? ($survey['status'] ?? 'pending');
                     $class = $status === 'active' ? 'status-green' : ($status === 'inactive' ? 'status-red' : 'status-orange');
                     $name = $survey->title ?? $survey->name ?? 'ไม่ระบุชื่อ';
-                    $created = $survey->created_at ?? $survey->createdAt ?? '-';
+                    $start = $survey->start_date ?? $survey->startDate ?? $survey->created_at ?? $survey->createdAt ?? '-';
                     $end = $survey->end_date ?? $survey->endDate ?? '-';
                     $participants = $survey->participants_count ?? $survey->participants ?? $survey->participantsCount ?? '-';
                     $owner = optional($survey->owner)->name ?? $survey->owner_name ?? $survey->created_by ?? '-';
@@ -182,8 +182,8 @@
                         <h4 class="card-title">{{ $name }}</h4>
                         <div class="card-content">
                             <div class="card-row">
-                                <div class="label">สร้างเมื่อ</div>
-                                <div class="value">{{ $created }}</div>
+                                <div class="label">เปิดเมื่อ</div>
+                                <div class="value">{{ $start }}</div>
                             </div>
                             <div class="card-row">
                                 <div class="label">หมดเวลา</div>

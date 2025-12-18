@@ -111,6 +111,25 @@ class UserController extends Controller
         return redirect()->route('users')->with('success', 'อัปเดตข้อมูลผู้ใช้สำเร็จ');
     }
 
+    public function toggleStatus(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+        
+        $request->validate([
+            'User_status' => 'required|in:0,1',
+        ]);
+
+        $user->update([
+            'User_status' => $request->User_status,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'เปลี่ยนสถานะผู้ใช้สำเร็จ',
+            'status' => $user->User_status
+        ]);
+    }
+
     public function destroy($id)
     {
         $user = User::findOrFail($id);

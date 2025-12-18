@@ -152,10 +152,10 @@
                     <div class="p-6">
                         <input type="text" id="surveyTitle"
                             class="w-full text-2xl font-bold text-gray-800 border-b border-transparent hover:border-gray-300 focus:border-blue-500 focus:outline-none transition px-2 py-1 mb-2"
-                            value="ชื่อแบบสำรวจ" placeholder="ชื่อแบบสำรวจ">
+                            placeholder="ชื่อแบบสำรวจ">
                         <input type="text" id="surveyDesc"
                             class="w-full text-gray-500 border-b border-transparent hover:border-gray-300 focus:border-blue-500 focus:outline-none transition px-2 py-1"
-                            value="คำอธิบาย" placeholder="คำอธิบาย">
+                            placeholder="คำอธิบาย">
                     </div>
                 </div>
 
@@ -381,12 +381,14 @@
                         <div class="relative">
                             <input type="datetime-local" id="surveyStartDate" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
                         </div>
+                        <p class="text-[10px] text-gray-400 mt-1">เว้นว่างไว้เพื่อใช้เวลาปัจจุบันเป็นวันที่เริ่ม (เริ่มทันที)</p>
                     </div>
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">วันที่สิ้นสุด</label>
                         <div class="relative">
                             <input type="datetime-local" id="surveyEndDate" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
                         </div>
+                        <p class="text-[10px] text-gray-400 mt-1">เว้นว่างไว้หากต้องการให้แบบประเมินไม่มีกำหนด (เปิดเรื่อยๆ)</p>
                     </div>
                 </div>
 
@@ -885,7 +887,7 @@
             s +=
                 `<div class="canvas-element p-6 bg-white rounded-lg border cursor-pointer relative group hover:shadow-md ${selectedId === c.id ? 'selected border-blue-600 ring-1 ring-blue-200' : 'border-gray-200'}" data-child-id="${c.id}" onclick="(function(ev){ ev.stopPropagation(); selectElement('${c.id}'); }).call(this,event)">`;
             s +=
-                `<div class="flex justify-between items-start mb-3"><div class="flex items-center gap-3">${childBadge}<div class="text-sm text-gray-700 truncate">${c.label || ''}</div></div><div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">`;
+                `<div class="flex justify-between items-start mb-3"><div class="flex items-center gap-3">${childBadge}<div class="text-sm text-gray-700 truncate">${c.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'}</div></div><div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">`;
             // Move Up
             if (parentId) s +=
                 `<button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="(function(ev){ ev.stopPropagation(); moveChild('${parentId}','${c.id}','up', ev); }).call(this,event)">&#9650;</button>`;
@@ -1041,52 +1043,52 @@
             const el = {
                 id: uid(),
                 type,
-                label: 'หัวข้อคำถามใหม่',
+                label: '',
                 required: false,
                 placeholder: '',
                 options: []
             };
 
-            // Defaults per type
-            if (type === 'text') el.label = 'ข้อความสั้น';
+            // Defaults per type (labels intentionally empty so user must fill them)
+            if (type === 'text') el.label = '';
             // heading: a non-answer text block for section headings
             if (type === 'heading') {
-                el.label = 'หัวข้อข้อความ';
+                el.label = '';
                 // mark explicit flag so other code can treat it specially if needed
                 el.isHeading = true;
             }
-            if (type === 'textarea') el.label = 'ข้อความยาว';
+            if (type === 'textarea') el.label = '';
             if (type === 'rating') {
-                el.label = 'ให้คะแนนความพึงพอใจ';
+                el.label = '';
                 el.max = 5;
             }
             if (type === 'slider') {
-                el.label = 'เลือกระดับ (Slider)';
+                el.label = '';
                 el.min = 0;
                 el.max = 100;
                 el.step = 1;
             }
             if (type === 'boolean') {
-                el.label = 'ใช่ หรือ ไม่';
+                el.label = '';
                 el.trueLabel = 'ใช่';
                 el.falseLabel = 'ไม่ใช่';
             }
-            if (type === 'file') el.label = 'อัปโหลดไฟล์';
-            if (type === 'image') el.label = 'เลือกรูปภาพ';
+            if (type === 'file') el.label = '';
+            if (type === 'image') el.label = '';
             // YouTube/video display-only element
             if (type === 'video') {
-                el.label = 'วิดีโอ (YouTube)';
+                el.label = '';
                 el.displayOnly = true; // not a question
                 el.videoUrl = '';
             }
             // Display-only image used for designers to paste images (not a question)
             if (type === 'image_display') {
                 el.type = 'image';
-                el.label = 'รูปภาพ (แปะเฉยๆ)';
+                el.label = '';
                 el.displayOnly = true;
                 el.options = [];
             }
-            if (type === 'ranking') el.label = 'จัดลำดับความสำคัญ';
+            if (type === 'ranking') el.label = '';
 
             // paneldynamic: container for template elements (SurveyJS-like)
             if (type === 'paneldynamic') {
@@ -1164,7 +1166,7 @@
                     content += `
             <div class="flex justify-between items-start mb-4">
               <div class="flex items-center gap-3">
-                <h2 class="text-2xl font-bold text-gray-900 whitespace-nowrap overflow-hidden truncate heading-edit" contenteditable="true" data-id="${el.id}">${el.label || ''}</h2>
+                <h2 class="text-2xl font-bold text-gray-900 whitespace-nowrap overflow-hidden truncate heading-edit" contenteditable="true" data-id="${el.id}">${el.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'}</h2>
               </div>
               <div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="moveCard('${el.id}','up', event)">&#9650;</button>
@@ -1183,7 +1185,7 @@
             <div class="flex justify-between items-start mb-4">
               <div class="flex items-center gap-3">
                 ${headerBadge}
-                <h4 class="font-medium text-gray-800 text-lg whitespace-nowrap overflow-hidden truncate">${el.label} ${el.required ? '<span class="text-red-500">*</span>' : ''}</h4>
+                <h4 class="font-medium text-gray-800 text-lg whitespace-nowrap overflow-hidden truncate">${el.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'} ${el.required ? '<span class="text-red-500">*</span>' : ''}</h4>
               </div>
               <div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="moveCard('${el.id}','up', event)">&#9650;</button>
@@ -1231,7 +1233,7 @@
             <div class="flex justify-between items-start mb-4">
                 <div class="flex items-center gap-3">
                   ${headerBadge}
-                  <h4 class="font-medium text-gray-800 text-lg whitespace-nowrap overflow-hidden truncate">${el.label} ${el.required ? '<span class="text-red-500">*</span>' : ''}</h4>
+                  <h4 class="font-medium text-gray-800 text-lg whitespace-nowrap overflow-hidden truncate">${el.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'} ${el.required ? '<span class="text-red-500">*</span>' : ''}</h4>
                 </div>
               <div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="moveCard('${el.id}','up', event)">&#9650;</button>
@@ -1679,36 +1681,36 @@
             const child = {
                 id: uid(),
                 type,
-                label: 'คำถามย่อย',
+                label: '',
                 required: false,
                 placeholder: '',
                 options: []
             };
             // Provide sensible defaults per type so dragged-in tools show correct labels
-            if (type === 'text') child.label = 'ข้อความสั้น';
+            if (type === 'text') child.label = '';
             if (type === 'heading') {
-                child.label = 'หัวข้อข้อความ';
+                child.label = '';
                 child.isHeading = true;
             }
-            if (type === 'textarea') child.label = 'ข้อความยาว';
+            if (type === 'textarea') child.label = '';
             if (type === 'rating') {
-                child.label = 'ให้คะแนนความพึงพอใจ';
+                child.label = '';
                 child.max = 5;
             }
             if (type === 'slider') {
-                child.label = 'เลือกระดับ (Slider)';
+                child.label = '';
                 child.min = 0;
                 child.max = 100;
                 child.step = 1;
             }
             if (type === 'boolean') {
-                child.label = 'ใช่ หรือ ไม่';
+                child.label = '';
                 child.trueLabel = 'ใช่';
                 child.falseLabel = 'ไม่ใช่';
             }
-            if (type === 'file') child.label = 'อัปโหลดไฟล์';
-            if (type === 'image') child.label = 'เลือกรูปภาพ';
-            if (type === 'ranking') child.label = 'จัดลำดับความสำคัญ';
+            if (type === 'file') child.label = '';
+            if (type === 'image') child.label = '';
+            if (type === 'ranking') child.label = '';
             if (['radio', 'checkbox', 'select', 'multiselect', 'ranking'].includes(type)) child.options = ['ตัวเลือกที่ 1',
                 'ตัวเลือกที่ 2'
             ];
@@ -2112,8 +2114,12 @@
                 const desc = document.getElementById('surveyDesc').value;
                 
                 // Collect additional settings
-                const startDate = document.getElementById('surveyStartDate').value;
-                const endDate = document.getElementById('surveyEndDate').value;
+                // If start date is not specified, use current time (start immediately).
+                // If end date is not specified, send null to indicate indefinite/open-ended.
+                const rawStart = document.getElementById('surveyStartDate').value;
+                const rawEnd = document.getElementById('surveyEndDate').value;
+                const startDate = rawStart ? new Date(rawStart).toISOString() : new Date().toISOString();
+                const endDate = rawEnd ? new Date(rawEnd).toISOString() : null;
                 const limit = document.getElementById('surveyLimit').value;
                 const role = document.getElementById('surveyRole').value;
                 const status = document.getElementById('surveyStatus').checked ? 'active' : 'draft';
@@ -2219,7 +2225,7 @@
 
                 if (el.type === 'heading' || el.isHeading) {
                     div.innerHTML =
-                        `<h3 class="text-xl font-semibold text-gray-800 mb-2 whitespace-nowrap overflow-hidden truncate">${el.label || el.name || ''}</h3>`;
+                        `<h3 class="text-xl font-semibold text-gray-800 mb-2 whitespace-nowrap overflow-hidden truncate">${el.label || el.name || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'}</h3>`;
                     return div;
                 }
 
@@ -2229,7 +2235,7 @@
           <div class="flex items-start gap-3">
             ${badgeHtml}
             <div class="flex-1">
-              <label class="block text-base font-semibold text-gray-800">${el.label || el.name || ''} ${el.required ? '<span class="text-red-500">*</span>' : ''}</label>
+              <label class="block text-base font-semibold text-gray-800">${el.label || el.name || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'} ${el.required ? '<span class="text-red-500">*</span>' : ''}</label>
               ${el.placeholder ? `<p class="text-sm text-gray-500 mb-2">${el.placeholder}</p>` : ''}
             </div>
           </div>
@@ -2438,6 +2444,12 @@
         function buildSurveyJson() {
             const title = document.getElementById('surveyTitle').value;
             const description = document.getElementById('surveyDesc').value;
+            // Date behaviour: if start not provided, default to now; if end not provided, leave null (open-ended)
+            const rawStart = document.getElementById('surveyStartDate') ? document.getElementById('surveyStartDate').value : '';
+            const rawEnd = document.getElementById('surveyEndDate') ? document.getElementById('surveyEndDate').value : '';
+            const startDate = rawStart ? new Date(rawStart).toISOString() : new Date().toISOString();
+            const endDate = rawEnd ? new Date(rawEnd).toISOString() : null;
+
             // If pages exist, include them all; otherwise fall back to elements
             if (state.pages && state.pages.length) {
                 // Normalize pages to have `name` and `elements`
@@ -2448,12 +2460,16 @@
                 return JSON.stringify({
                     title,
                     description,
+                    startDate,
+                    endDate,
                     pages
                 }, null, 2);
             }
             return JSON.stringify({
                 title,
                 description,
+                startDate,
+                endDate,
                 elements: state.elements
             }, null, 2);
         }

@@ -30,11 +30,16 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
         Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
+        Route::patch('/users/{id}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggleStatus');
         Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
     });
 
+    // overview
+    Route::prefix('overview')->controller(OverviewController::class)->group(function () {
+        // Route::get('/', 'index')->name('overview');
+        Route::get('/', 'listData')->name('overview');
+    });
     // Dashboard Routes
-    Route::get('/overview', [OverviewController::class, 'index'])->name('overview');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/subdashboard', [SubDashboardController::class, 'index'])->name('subdashdashboard');
 
@@ -48,7 +53,6 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         Route::get('/{id}', [SurveyController::class, 'take'])->name('Form.take');
         // Submit survey responses
         Route::post('/{id}/submit', [SurveyController::class, 'submit'])->name('Form.submit');
-
     });
 
     // Route to show subdashboard for a specific form (analytics page)
@@ -59,7 +63,10 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
 // Some older frontend bundles post to /save-survey (no /Form prefix).
 // Provide a simple compatibility route so those clients do not get 404s.
 Route::post('/save-survey', [SurveyController::class, 'store']);
-Route::get('/accept', [SurveyController::class, 'accept']);
+Route::get('/accept/{formId?}', [SurveyController::class, 'accept'])->name('accept');
+
+// Backwards-compatible Accept URL used by some frontends: /Form/{id}/accept
+Route::get('/Form/{id}/accept', [SurveyController::class, 'accept']);
 
 
 // Route to redirect to Google's OAuth page
@@ -69,5 +76,5 @@ Route::get('/auth/google/redirect/{type}', [GoogleAuthController::class, 'redire
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 
 Route::get('/userform', [UserFormController::class, 'index'])->name('user.form');
-    // Route to display responses for a specific form (clicking a form should go here)
-    Route::get('/Form/{id}/users', [UserFormController::class, 'index'])->name('Form.users');
+// Route to display responses for a specific form (clicking a form should go here)
+Route::get('/Form/{id}/users', [UserFormController::class, 'index'])->name('Form.users');

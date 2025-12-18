@@ -662,8 +662,8 @@
             if (res.status === 201) {
                 const data = await res.json();
                 alert('ขอบคุณสำหรับการตอบแบบสอบถาม!\nID การตอบ: ' + (data.response_id || '-'));
-                // Optionally redirect to a thank-you page
-                // window.location.href = '/thank-you';
+                // Redirect to accept page for this form
+                window.location.href = `/Form/${formId}/accept`;
             } else if (res.status === 419) {
                 alert('SESSION / CSRF หมดอายุ — กรุณารีเฟรชหน้าแล้วลองอีกครั้ง');
             } else if (res.status === 302) {

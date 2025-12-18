@@ -3,26 +3,29 @@
 
 <div class="p-6 -mt-10" >
     
-    @if(session('success'))
-        <div class="alert-success flex items-start justify-between gap-3" role="alert" data-alert>
-            <div><span class="alert-title">สำเร็จ!</span> {{ session('success') }}</div>
-            <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
-        </div>
-    @endif
-
-    @if($errors->any())
-        <div class="alert-error flex items-start justify-between gap-3" role="alert" data-alert>
-            <div>
-                <span class="alert-title">เกิดข้อผิดพลาด!</span>
-                <ul class="alert-list">
-                    @foreach($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
+    <!-- Alert Container -->
+    <div id="alertContainer">
+        @if(session('success'))
+            <div class="alert-success flex items-start justify-between gap-3 mb-4" role="alert" data-alert>
+                <div><span class="alert-title">สำเร็จ!</span> {{ session('success') }}</div>
+                <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
             </div>
-            <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
-        </div>
-    @endif
+        @endif
+
+        @if($errors->any())
+            <div class="alert-error flex items-start justify-between gap-3 mb-4" role="alert" data-alert>
+                <div>
+                    <span class="alert-title">เกิดข้อผิดพลาด!</span>
+                    <ul class="alert-list">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+                <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
+            </div>
+        @endif
+    </div>
 
     <!-- Filter Section -->
     <div class="user-container mb-4">
@@ -42,9 +45,9 @@
             </div>
             <div class="toolbar-actions grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
                 <div class="relative col-span-2 sm:col-span-1">
-                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 sm:px-4 py-2.5 text-center inline-flex items-center justify-between gap-3 w-full" type="button">
-                        <span class="truncate">{{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }}</span>
-                        <svg class="w-3.5 h-3.5 flex-shrink-0 ml-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 sm:px-4 py-2.5 text-center inline-flex items-center justify-between w-full" type="button">
+                        <span class="truncate mr-2">{{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }}</span>
+                        <svg class="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
                         </svg>
                     </button>
@@ -68,20 +71,64 @@
                     </div>
                 </div>
 
-                <div class="col-span-1">
-                    <select id="statusFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-2 sm:px-4 py-2.5 border-0 focus:ring-2 focus:ring-yellow-600 w-full" onchange="updateFilters()">
-                        <option value="">ทุกสถานะ</option>
-                        <option value="1" {{ request('status') == '1' ? 'selected' : '' }}>เปิดใช้งาน</option>
-                        <option value="0" {{ request('status') == '0' ? 'selected' : '' }}>ปิดใช้งาน</option>
-                    </select>
+                <div class="col-span-1 relative">
+                    <button id="statusDropdownButton" data-dropdown-toggle="statusDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 sm:px-4 py-2.5 text-center inline-flex items-center justify-between w-full" type="button">
+                        <span class="truncate mr-2">
+                            @if(request('status') == '1')
+                                เปิดใช้งาน
+                            @elseif(request('status') == '0')
+                                ปิดใช้งาน
+                            @else
+                                ทุกสถานะ
+                            @endif
+                        </span>
+                        <svg class="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
+                        </svg>
+                    </button>
+                    <div id="statusDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-lg w-44 absolute mt-2">
+                        <ul class="py-2 text-sm text-gray-700">
+                            <li>
+                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">ทุกสถานะ</a>
+                            </li>
+                            <li>
+                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => '1', 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">เปิดใช้งาน</a>
+                            </li>
+                            <li>
+                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => '0', 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">ปิดใช้งาน</a>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
 
-                <div class="col-span-1">
-                    <select id="userTypeFilter" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-2 sm:px-4 py-2.5 border-0 focus:ring-2 focus:ring-yellow-600 w-full" onchange="updateFilters()">
-                        <option value="">บัญชีทั้งหมด</option>
-                        <option value="internal" {{ request('user_type') == 'internal' ? 'selected' : '' }}>บุคคลภายใน</option>
-                        <option value="external" {{ request('user_type') == 'external' ? 'selected' : '' }}>บุคคลภายนอก</option>
-                    </select>
+                <div class="col-span-1 relative">
+                    <button id="userTypeDropdownButton" data-dropdown-toggle="userTypeDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 sm:px-4 py-2.5 text-center inline-flex items-center justify-between w-full" type="button">
+                        <span class="truncate mr-2">
+                            @if(request('user_type') == 'internal')
+                                บุคคลภายใน
+                            @elseif(request('user_type') == 'external')
+                                บุคคลภายนอก
+                            @else
+                                บัญชีทั้งหมด
+                            @endif
+                        </span>
+                        <svg class="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
+                        </svg>
+                    </button>
+                    <div id="userTypeDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-lg w-44 absolute mt-2">
+                        <ul class="py-2 text-sm text-gray-700">
+                            <li>
+                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status')]) }}" class="block px-4 py-2 hover:bg-gray-100">บัญชีทั้งหมด</a>
+                            </li>
+                            <li>
+                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status'), 'user_type' => 'internal']) }}" class="block px-4 py-2 hover:bg-gray-100">บุคคลภายใน</a>
+                            </li>
+                            <li>
+                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status'), 'user_type' => 'external']) }}" class="block px-4 py-2 hover:bg-gray-100">บุคคลภายนอก</a>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
 
                 <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 py-2.5">
@@ -178,8 +225,8 @@
             timer = setTimeout(function() {
                 // Read the latest filter values at request time
                 const role_id = $('input[name="role_id"]').val();
-                const status = $('#statusFilter').val();
-                const user_type = $('#userTypeFilter').val();
+                const status = $('input[name="status"]').val();
+                const user_type = $('input[name="user_type"]').val();
 
                 $.ajax({
                     url: "{{ route('users') }}",
@@ -202,41 +249,45 @@
                 });
             }, 300); // Delay 300ms to prevent too many requests
         });
-
-        // Update filters function
-        window.updateFilters = function() {
-            const searchValue = $('input[name="search"]').val();
-            const roleValue = $('input[name="role_id"]').val();
-            const statusValue = $('#statusFilter').val();
-            const userTypeValue = $('#userTypeFilter').val();
-            
-            // Build URL with all parameters
-            const params = new URLSearchParams();
-            if (searchValue) params.append('search', searchValue);
-            if (roleValue) params.append('role_id', roleValue);
-            if (statusValue) params.append('status', statusValue);
-            if (userTypeValue) params.append('user_type', userTypeValue);
-            
-            window.location.href = "{{ route('users') }}" + (params.toString() ? '?' + params.toString() : '');
-        };
-        
-        // Keep hidden fields in sync
-        $('#statusFilter, #userTypeFilter').on('change', function() {
-            const searchForm = document.querySelector('.search-container form');
-            if (searchForm) {
-                const statusHidden = searchForm.querySelector('input[name="status"]');
-                const typeHidden = searchForm.querySelector('input[name="user_type"]');
-                if (statusHidden) statusHidden.value = $('#statusFilter').val();
-                if (typeHidden) typeHidden.value = $('#userTypeFilter').val();
-            }
-        });
     });
 
     // Auto-dismiss alerts and allow manual close
+    let alertTimeout;
+    
+    function showAlert(alertHtml) {
+        const alertContainer = $('#alertContainer');
+        
+        // Clear any existing timeout
+        if (alertTimeout) {
+            clearTimeout(alertTimeout);
+        }
+        
+        // Remove all existing alerts
+        alertContainer.empty();
+        
+        // Add new alert
+        alertContainer.html(alertHtml);
+        
+        // Add close button handler
+        alertContainer.find('[data-alert-close]').on('click', function() {
+            $(this).closest('[data-alert]').remove();
+            if (alertTimeout) {
+                clearTimeout(alertTimeout);
+                alertTimeout = null;
+            }
+        });
+        
+        // Set new timeout
+        alertTimeout = setTimeout(() => {
+            alertContainer.empty();
+            alertTimeout = null;
+        }, 4000);
+    }
+    
     document.addEventListener('DOMContentLoaded', function() {
         const alerts = document.querySelectorAll('[data-alert]');
         alerts.forEach(alert => {
-            // auto close after 4s
+            // auto close after 5s for server-side alerts
             setTimeout(() => alert.remove(), 5000);
 
             const closeBtn = alert.querySelector('[data-alert-close]');
@@ -248,7 +299,7 @@
 </script>
 
 <!-- Create User Modal -->
-<div id="createUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-32 sm:pt-40 px-2 sm:px-4" style="z-index: 9999;">
+<div id="createUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-32 sm:pt-40 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
     <div class="relative w-full max-w-3xl">
         <div class="relative bg-white rounded-lg shadow">
             <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center" data-modal-hide="createUserModal">
@@ -299,7 +350,7 @@
 </div>
 
 <!-- Edit User Modal -->
-<div id="editUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-32 sm:pt-40 px-2 sm:px-4" style="z-index: 9999;">
+<div id="editUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-32 sm:pt-40 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
     <div class="relative w-full max-w-3xl">
         <div class="relative bg-white rounded-lg shadow">
             <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center" data-modal-hide="editUserModal">
@@ -336,18 +387,11 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div>
+                        <div class="md:col-span-2">
                             <label for="edit_User_type" class="form-label">ประเภทบัญชี</label>
                             <select name="User_type" id="edit_User_type" class="form-select" required>
                                 <option value="internal">บุคคลภายใน</option>
                                 <option value="external">บุคคลภายนอก</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="edit_User_status" class="form-label">สถานะ</label>
-                            <select name="User_status" id="edit_User_status" class="form-select" required>
-                                <option value="1">ใช้งาน</option>
-                                <option value="0">ไม่ใช้งาน</option>
                             </select>
                         </div>
                     </div>
@@ -365,11 +409,52 @@
         document.getElementById('edit_User_Email').value = user.User_Email;
         document.getElementById('edit_Role_id').value = user.Role_id;
         document.getElementById('edit_User_type').value = user.User_type;
-        document.getElementById('edit_User_status').value = user.User_status;
         
         // Update form action URL
         let form = document.getElementById('editUserForm');
         form.action = "{{ route('users.update', ':id') }}".replace(':id', user.User_id);
+    }
+
+    // Toggle user status function
+    function toggleUserStatus(userId, isActive) {
+        const status = isActive ? 1 : 0;
+        
+        $.ajax({
+            url: "{{ route('users.toggleStatus', ':id') }}".replace(':id', userId),
+            type: "POST",
+            data: {
+                _token: "{{ csrf_token() }}",
+                _method: "PATCH",
+                User_status: status
+            },
+            success: function(response) {
+                // Update status text
+                $(`.status-text-${userId}`).text(isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน');
+                
+                // Show success message using shared function
+                const alertHtml = `
+                    <div class="alert-success flex items-start justify-between gap-3 mb-4" role="alert" data-alert>
+                        <div><span class="alert-title">สำเร็จ!</span> เปลี่ยนสถานะผู้ใช้เรียบร้อยแล้ว</div>
+                        <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
+                    </div>
+                `;
+                showAlert(alertHtml);
+            },
+            error: function(xhr) {
+                // Revert the toggle on error
+                const checkbox = $(`.status-toggle[data-user-id="${userId}"]`);
+                checkbox.prop('checked', !isActive);
+                
+                // Show error message using shared function
+                const alertHtml = `
+                    <div class="alert-error flex items-start justify-between gap-3 mb-4" role="alert" data-alert>
+                        <div><span class="alert-title">เกิดข้อผิดพลาด!</span> ไม่สามารถเปลี่ยนสถานะได้</div>
+                        <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
+                    </div>
+                `;
+                showAlert(alertHtml);
+            }
+        });
     }
 
     // Initialize Flowbite modals when page loads
@@ -378,6 +463,11 @@
         if (typeof initFlowbite !== 'undefined') {
             initFlowbite();
         }
+        
+        // Add click handler for alert close buttons
+        $(document).on('click', '[data-alert-close]', function() {
+            $(this).closest('[data-alert]').remove();
+        });
     });
 </script>
 

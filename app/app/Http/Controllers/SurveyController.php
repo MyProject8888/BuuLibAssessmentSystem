@@ -8,6 +8,8 @@ use App\Models\Form;
 use App\Models\Answer;
 use App\Models\Response as ResponseModel;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Carbon\Carbon;
 
 class SurveyController extends Controller
 {
@@ -16,8 +18,33 @@ class SurveyController extends Controller
         return view('Form/Create-survey');
     }
 
-    public function accept()
+    public function accept(\Illuminate\Http\Request $request, $formId = null)
     {
+        // Allow either a path parameter or query/session value for the form id
+        $formId = $formId ?: $request->query('form') ?: $request->session()->get('last_submitted_form');
+
+        // If we still don't have a form id, deny access
+        if (!$formId) {
+            return redirect()->route('overview');
+        }
+
+        // If user is authenticated, allow view only when they have a response for this form
+        if (\Illuminate\Support\Facades\Auth::check()) {
+            $userId = \Illuminate\Support\Facades\Auth::user()->User_id;
+            $completed = ResponseModel::where('Form_id', $formId)
+                ->where('User_id', $userId)
+                ->exists();
+            if (!$completed) {
+                return redirect()->route('overview');
+            }
+        } else {
+            // For guests allow only when session indicates they just submitted this form
+            $last = $request->session()->get('last_submitted_form');
+            if (!$last || $last != $formId) {
+                return redirect()->route('overview');
+            }
+        }
+
         return view('Form/Accept');
     }
    
@@ -86,13 +113,51 @@ class SurveyController extends Controller
                         else $status = 'inactive';
                     }
 
+                    // Prepare display dates in Thailand timezone
+                    $displayStart = null;
+                    if (!empty($f->Form_start_date)) {
+                        try {
+                            $displayStart = Carbon::parse($f->Form_start_date)->timezone('Asia/Bangkok')->format('d/m/Y H:i');
+                        } catch (\Exception $e) {
+                            $displayStart = $f->Form_start_date;
+                        }
+                    }
+
+                    $displayCreated = null;
+                    if (!empty($f->Form_create_at)) {
+                        try {
+                            $displayCreated = Carbon::parse($f->Form_create_at)->timezone('Asia/Bangkok')->format('d/m/Y H:i');
+                        } catch (\Exception $e) {
+                            $displayCreated = $f->Form_create_at;
+                        }
+                    }
+
+                    $displayEnd = null;
+                    if (!empty($f->Form_end_date)) {
+                        try {
+                            $displayEnd = Carbon::parse($f->Form_end_date)->timezone('Asia/Bangkok')->format('d/m/Y H:i');
+                        } catch (\Exception $e) {
+                            $displayEnd = $f->Form_end_date;
+                        }
+                    }
+
+                    // Real participants count: number of responses saved for this form
+                    try {
+                        $participantsCount = ResponseModel::where('Form_id', $f->Form_id)->count();
+                    } catch (\Exception $e) {
+                        // If counting fails, fall back to stored view count
+                        $participantsCount = $f->Form_view_count ?? 0;
+                    }
+
                     $arr = [
                         'id' => $f->Form_id,
                         'title' => $f->Form_name,
                         'status' => $status,
-                        'created_at' => $f->Form_create_at,
-                        'end_date' => $f->Form_end_date,
-                        'participants_count' => $f->Form_view_count,
+                        // Prefer explicit start_date, fall back to created_at
+                        'start_date' => $displayStart ?? $displayCreated ?? '-',
+                        'created_at' => $displayCreated ?? '-',
+                        'end_date' => $displayEnd ?? '-',
+                        'participants_count' => $participantsCount,
                         'owner' => $ownerObj,
                         'owner_name' => $ownerName,
                     ];
@@ -100,7 +165,7 @@ class SurveyController extends Controller
             });
         } catch (\Exception $e) {
             // If DB is not available, fall back to empty collection and log error
-            \Log::error('Failed to load forms: ' . $e->getMessage());
+            Log::error('Failed to load forms: ' . $e->getMessage());
             $surveys = collect([]);
         }
 
@@ -135,12 +200,43 @@ class SurveyController extends Controller
         $statusStr = strtolower($payload['status'] ?? ($request->input('status') ?? 'draft'));
         $statusNum = ($statusStr === 'active') ? 1 : 2; // 1 = active, 2 = draft/pending
 
+        // Normalize incoming dates:
+        // - If client provided startDate/endDate parse them; otherwise default start to current Thailand time and end to null (open-ended).
+        // - Store datetimes in UTC so DB is consistent.
+        $startDate = null;
+        if (isset($payload['startDate']) && trim((string)($payload['startDate'] ?? '')) !== '') {
+            try {
+                $startDate = Carbon::parse($payload['startDate'])->timezone('UTC')->toDateTimeString();
+            } catch (\Exception $e) {
+                $startDate = Carbon::now('Asia/Bangkok')->timezone('UTC')->toDateTimeString();
+            }
+        } else {
+            // default to current Thailand time
+            $startDate = Carbon::now('Asia/Bangkok')->timezone('UTC')->toDateTimeString();
+        }
+
+        $endDate = null;
+        if (array_key_exists('endDate', $payload)) {
+            $endDateRaw = $payload['endDate'];
+            if ($endDateRaw === null || trim((string)$endDateRaw) === '') {
+                $endDate = null;
+            } else {
+                try {
+                    $endDate = Carbon::parse($endDateRaw)->timezone('UTC')->toDateTimeString();
+                } catch (\Exception $e) {
+                    $endDate = null;
+                }
+            }
+        } else {
+            $endDate = null;
+        }
+
         $form = Form::create([
             'Form_name' => $title,
             'Form_status' => $statusNum,
             'Form_limit' => intval($payload['limit'] ?? 0),
-            'Form_start_date' => $payload['startDate'] ?? now(),
-            'Form_end_date' => $payload['endDate'] ?? now(),
+            'Form_start_date' => $startDate,
+            'Form_end_date' => $endDate,
             'Form_create_at' => now(),
             'User_id' => $userId,
             'Form_view_count' => 0,
@@ -249,10 +345,20 @@ class SurveyController extends Controller
 
             DB::commit();
 
-            return response()->json(['success' => true, 'response_id' => $response->Response_id], 201);
+            // Save last submitted form id in session so accept page can validate guest submissions
+            session(['last_submitted_form' => $id]);
+
+            // Always return JSON for submissions. Include a redirect URL so non-AJAX clients
+            // or frontend code can navigate to the Accept page without receiving HTML here.
+            $acceptUrl = route('accept', ['formId' => $id]);
+            return response()->json([
+                'success' => true,
+                'response_id' => $response->Response_id,
+                'accept_url' => $acceptUrl
+            ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::error('Failed to save response: ' . $e->getMessage());
+            Log::error('Failed to save response: ' . $e->getMessage());
             return response()->json(['error' => 'Failed to save response', 'exception' => $e->getMessage()], 500);
         }
     }

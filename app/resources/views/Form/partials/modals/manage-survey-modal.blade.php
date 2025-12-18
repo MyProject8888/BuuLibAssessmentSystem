@@ -41,7 +41,7 @@
             </div>
 
             <div class="space-y-2">
-                <div class="flex items-center justify-between">
+                {{-- <div class="flex items-center justify-between">
                     <span class="text-sm text-gray-500">สถานะ:</span>
                     <div class="flex items-center gap-2">
                         <span class="text-sm text-gray-500">แบบร่าง</span>
@@ -51,7 +51,7 @@
                         </label>
                         <span class="text-sm text-green-600">ใช้งานอยู่</span>
                     </div>
-                </div>
+                </div> --}}
                 
                 <div class="flex items-center justify-between">
                     <span class="text-sm text-gray-500">ซ่อน</span>

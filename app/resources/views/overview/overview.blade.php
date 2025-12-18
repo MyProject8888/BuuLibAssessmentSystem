@@ -63,11 +63,11 @@
                     @forelse($assessments as $item)
                         <tr class="bg-white border-b border-gray-200 hover:bg-yellow-50 transition">
                             <td class="px-6 py-4 font-medium text-lg text-center md:text-left">
-                                {{ $item->Form_name }}
+                                {{ $item->Form_name, $item->Form_id }}
                             </td>
 
                             <td class="px-6 py-4 text-lg text-center">
-                                {{ $item->Form_end_date->format('d/m/Y') }}
+                                {{ $item->Form_end_date }}
                             </td>
 
                             <td class="px-6 py-4 text-center">

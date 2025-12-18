@@ -1,6 +1,7 @@
 import '../css/app.css';
 import 'flowbite';
 import { createIcons, icons } from 'lucide';
+import ApexCharts from 'apexcharts';
 
 // สร้าง helper ให้เรียกใหม่จากที่อื่นได้
 window.recreateLucide = () => {
@@ -15,3 +16,5 @@ window.recreateLucide = () => {
 document.addEventListener('DOMContentLoaded', () => {
   createIcons({ icons });
 });
+
+window.ApexCharts = ApexCharts;

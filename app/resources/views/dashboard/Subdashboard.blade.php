@@ -11,119 +11,181 @@
 @section('content')
     <div class="space-y-6">
         {{-- ส่วนข้อมูลสรุปแบบประเมิน --}}
-        <div class="bg-white rounded-lg shadow-md p-6">
-            <div class="bg-white rounded-lg p-6 flex flex-col md:flex-row items-center justify-between text-gray-900 shadow-md mb-6 border border-black">
+        <div>
+            <div
+                class="bg-white rounded-lg p-6 flex flex-col md:flex-row items-center justify-between text-gray-900 shadow-md mb-6 border border-black">
                 <div>
                     <h2 class="text-xl font-bold ">{{ isset($surveyName) ? $surveyName : 'ชื่อแบบประเมิน' }}</h2>
                 </div>
                 <div class="flex space-x-2 mt-4 md:mt-0">
-                    <a href="{{ route('Form.list') }}" class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 transition-colors inline-block">กลับ</a>
-                    <a href="{{ isset($formId) ? route('Form.users', $formId) : route('user.form') }}" class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors inline-flex"><span class="material-icons mr-1">person</span> ผู้ทำ</a>
-                    <button class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"><span class="material-icons mr-1">edit</span> แก้ไข</button>
+                    <a href="{{ route('Form.list') }}"
+                        class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 transition-colors inline-block">กลับ</a>
+                    <a href="{{ isset($formId) ? route('Form.users', $formId) : route('user.form') }}"
+                        class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors inline-flex"><span
+                            class="material-icons mr-1">person</span> ผู้ทำ</a>
+                    <button
+                        class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"><span
+                            class="material-icons mr-1">edit</span> แก้ไข</button>
                 </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div class="border border-black rounded-lg p-6 text-left">
+                <div class="border border-black rounded-lg p-6 text-left bg-white">
                     <div class="text-gray-500 text-sm mb-2">จำนวนผู้ทำทั้งหมด</div>
-                    <div class="text-2xl font-bold">100 คน</div>
+                    <div class="text-2xl font-bold">{{ $respondents ?? 0 }} / {{ $quota ?? 100 }} คน</div>
                 </div>
-                <div class="border border-black rounded-lg p-6 text-left">
-                    <div class="text-gray-500 text-sm mb-2">วันที่สร้าง</div>
-                    <div class="text-2xl font-bold">10/11/2025</div>
+                <div class="bg-white border border-black rounded-lg p-6 text-left ">
+                    <div class="text-gray-500 text-sm mb-2">วันที่ปิด</div>
+                    <div class="text-2xl font-bold">{{ $createdDate ?? '-' }}</div>
                 </div>
-                <div class="border border-black rounded-lg p-6 text-left">
+                <div class="bg-white border border-black rounded-lg p-6 text-left">
                     <div class="text-gray-500 text-sm mb-2">ความภักดีของลูกค้า</div>
                     <div class="text-2xl font-bold">45</div>
                 </div>
             </div>
             {{-- ส่วนกราฟ --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                <div class="border rounded-lg p-4">
+                <div class="bg-white border rounded-lg p-4">
                     <div class="font-bold mb-2">คำถาม</div>
                     <div class="relative h-64 w-full">
-                        <canvas id="barChart"></canvas>
+                        <!-- ApexCharts will render a column (bar) chart into this element -->
+                        <div id="apex-column" class="h-full"></div>
                     </div>
                 </div>
-                <div class="border rounded-lg p-4">
+
+                <div class="bg-white border rounded-lg p-4">
                     <div class="font-bold mb-2">ความพึงพอใจ</div>
                     <div class="relative h-64 w-full">
-                        <canvas id="pieChart"></canvas>
+                        <!-- ApexCharts will render a pie chart into this element -->
+                        <div id="apex-pie" class="h-full"></div>
                     </div>
                 </div>
             </div>
+
+
             <!-- {{-- ส่วนสรุปเพิ่มเติม --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="border rounded-lg p-4 text-center">
-                    <div class="text-gray-500">จำนวนผู้ตอบคำถาม</div>
-                    <div class="text-2xl font-bold">100</div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="border rounded-lg p-4 text-center">
+                            <div class="text-gray-500">จำนวนผู้ตอบคำถาม</div>
+                            <div class="text-2xl font-bold">100</div>
+                        </div>
+                        <div class="border rounded-lg p-4 text-center">
+                            <div class="text-gray-500">จำนวนผู้ตอบ</div>
+                            <div class="text-2xl font-bold">100</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="border rounded-lg p-4 text-center">
-                    <div class="text-gray-500">จำนวนผู้ตอบ</div>
-                    <div class="text-2xl font-bold">100</div>
-                </div>
-            </div>
-        </div>
-    </div> -->
+            </div> -->
 
-    {{-- Material Icons CDN --}}
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    {{-- Chart.js CDN --}}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        // สคริปต์สำหรับสร้างกราฟ (Chart.js)
-        // - โหลดเมื่อ DOM พร้อม
-        // - ข้อมูลในตัวอย่างเป็นค่า static (hard-coded) เพื่อดีโม
-        document.addEventListener('DOMContentLoaded', function () {
-            // Bar Chart: คะแนนเฉลี่ยแต่ละหัวข้อ
-            const barEl = document.getElementById('barChart');
-            if (barEl && barEl.getContext) {
-                const barCtx = barEl.getContext('2d');
-                new Chart(barCtx, {
-                    type: 'bar',
-                    data: {
-                        labels: ['บริการ', 'คุณภาพ', 'ความรวดเร็ว', 'ราคา', 'สิ่งอำนวยความสะดวก'],
-                        datasets: [{
-                            label: 'คะแนนเฉลี่ย (เต็ม 5)',
-                            data: [4.5, 4.2, 4.0, 3.8, 4.3],
-                            backgroundColor: '#3B82F6',
-                            borderRadius: 6,
-                            barThickness: 36
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                            y: { beginAtZero: true, max: 5 }
+            {{-- Material Icons CDN --}}
+            <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+            {{--
+        Charts setup (Flowbite + Chart.js)
+
+        Goal: render charts without using remote CDNs. Use the project's local bundle instead.
+
+        Recommended installation (project root):
+        1) Install Chart.js and Flowbite Charts (wrapper) and Flowbite:
+           npm install chart.js flowbite flowbite-charts --save
+
+        2) Import in your main JS entry (for Laravel Vite / Mix):
+           // resources/js/app.js
+           import 'flowbite';
+           import 'flowbite/dist/flowbite.js';
+           import 'flowbite-charts'; // integrates Chart.js with Flowbite components
+           import Chart from 'chart.js/auto';
+
+        3) Rebuild your assets (Vite / Mix):
+           npm run dev    # or npm run build for production
+
+        Notes:
+        - Flowbite Charts is a small wrapper that uses Chart.js. Here we still create Chart.js charts,
+          but by installing packages locally and bundling them, there is no CDN usage.
+        - If your project already bundles Chart.js, the code below will find `Chart` on window and render.
+
+        What each section does:
+        - The controller prepares `barLabels`, `barData`, `pieLabels`, `pieData` from DB.
+        - The JS below reads those variables and creates a Column (bar) chart and a Pie chart.
+        - No CSS changes are made here.
+    --}}
+
+            <script>
+                // Initialize charts using locally-bundled ApexCharts.
+                // Data arrays are prepared in the controller and injected below.
+                document.addEventListener('DOMContentLoaded', function() {
+                    const barLabels = {!! json_encode($barLabels ?? []) !!};
+                    const barData = {!! json_encode($barData ?? []) !!};
+                    const pieLabels = {!! json_encode($pieLabels ?? []) !!};
+                    const pieData = {!! json_encode($pieData ?? []) !!};
+
+                    if (typeof ApexCharts === 'undefined') {
+                        console.warn('ApexCharts is not available on window. Ensure assets are built and `window.ApexCharts = ApexCharts` is set in resources/js/app.js');
+                        return;
+                    }
+
+                    // Column (bar) chart for questions
+                    const columnOptions = {
+                        chart: {
+                            type: 'bar',
+                            height: '100%'
                         },
-                        plugins: { legend: { display: false } }
-                    }
-                });
-            }
-
-            // Pie Chart: ความพึงพอใจ
-            const pieEl = document.getElementById('pieChart');
-            if (pieEl && pieEl.getContext) {
-                const pieCtx = pieEl.getContext('2d');
-                new Chart(pieCtx, {
-                    type: 'pie',
-                    data: {
-                        labels: ['ดีมาก 45%', 'ดี 35%', 'ปานกลาง 14%', 'พอใช้ 4%', 'ต้องปรับปรุง 1%'],
-                        datasets: [{
-                            data: [45, 35, 14, 4, 1],
-                            backgroundColor: ['#22C55E', '#3B82F6', '#F59E0B', '#EF4444', '#7F1D1D'],
-                            borderWidth: 0
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { position: 'right', labels: { usePointStyle: true, pointStyle: 'circle' } }
+                        series: [{
+                            name: 'จำนวน',
+                            data: barData
+                        }],
+                        plotOptions: {
+                            bar: {
+                                borderRadius: 6,
+                                horizontal: false,
+                                columnWidth: '55%'
+                            }
+                        },
+                        dataLabels: { enabled: false },
+                        xaxis: {
+                            categories: barLabels
+                        },
+                        yaxis: {
+                            forceNiceScale: true
+                        },
+                        tooltip: {
+                            enabled: true
                         }
+                    };
+
+                    const columnEl = document.querySelector('#apex-column');
+                    if (columnEl) {
+                        const columnChart = new ApexCharts(columnEl, columnOptions);
+                        columnChart.render();
+                    } else {
+                        console.warn('Apex column container not found (#apex-column)');
+                    }
+
+                    // Pie (donut) chart for satisfaction
+                    const pieOptions = {
+                        chart: {
+                            type: 'donut',
+                            height: '100%'
+                        },
+                        series: pieData,
+                        labels: pieLabels,
+                        legend: {
+                            position: 'right'
+                        },
+                        responsive: [{
+                            breakpoint: 640,
+                            options: {
+                                legend: { position: 'bottom' }
+                            }
+                        }]
+                    };
+
+                    const pieEl = document.querySelector('#apex-pie');
+                    if (pieEl) {
+                        const pieChart = new ApexCharts(pieEl, pieOptions);
+                        pieChart.render();
+                    } else {
+                        console.warn('Apex pie container not found (#apex-pie)');
                     }
                 });
-            }
-        });
-    </script>
-@endsection
+            </script>
+        @endsection

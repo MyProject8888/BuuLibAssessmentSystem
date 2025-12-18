@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Form;
+use App\Models\Response as ResponseModel;
+use Carbon\Carbon;
 
 class SubDashboardController extends Controller
 {
@@ -19,22 +21,47 @@ class SubDashboardController extends Controller
 			$form = Form::find($formId);
 		}
 
-		// ตัวอย่างข้อมูล mock (สามารถเปลี่ยนเป็น query จริงได้ภายหลัง)
+		// ถ้ามีฟอร์ม ให้ดึงค่าจาก DB แทนใช้ mock
 		$surveyName = $form ? ($form->Form_name ?? 'ชื่อแบบประเมิน') : 'ชื่อแบบประเมิน';
-		$totalUsers = 100;
-		$createdDate = '10/11/2025';
-		$customerLoyalty = 45;
-		$barLabels = ['บริการ', 'คุณภาพ', 'ความรวดเร็ว', 'ราคา', 'สิ่งอำนวยความสะดวก'];
-		$barData = [4.5, 4.2, 4.0, 3.8, 4.3];
-		$pieLabels = ['ดีมาก 45%', 'ดี 35%', 'ปานกลาง 14%', 'พอใช้ 4%', 'ต้องปรับปรุง 1%'];
-		$pieData = [45, 35, 14, 4, 1];
-		$respondents = 100;
-		$answers = 100;
+
+		// กำหนดโควต้า (ค่าที่แบบฟอร์มตั้งไว้) หากไม่มี ให้ใช้ 100 เป็นค่าเริ่มต้น
+		$quota = $form && isset($form->Form_limit) ? (int) $form->Form_limit : 100;
+
+		// จำนวนผู้ตอบจริงจากตาราง Response (กรองตาม Form_id ถ้ามี)
+		$respondents = 0;
+		if ($form && $form->Form_id) {
+			$respondents = ResponseModel::where('Form_id', $form->Form_id)->count();
+		}
+
+		// ใช้วันที่ปิด (Form_end_date) เป็นวันที่แสดง และฟอร์แมตให้อ่านง่าย
+		$createdDate = null;
+		if ($form && isset($form->Form_end_date)) {
+			try {
+				$createdDate = Carbon::parse($form->Form_end_date)->format('d/m/Y H:i:s');
+			} catch (\Exception $e) {
+				$createdDate = (string) $form->Form_end_date;
+			}
+		}
+
+		// เตรียมข้อมูลสำหรับกราฟ (ไม่ใช้ mock ของคำถาม) - แสดงความจุและผู้ตอบเป็นตัวอย่าง
+		$barLabels = ['ผู้ตอบ', 'ความจุ'];
+		$barData = [$respondents, $quota];
+
+		$remaining = max(0, $quota - $respondents);
+		$pieLabels = ['ตอบแล้ว', 'ยังไม่ได้ตอบ'];
+		$pieData = [$respondents, $remaining];
+
+		$customerLoyalty = null; // ยังคงไม่มีข้อมูลเชิงสถิติจริงในตอนนี้
+		$answers = 0;
+
+		// รูปแบบการแสดงจำนวน: "ตอบแล้ว/โควต้า"
+		$totalUsers = $respondents . '/' . $quota;
 
 		return view('dashboard.Subdashboard', compact(
 			'surveyName',
 			'totalUsers',
 			'createdDate',
+			'quota',
 			'customerLoyalty',
 			'barLabels',
 			'barData',

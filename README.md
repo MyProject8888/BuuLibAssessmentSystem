@@ -23,3 +23,6 @@ denpends_on ดูให้ตรงด้วยกับ service แต่ล�
 
 default.conf ในโฟล์เดอร์ docker แก้ fastcgi_pass assess-app:9000;
 ตรง assess-app:9000 จะต้องตรงกับ service name App
+
+ติดตั้ง flowbite chart โดยใช้คำสั่ง npm install apexcharts@3.46.0 --save
+แล้วทำการ npm install และ npm run build ได้ละ gg

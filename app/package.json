@@ -19,6 +19,7 @@
     },
     "dependencies": {
         "@tailwindcss/postcss": "^4.1.17",
+        "apexcharts": "^3.46.0",
         "lucide": "^0.560.0"
     }
 }

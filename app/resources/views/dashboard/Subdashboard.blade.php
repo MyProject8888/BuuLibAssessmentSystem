@@ -13,19 +13,53 @@
         {{-- ส่วนข้อมูลสรุปแบบประเมิน --}}
         <div>
             <div
-                class="bg-white rounded-lg p-6 flex flex-col md:flex-row items-center justify-between text-gray-900 shadow-md mb-6 border border-black">
+                class="rounded-lg p-6 flex flex-col md:flex-row items-center justify-between text-gray-900 shadow-md mb-6 border border-black"
+                style="background-color: var(--color-third);">
                 <div>
-                    <h2 class="text-xl font-bold ">{{ isset($surveyName) ? $surveyName : 'ชื่อแบบประเมิน' }}</h2>
+                    @php
+                        $currentUser = auth()->user();
+                        $currentUserRole = $currentUser && $currentUser->role ? $currentUser->role->Role_name : null;
+                        $formOwnerRole = $form && $form->user && $form->user->role ? $form->user->role->Role_name : null;
+
+                        // permission logic:
+                        // - Super Admin: can edit any subdashboard
+                        // - Admin: can edit only subdashboards they created (and cannot edit Super Admin's)
+                        $canEdit = false;
+                        if ($currentUserRole === 'Super Admin') {
+                            $canEdit = true;
+                        } elseif ($currentUserRole === 'Admin') {
+                            if ($form && $form->User_id === ($currentUser->User_id ?? null) && $formOwnerRole !== 'Super Admin') {
+                                $canEdit = true;
+                            }
+                        }
+
+                        // If there is at least one respondent, lock editing for everyone
+                        $lockedByResponses = isset($respondents) && ((int)$respondents) > 0;
+                        if ($lockedByResponses) {
+                            $canEdit = false;
+                        }
+                    @endphp
+                    <h2 class="text-xl font-bold text-white">{{ isset($surveyName) ? $surveyName : 'ชื่อแบบประเมิน' }}</h2>
                 </div>
                 <div class="flex space-x-2 mt-4 md:mt-0">
                     <a href="{{ route('Form.list') }}"
-                        class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 transition-colors inline-block">กลับ</a>
+                        class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 transition-colors inline-block"
+                        style="background-color: var(--color-primary);">กลับ</a>
                     <a href="{{ isset($formId) ? route('Form.users', $formId) : route('user.form') }}"
-                        class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors inline-flex"><span
+                        class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors inline-flex"
+                        style="background-color: var(--color-primary);"><span
                             class="material-icons mr-1">person</span> ผู้ทำ</a>
-                    <button
-                        class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"><span
-                            class="material-icons mr-1">edit</span> แก้ไข</button>
+                    @if($canEdit)
+                        <a href="{{ url('/Form/' . ($form->Form_id ?? '') . '/edit') }}"
+                            class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"
+                            style="background-color: var(--color-primary);"><span class="material-icons mr-1">edit</span> แก้ไข</a>
+                    @else
+                        <button id="editDeniedBtn"
+                            class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"
+                            style="background-color: var(--color-primary);"
+                            data-current-role="{{ $currentUserRole }}" data-owner-role="{{ $formOwnerRole }}" data-locked-by-responses="{{ $lockedByResponses ? 'true' : 'false' }}"><span
+                                class="material-icons mr-1">edit</span> แก้ไข</button>
+                    @endif
                 </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -186,6 +220,51 @@
                     } else {
                         console.warn('Apex pie container not found (#apex-pie)');
                     }
+                });
+            </script>
+            <!-- SweetAlert2 (CDN fallback) -->
+            <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+            <script>
+                // Handle denied edit clicks and show popup when Admin attempts to edit Super Admin's form
+                document.addEventListener('DOMContentLoaded', function() {
+                    const deniedBtn = document.getElementById('editDeniedBtn');
+                    if (!deniedBtn) return;
+
+                    deniedBtn.addEventListener('click', function(e) {
+                        const currentRole = this.dataset.currentRole || '';
+                        const ownerRole = this.dataset.ownerRole || '';
+                        const lockedByResponses = this.dataset.lockedByResponses === 'true';
+
+                        // If locked by responses, show the specific message for any role
+                        if (lockedByResponses) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'ไม่สามารถแก้ไขได้',
+                                text: 'ไม่สามารถแก้ไขได้ เนื่องจากมีคนทำแบบประเมินแล้ว',
+                                confirmButtonText: 'รับทราบ'
+                            });
+                            return;
+                        }
+
+                        // If current user is Admin and owner is Super Admin -> show blocked popup
+                        if (currentRole === 'Admin' && ownerRole === 'Super Admin') {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'ไม่อนุญาต',
+                                text: 'คุณไม่มีสิทธ์การแก้ไขนี้',
+                                confirmButtonText: 'รับทราบ'
+                            });
+                            return;
+                        }
+
+                        // Generic fallback for other denied cases
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'ไม่สามารถแก้ไข',
+                            text: 'คุณไม่มีสิทธิ์แก้ไขรายการนี้',
+                            confirmButtonText: 'รับทราบ'
+                        });
+                    });
                 });
             </script>
         @endsection

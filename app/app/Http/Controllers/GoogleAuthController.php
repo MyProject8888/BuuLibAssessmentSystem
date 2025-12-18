@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use Auth;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Socialite;
@@ -43,6 +43,16 @@ class GoogleAuthController extends Controller
             }
         }
 
+        if ($type === 'external') {
+            $email = $user->getEmail();
+
+            // เช็คว่าเป็นอีเมลองค์กรหรือไม่
+            if (str_ends_with($email, '@go.buu.ac.th')) { // เปลี่ยนเป็นโดเมนของคุณ
+                session()->forget('login_user_type');
+                return redirect('auth/login')->with('error', 'กรุณาเลือก login @go.buu.ac.th');
+            }
+        }
+
         // Check if the user already exists in the database
         $existingUser = User::where('User_Email', $user->getEmail())->first();
 
@@ -58,8 +68,8 @@ class GoogleAuthController extends Controller
                 return redirect('auth/login')->with(
                     'error',
                     'บัญชีนี้ลงทะเบียนเป็น ' .
-                    ($existingUser->User_type === 'internal' ? 'ผู้ใช้ภายใน' : 'ผู้ใช้ทั่วไป') .
-                    ' กรุณาใช้ปุ่ม Login ที่ถูกต้อง'
+                        ($existingUser->User_type === 'internal' ? 'ผู้ใช้ภายใน' : 'ผู้ใช้ทั่วไป') .
+                        ' กรุณาใช้ปุ่ม Login ที่ถูกต้อง'
                 );
             }
 
@@ -72,7 +82,7 @@ class GoogleAuthController extends Controller
                 'User_name' => $user->getName(),
                 'User_password' => bcrypt(Str::random(16)), // Set a random password
                 'User_created_at' => now(),
-                'Role_id' => 1,
+                'Role_id' => 3,
                 'User_status' => '1',
                 'User_type' => $type
             ]);

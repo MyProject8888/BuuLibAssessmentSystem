@@ -17,7 +17,6 @@ class AuthController extends Controller
             return redirect()->route('overview');
         }
         return view('Login.login');
-
     }
     public function login(Request $request)
     {
@@ -50,7 +49,6 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('overview');
-
     }
     public function logout(Request $request)
     {

@@ -192,6 +192,70 @@ class SurveyController extends Controller
             'elements' => $elements,
         ];
 
+        // Validation: require title and at least one question with a non-empty label
+        if (trim((string)$title) === '') {
+            return response()->json([
+                'error' => 'Title is required',
+                'message' => 'กรุณาใส่ชื่อแบบประเมิน'
+            ], 422);
+        }
+
+        // Helper to walk elements/pages and count question elements
+        $totalQuestions = 0;
+        $unlabeledQuestions = 0;
+
+        $walkElements = function ($els) use (&$walkElements, &$totalQuestions, &$unlabeledQuestions) {
+            if (!is_array($els)) return;
+            foreach ($els as $el) {
+                if (!is_array($el) && !is_object($el)) continue;
+                $e = is_array($el) ? $el : (array) $el;
+
+                $type = $e['type'] ?? $e['Type'] ?? null;
+                $isHeading = $e['isHeading'] ?? $e['is_heading'] ?? false;
+                $displayOnly = $e['displayOnly'] ?? $e['display_only'] ?? false;
+
+                // Panel templates: treat templateElements as questions
+                if ($type === 'paneldynamic') {
+                    $tpl = $e['templateElements'] ?? $e['template_elements'] ?? [];
+                    $walkElements($tpl);
+                    continue;
+                }
+
+                // Skip headings and display-only elements
+                if ($isHeading || $displayOnly) continue;
+
+                // This counts as a question
+                $totalQuestions++;
+
+                $label = trim((string)($e['label'] ?? $e['Label'] ?? ''));
+                if ($label === '') $unlabeledQuestions++;
+            }
+        };
+
+        // Walk pages if provided, otherwise top-level elements
+        if (!empty($formJson['pages']) && is_array($formJson['pages'])) {
+            foreach ($formJson['pages'] as $p) {
+                $els = $p['elements'] ?? $p['Elements'] ?? [];
+                $walkElements($els);
+            }
+        } else {
+            $walkElements($formJson['elements'] ?? []);
+        }
+
+        if ($totalQuestions < 1) {
+            return response()->json([
+                'error' => 'No questions',
+                'message' => 'ต้องมีคำถามอย่างน้อย 1 ข้อ'
+            ], 422);
+        }
+
+        if ($unlabeledQuestions > 0) {
+            return response()->json([
+                'error' => 'Unlabeled questions',
+                'message' => "พบคำถามที่ยังไม่มีชื่อ จำนวน {$unlabeledQuestions} ข้อ กรุณากรอกชื่อคำถาม"
+            ], 422);
+        }
+
         // Use authenticated user if available, otherwise fallback to 1
         $userId = Auth::check() ? Auth::user()->User_id : 1;
 
@@ -256,6 +320,25 @@ class SurveyController extends Controller
         $form = Form::find($id);
         if (!$form) {
             abort(404);
+        }
+
+        // If the current user already submitted this form, redirect to the Accept page
+        try {
+            if (Auth::check()) {
+                $userId = Auth::user()->User_id;
+                $already = ResponseModel::where('Form_id', $id)->where('User_id', $userId)->exists();
+                if ($already) {
+                    return redirect()->route('accept', ['formId' => $id]);
+                }
+            } else {
+                $last = session('last_submitted_form');
+                if ($last && $last == $id) {
+                    return redirect()->route('accept', ['formId' => $id]);
+                }
+            }
+        } catch (\Exception $e) {
+            // If checking fails, allow normal flow (don't block access)
+            Log::warning('Failed to check existing responses for redirection: ' . $e->getMessage());
         }
 
         // If Form_json exists and is an array, use it. Otherwise build a minimal structure.

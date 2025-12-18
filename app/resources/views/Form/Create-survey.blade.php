@@ -2110,27 +2110,73 @@
         // Confirm Save (inside modal)
         if (confirmSaveBtn) {
             confirmSaveBtn.addEventListener('click', async () => {
-                const title = document.getElementById('surveyTitle').value;
-                const desc = document.getElementById('surveyDesc').value;
-                
+                const title = (document.getElementById('surveyTitle').value || '').trim();
+                const desc = (document.getElementById('surveyDesc').value || '').trim();
+
+                // Client-side validations
+                const maxTitle = 50;
+                if (!title) {
+                    alert('กรุณาใส่ชื่อแบบประเมิน');
+                    return;
+                }
+                if (title.length > maxTitle) {
+                    alert(`ชื่อต้องไม่เกิน ${maxTitle} ตัวอักษร`);
+                    return;
+                }
+
+                // Walk elements/pages to ensure at least one labeled question
+                let totalQuestions = 0;
+                let unlabeled = 0;
+                const walk = (els) => {
+                    if (!els || !Array.isArray(els)) return;
+                    els.forEach(el => {
+                        if (!el || typeof el !== 'object') return;
+                        const type = el.type || el.Type || '';
+                        const isHeading = el.isHeading || el.is_heading || false;
+                        const displayOnly = el.displayOnly || el.display_only || false;
+                        if (type === 'paneldynamic') {
+                            const tpl = el.templateElements || el.template_elements || [];
+                            walk(tpl);
+                            return;
+                        }
+                        if (isHeading || displayOnly) return;
+                        totalQuestions++;
+                        const label = (el.label || el.Label || '').toString().trim();
+                        if (!label) unlabeled++;
+                    });
+                };
+                if (state.pages && state.pages.length) {
+                    state.pages.forEach(p => walk(p.elements || []));
+                } else {
+                    walk(state.elements || []);
+                }
+                if (totalQuestions < 1) {
+                    alert('ต้องมีคำถามอย่างน้อย 1 ข้อ');
+                    return;
+                }
+                if (unlabeled > 0) {
+                    alert(`พบคำถามที่ยังไม่มีชื่อ ${unlabeled} ข้อ`);
+                    return;
+                }
+
                 // Collect additional settings
                 // If start date is not specified, use current time (start immediately).
                 // If end date is not specified, send null to indicate indefinite/open-ended.
-                const rawStart = document.getElementById('surveyStartDate').value;
-                const rawEnd = document.getElementById('surveyEndDate').value;
+                const rawStart = document.getElementById('surveyStartDate') ? document.getElementById('surveyStartDate').value : '';
+                const rawEnd = document.getElementById('surveyEndDate') ? document.getElementById('surveyEndDate').value : '';
                 const startDate = rawStart ? new Date(rawStart).toISOString() : new Date().toISOString();
                 const endDate = rawEnd ? new Date(rawEnd).toISOString() : null;
-                const limit = document.getElementById('surveyLimit').value;
-                const role = document.getElementById('surveyRole').value;
-                const status = document.getElementById('surveyStatus').checked ? 'active' : 'draft';
-                const hidden = document.getElementById('surveyHidden').checked;
+                const limit = document.getElementById('surveyLimit') ? document.getElementById('surveyLimit').value : 0;
+                const role = document.getElementById('surveyRole') ? document.getElementById('surveyRole').value : null;
+                const status = document.getElementById('surveyStatus') ? (document.getElementById('surveyStatus').checked ? 'active' : 'draft') : 'draft';
+                const hidden = document.getElementById('surveyHidden') ? document.getElementById('surveyHidden').checked : false;
 
                 try {
                     const res = await fetch('/save-survey', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                            'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') || {}).content || ''
                         },
                         body: JSON.stringify({
                             title,

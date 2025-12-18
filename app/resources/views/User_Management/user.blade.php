@@ -45,7 +45,7 @@
             </div>
             <div class="toolbar-actions grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
                 <div class="relative col-span-2 sm:col-span-1">
-                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 sm:px-4 py-2.5 text-center inline-flex items-center justify-between w-full" type="button">
+                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                         <span class="truncate mr-2">{{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }}</span>
                         <svg class="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
@@ -72,7 +72,7 @@
                 </div>
 
                 <div class="col-span-1 relative">
-                    <button id="statusDropdownButton" data-dropdown-toggle="statusDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 sm:px-4 py-2.5 text-center inline-flex items-center justify-between w-full" type="button">
+                    <button id="statusDropdownButton" data-dropdown-toggle="statusDropdown" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                         <span class="truncate mr-2">
                             @if(request('status') == '1')
                                 เปิดใช้งาน
@@ -102,7 +102,7 @@
                 </div>
 
                 <div class="col-span-1 relative">
-                    <button id="userTypeDropdownButton" data-dropdown-toggle="userTypeDropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 sm:px-4 py-2.5 text-center inline-flex items-center justify-between w-full" type="button">
+                    <button id="userTypeDropdownButton" data-dropdown-toggle="userTypeDropdown" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                         <span class="truncate mr-2">
                             @if(request('user_type') == 'internal')
                                 บุคคลภายใน
@@ -131,7 +131,13 @@
                     </div>
                 </div>
 
-                <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 py-2.5">
+                <button data-modal-target="importUserModal" data-modal-toggle="importUserModal" class="btn-primary justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
+                    <svg class="w-4 h-4 mr-2" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 19">
+                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15h.01M4 12.5a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Zm7 0a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Zm-7 0h.01M15 8h.01M4 4h.01M10 4h.01M15 4h.01M4 8h.01"/>
+                    </svg>
+                    Import
+                </button>
+                <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                     + เพิ่มผู้ใช้ใหม่
                 </button>
             </div>
@@ -398,6 +404,38 @@
                     <button type="submit" class="w-full text-black bg-[#FFD700] hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">บันทึกการแก้ไข</button>
                 </form>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Import User Modal -->
+<div id="importUserModal" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-modal md:h-full">
+    <div class="relative p-4 w-full max-w-md h-full md:h-auto">
+        <!-- Modal content -->
+        <div class="relative p-4 text-center bg-white rounded-lg shadow sm:p-5">
+            <button type="button" class="text-gray-400 absolute top-2.5 right-2.5 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm p-1.5 ml-auto inline-flex items-center" data-modal-toggle="importUserModal">
+                <svg aria-hidden="true" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                <span class="sr-only">Close modal</span>
+            </button>
+            <svg class="text-gray-400 w-11 h-11 mb-3.5 mx-auto" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M9 2a1 1 0 0 0-1 1v4.586l-2.293-2.293a1 1 0 0 0-1.414 1.414l4 4a1 1 0 0 0 1.414 0l4-4a1 1 0 0 0-1.414-1.414L11 7.586V3a1 1 0 0 0-1-1H9Z"/>
+                <path d="M15 12a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-3a1 1 0 0 0-2 0v3a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-3a1 1 0 0 0-1-1Z"/>
+            </svg>
+            <p class="mb-4 text-gray-500">อัปโหลดไฟล์ Excel เพื่อนำเข้าข้อมูลผู้ใช้</p>
+            <form action="{{ route('users.import') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="mb-4">
+                    <input class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none" id="file_input" name="file" type="file" required accept=".xlsx, .xls, .csv">
+                </div>
+                <div class="flex justify-center items-center space-x-4">
+                    <a href="{{ asset('templates/user_import_template.xlsx') }}" download class="py-2 px-3 text-sm font-medium text-gray-500 bg-white rounded-lg border border-gray-200 hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-primary-300 hover:text-gray-900 focus:z-10">
+                        ดาวน์โหลด Template
+                    </a>
+                    <button type="submit" class="btn-submit" style="width: auto;">
+                        ยืนยันการนำเข้า
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

@@ -1,0 +1,234 @@
+<script>
+    // Preview Logic: paginated preview (show one page at a time)
+    const previewModal = document.getElementById('previewModal');
+    const previewPrevBtn = document.getElementById('previewPrevBtn');
+    const previewNextBtn = document.getElementById('previewNextBtn');
+    const previewSubmitBtn = document.getElementById('previewSubmitBtn');
+
+    function getPreviewPages() {
+        if (state.pages && state.pages.length) return state.pages.map(p => ({
+            name: p.title || p.name || 'page',
+            elements: p.elements || []
+        }));
+        return [{
+            name: document.getElementById('surveyTitle').value || 'page1',
+            elements: state.elements || []
+        }];
+    }
+
+    let previewIndex = 0;
+
+    function renderPreviewPage() {
+        const pages = getPreviewPages();
+        const page = pages[previewIndex] || {
+            elements: []
+        };
+        document.getElementById('previewTitle').textContent = document.getElementById('surveyTitle').value;
+        document.getElementById('previewDesc').textContent = document.getElementById('surveyDesc').value;
+        const form = document.getElementById('previewForm');
+        form.innerHTML = '';
+
+        const ph = document.createElement('div');
+        ph.className = 'mb-4';
+        ph.innerHTML =
+            `<h3 class="font-semibold text-gray-700 mb-2">${page.name || 'หน้าที่ ' + (previewIndex+1)}</h3>`;
+        form.appendChild(ph);
+
+        // helper to render a single element (and recurse for panels)
+        function renderEl(el, prefix) {
+            const div = document.createElement('div');
+            div.className = 'space-y-3 mb-4';
+
+            if (el.type === 'heading' || el.isHeading) {
+                div.innerHTML =
+                    `<h3 class="text-xl font-semibold text-gray-800 mb-2 whitespace-nowrap overflow-hidden truncate">${el.label || el.name || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'}</h3>`;
+                return div;
+            }
+
+            const badgeHtml = el.displayOnly ? '' :
+                `<span class="flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-xs font-bold text-gray-500">${prefix}</span>`;
+            div.innerHTML = `
+              <div class="flex items-start gap-3">
+                ${badgeHtml}
+                <div class="flex-1">
+                  <label class="block text-base font-semibold text-gray-800">${el.label || el.name || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'} ${el.required ? '<span class="text-red-500">*</span>' : ''}</label>
+                  ${el.placeholder ? `<p class="text-sm text-gray-500 mb-2">${el.placeholder}</p>` : ''}
+                </div>
+              </div>
+            `;
+
+            // primitive controls
+            if (el.type === 'text') {
+                div.innerHTML +=
+                    `<input type="text" class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500" placeholder="คำตอบของคุณ...">`;
+            } else if (el.type === 'textarea') {
+                div.innerHTML +=
+                    `<textarea class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500" rows="3" placeholder="คำตอบของคุณ..."></textarea>`;
+            } else if (el.type === 'select') {
+                const opts = (el.options || el.choices || []).map(o => `<option>${o}</option>`).join('');
+                div.innerHTML +=
+                    `<select class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500"><option value="">กรุณาเลือก...</option>${opts}</select>`;
+            } else if (el.type === 'radio') {
+                div.innerHTML += `<div class="space-y-2">` + (el.options || el.choices || []).map(opt => `
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="radio" name="${el.id||el.name}" class="w-5 h-5 text-blue-600 border-gray-300 focus:ring-blue-500">
+                        <span class="text-gray-700">${opt}</span>
+                    </label>
+                `).join('') + `</div>`;
+            } else if (el.type === 'checkbox') {
+                div.innerHTML += `<div class="space-y-2">` + (el.options || el.choices || []).map(opt => `
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" class="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                        <span class="text-gray-700">${opt}</span>
+                    </label>
+                `).join('') + `</div>`;
+            } else if (el.type === 'rating') {
+                let stars = '';
+                for (let i = 1; i <= (el.max || 5); i++) {
+                    stars += `<label class="cursor-pointer inline-flex items-center justify-center px-1">
+                        <input type="radio" name="${el.id||el.name}" value="${i}" class="sr-only peer">
+                        <div class="w-12 h-12 rounded-full border-2 border-gray-200 flex items-center justify-center text-lg font-medium text-gray-600 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-600 hover:border-blue-400 transition">
+                            ${i}
+                        </div>
+                    </label>`;
+                }
+                div.innerHTML += `<div class="flex items-center justify-center gap-3">${stars}</div>`;
+            } else if (el.type === 'video') {
+                const emb = toYouTubeEmbed(el.videoUrl || '');
+                if (emb) div.innerHTML +=
+                    `<div class="aspect-video rounded overflow-hidden border"><iframe src="${emb}" frameborder="0" allowfullscreen class="w-full h-full"></iframe></div>`;
+                else div.innerHTML +=
+                    `<div class="aspect-video bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400">วางลิงก์ YouTube เพื่อดูตัวอย่าง</div>`;
+            } else if (el.type === 'slider') {
+                div.innerHTML += `<div class="px-2 py-4">
+                    <input type="range" min="${el.min||0}" max="${el.max||100}" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    <div class="flex justify-between text-sm text-gray-500 mt-2"><span>${el.min||0}</span><span>${el.max||100}</span></div>
+                </div>`;
+            } else if (el.type === 'boolean') {
+                div.innerHTML += `<div class="flex gap-6">
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="${el.id||el.name}" value="true" class="w-5 h-5 text-blue-600"> <span>${el.trueLabel || 'ใช่'}</span></label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="${el.id||el.name}" value="false" class="w-5 h-5 text-blue-600"> <span>${el.falseLabel || 'ไม่ใช่'}</span></label>
+                </div>`;
+            } else if (el.type === 'file') {
+                div.innerHTML +=
+                    `<input type="file" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>`;
+            } else if (el.type === 'image') {
+                if (el.displayOnly) {
+                    if (el.options && el.options.length) {
+                        let imgs = el.options.map((src, i) => `
+                            <div class="block">
+                              <div class="aspect-video rounded border overflow-hidden">
+                                <img src="${src}" alt="${el.alt||''}" class="w-full h-full object-cover" />
+                              </div>
+                            </div>
+                          `).join('');
+                        div.innerHTML += `<div class="grid grid-cols-3 gap-3">${imgs}</div>`;
+                        if (el.caption) div.innerHTML += `<div class="text-sm text-gray-500 mt-2">${el.caption}</div>`;
+                    } else {
+                        div.innerHTML +=
+                            `<div class="grid grid-cols-2 gap-4"><div class="aspect-video bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
+                    }
+                } else {
+                    if (el.options && el.options.length) {
+                        let imgs = el.options.map((src, i) => `
+                            <label class="cursor-pointer block">
+                              <input type="radio" name="${el.id||el.name}" value="${i}" class="sr-only peer">
+                              <div class="aspect-video rounded border overflow-hidden">
+                                <img src="${src}" alt="${el.alt||''}" class="w-full h-full object-cover" />
+                              </div>
+                            </label>
+                          `).join('');
+                        div.innerHTML += `<div class="grid grid-cols-3 gap-3">${imgs}</div>`;
+                        if (el.caption) div.innerHTML += `<div class="text-sm text-gray-500 mt-2">${el.caption}</div>`;
+                    } else {
+                        div.innerHTML +=
+                            `<div class="grid grid-cols-3 gap-4"><div class="aspect-video bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400"><i data-lucide="image" class="w-6 h-6"></i></div><div class="aspect-video bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
+                    }
+                }
+            } else if (el.type === 'ranking') {
+                div.innerHTML += `<div class="space-y-2 border border-gray-200 rounded p-4 bg-gray-50">` + (el
+                    .options || []).map((opt, i) => `
+                    <div class="flex items-center gap-3 p-3 bg-white border border-gray-200 rounded shadow-sm">
+                        <span class="text-gray-400 font-bold w-6 text-center">${i+1}</span>
+                        <span class="text-gray-700">${opt}</span>
+                    </div>
+                `).join('') + `</div>`;
+            } else if (el.type === 'paneldynamic') {
+                // Render panel instances and recurse into templateElements
+                const count = parseInt(el.panelCount || 1, 10) || 1;
+                const panelContainer = document.createElement('div');
+                panelContainer.className = 'space-y-3';
+                for (let p = 0; p < count; p++) {
+                    const instWrap = document.createElement('div');
+                    instWrap.className = 'p-4 bg-white border rounded-lg shadow-sm';
+                    const title = document.createElement('div');
+                    title.className = 'font-semibold text-gray-700 mb-3';
+                    title.textContent = `${el.label || el.name || 'Panel'} ${p+1}`;
+                    instWrap.appendChild(title);
+                    // render children with composite numbering prefix
+                    (el.templateElements || []).forEach((child, cidx) => {
+                        const childIndex = (el.templateElements || []).slice(0, cidx + 1 || []).filter(x => !x
+                            .isHeading && !x.displayOnly).length;
+                        const childPrefix = `${prefix}.${childIndex}`;
+                        const childNode = renderEl(child, childPrefix);
+                        instWrap.appendChild(childNode);
+                    });
+                    panelContainer.appendChild(instWrap);
+                }
+                div.appendChild(panelContainer);
+            }
+
+            return div;
+        }
+
+        // render top-level elements (skip headings and display-only elements when counting)
+        page.elements.forEach((el, idx) => {
+            const displayIndex = (page.elements.slice(0, idx + 1) || []).filter(x => !x.isHeading && !x
+                .displayOnly).length;
+            const node = renderEl(el, displayIndex);
+            form.appendChild(node);
+        });
+
+        // Update navigation buttons
+        const pagesCount = getPreviewPages().length;
+        if (previewIndex > 0) previewPrevBtn.classList.remove('hidden');
+        else previewPrevBtn.classList.add('hidden');
+        if (previewIndex < pagesCount - 1) {
+            previewNextBtn.classList.remove('hidden');
+            previewSubmitBtn.classList.add('hidden');
+        } else {
+            previewNextBtn.classList.add('hidden');
+            previewSubmitBtn.classList.remove('hidden');
+        }
+        lucide.createIcons();
+    }
+
+    document.getElementById('previewBtn').addEventListener('click', () => {
+        previewIndex = 0;
+        previewModal.classList.remove('hidden');
+        previewModal.classList.add('flex');
+        renderPreviewPage();
+    });
+
+    if (previewPrevBtn) previewPrevBtn.addEventListener('click', () => {
+        if (previewIndex > 0) previewIndex -= 1;
+        renderPreviewPage();
+    });
+
+    if (previewNextBtn) previewNextBtn.addEventListener('click', () => {
+        const pages = getPreviewPages();
+        if (previewIndex < pages.length - 1) previewIndex += 1;
+        renderPreviewPage();
+    });
+
+    if (previewSubmitBtn) previewSubmitBtn.addEventListener('click', () => {
+        alert('ตัวอย่าง: เมื่อส่งจริง จะส่งข้อมูลผู้ตอบ');
+        previewModal.classList.add('hidden');
+        previewModal.classList.remove('flex');
+    });
+
+    document.getElementById('closePreview').addEventListener('click', () => {
+        previewModal.classList.add('hidden');
+        previewModal.classList.remove('flex');
+    });
+</script>

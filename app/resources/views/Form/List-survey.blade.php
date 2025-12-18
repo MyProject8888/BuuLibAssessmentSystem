@@ -174,6 +174,7 @@
                     $start = $survey->start_date ?? $survey->startDate ?? $survey->created_at ?? $survey->createdAt ?? '-';
                     $end = $survey->end_date ?? $survey->endDate ?? '-';
                     $participants = $survey->participants_count ?? $survey->participants ?? $survey->participantsCount ?? '-';
+                    $limit = $survey->limit ?? $survey->Form_limit ?? '-';
                     $owner = optional($survey->owner)->name ?? $survey->owner_name ?? $survey->created_by ?? '-';
                 @endphp
                 <div class="survey-card {{ $class }}">
@@ -190,8 +191,8 @@
                                 <div class="value">{{ $end }}</div>
                             </div>
                             <div class="card-row">
-                                <div class="label">จำนวนผู้ร่วม</div>
-                                <div class="value">{{ $participants }}</div>
+                                <div class="label">จำนวนผู้ร่วม / จำกัด</div>
+                                <div class="value">{{ $participants }} / {{ $limit }}</div>
                             </div>
                             <div class="card-row">
                                 <div class="label">สร้างโดย</div>

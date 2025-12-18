@@ -1,4 +1,4 @@
-@extends('Layouts.HeadLayout')
+{{-- @extends('Layouts.HeadLayout')
 
 @section('title', 'จัดการแบบสำรวจ')
 <title>ระบบบริหารการจัดการแบบประเมิน</title>
@@ -2553,4 +2553,4 @@
             });
         }
     </script>
-@endsection
+@endsection --}}

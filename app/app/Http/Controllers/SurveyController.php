@@ -13,9 +13,75 @@ use Carbon\Carbon;
 
 class SurveyController extends Controller
 {
+    /**
+     * Ensure stored form status reflects current time/limit conditions.
+     * Returns an array with participantsCount and limit and flags.
+     */
+    private function ensureFormStatusUpToDate($form)
+    {
+        try {
+            $participantsCount = ResponseModel::where('Form_id', $form->Form_id)->count();
+        } catch (\Exception $e) {
+            $participantsCount = $form->Form_view_count ?? 0;
+        }
+
+        $limit = intval($form->Form_limit ?? 0);
+
+        $nowUtc = Carbon::now('UTC');
+        $closedByLimit = ($limit > 0) && ($participantsCount >= $limit);
+        $closedByTime = false;
+        if (!empty($form->Form_end_date)) {
+            try {
+                $end = Carbon::parse($form->Form_end_date)->timezone('UTC');
+                $closedByTime = $end->lte($nowUtc);
+            } catch (\Exception $e) {
+                $closedByTime = false;
+            }
+        }
+
+        // Check whether the form's start date has arrived (auto-activate)
+        $openedByStart = false;
+        if (!empty($form->Form_start_date)) {
+            try {
+                $start = Carbon::parse($form->Form_start_date)->timezone('UTC');
+                $openedByStart = $start->lte($nowUtc);
+            } catch (\Exception $e) {
+                $openedByStart = false;
+            }
+        }
+
+        // Persist state changes: auto-activate when start reached (unless already closed),
+        // or auto-close when limit/end reached (only if currently active).
+        try {
+            // Auto-activate: if start time reached, and not already closed by end/limit,
+            // and current status is not active, mark as active (1).
+            if ($openedByStart && !($closedByLimit || $closedByTime) && ((int)($form->Form_status ?? 0) !== 1)) {
+                $form->Form_status = 1; // mark as active
+                $form->save();
+            }
+
+            // Auto-close: if closed by limit or time and currently active, mark inactive.
+            if (($closedByLimit || $closedByTime) && ((int)($form->Form_status ?? 0) === 1)) {
+                $form->Form_status = 0; // mark as inactive
+                $form->save();
+            }
+        } catch (\Exception $e) {
+            Log::warning('Failed to update form status for closure/activation: ' . $e->getMessage());
+        }
+
+        return [
+            'participantsCount' => $participantsCount,
+            'limit' => $limit,
+            'closedByLimit' => $closedByLimit,
+            'closedByTime' => $closedByTime,
+        ];
+    }
+
     public function create()
     {
-        return view('Form/Create-survey');
+    
+        // return view('Form/Create-survey');
+        return view('Form/Create-survey-refactored');
     }
 
     public function accept(\Illuminate\Http\Request $request, $formId = null)
@@ -26,6 +92,16 @@ class SurveyController extends Controller
         // If we still don't have a form id, deny access
         if (!$formId) {
             return redirect()->route('overview');
+        }
+
+        // Load form and refresh status (in case end time/limit closed it)
+        $form = Form::find($formId);
+        if ($form) {
+            try { $this->ensureFormStatusUpToDate($form); } catch (\Exception $e) { Log::warning('Failed to refresh form status in accept(): '.$e->getMessage()); }
+            // If form is closed (not active) allow accept view for everyone (closed state)
+            if (((int)($form->Form_status ?? 0) !== 1)) {
+                return view('Form/Accept');
+            }
         }
 
         // If user is authenticated, allow view only when they have a response for this form
@@ -104,6 +180,11 @@ class SurveyController extends Controller
                 $ownerName = optional($user)->User_name ?? null;
                 $ownerObj = $ownerName ? (object) ['name' => $ownerName] : null;
 
+                    // Update form status if end date or limit reached, and fetch participants/limit
+                    $meta = $this->ensureFormStatusUpToDate($f);
+                    $participantsCount = $meta['participantsCount'] ?? ($f->Form_view_count ?? 0);
+                    $limitVal = $meta['limit'] ?? ($f->Form_limit ?? 0);
+
                     // Map numeric Form_status to semantic status strings used by blade
                     $status = 'inactive';
                     if (isset($f->Form_status)) {
@@ -141,14 +222,6 @@ class SurveyController extends Controller
                         }
                     }
 
-                    // Real participants count: number of responses saved for this form
-                    try {
-                        $participantsCount = ResponseModel::where('Form_id', $f->Form_id)->count();
-                    } catch (\Exception $e) {
-                        // If counting fails, fall back to stored view count
-                        $participantsCount = $f->Form_view_count ?? 0;
-                    }
-
                     $arr = [
                         'id' => $f->Form_id,
                         'title' => $f->Form_name,
@@ -158,6 +231,7 @@ class SurveyController extends Controller
                         'created_at' => $displayCreated ?? '-',
                         'end_date' => $displayEnd ?? '-',
                         'participants_count' => $participantsCount,
+                        'limit' => $limitVal,
                         'owner' => $ownerObj,
                         'owner_name' => $ownerName,
                     ];
@@ -322,6 +396,19 @@ class SurveyController extends Controller
             abort(404);
         }
 
+        // Ensure status is current (may change if end date reached or limit hit)
+        try {
+            $meta = $this->ensureFormStatusUpToDate($form);
+        } catch (\Exception $e) {
+            Log::warning('Failed to refresh form status: ' . $e->getMessage());
+            $meta = null;
+        }
+
+        // If form is closed in DB, redirect to accept (show closed/accept page)
+        if (((int)($form->Form_status ?? 0) !== 1)) {
+            return redirect()->route('accept', ['formId' => $id]);
+        }
+
         // If the current user already submitted this form, redirect to the Accept page
         try {
             if (Auth::check()) {
@@ -427,6 +514,16 @@ class SurveyController extends Controller
             }
 
             DB::commit();
+
+            // After saving response, re-evaluate form status (may close if limit reached)
+            try {
+                $form = Form::find($id);
+                if ($form) {
+                    $this->ensureFormStatusUpToDate($form);
+                }
+            } catch (\Exception $e) {
+                Log::warning('Failed to refresh form status after submit: ' . $e->getMessage());
+            }
 
             // Save last submitted form id in session so accept page can validate guest submissions
             session(['last_submitted_form' => $id]);

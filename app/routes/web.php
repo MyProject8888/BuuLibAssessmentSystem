@@ -31,7 +31,6 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
         Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
         Route::patch('/users/{id}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggleStatus');
-        Route::post('/users/import', [UserController::class, 'import'])->name('users.import');
         Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
     });
 

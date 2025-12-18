@@ -1,4 +1,18 @@
 <script>
+    // Helper: find the nearest enclosing paneldynamic for a given id
+    function findPanelForId(id) {
+        const found = findElementRecursiveWithParent(id);
+        if (!found) return null;
+        if (found.el && found.el.type === 'paneldynamic') return found.el;
+        let parent = found.parent;
+        while (parent) {
+            if (parent.type === 'paneldynamic') return parent;
+            const p = findElementRecursiveWithParent(parent.id);
+            parent = p ? p.parent : null;
+        }
+        return null;
+    }
+
     function selectElement(id) {
         selectedId = id;
         const found = findElementRecursiveWithParent(id);
@@ -104,29 +118,25 @@
         }
 
         propPanelCount?.addEventListener('change', (ev) => {
-            const p = state.elements.find(x => x.id === selectedId || (x.templateElements && x.templateElements
-                .find(t => t.id === selectedId) && x.id));
+            const p = findPanelForId(selectedId) || findElementRecursive(selectedId);
             if (!p) return;
             p.panelCount = Math.max(1, parseInt(ev.target.value || '1'));
             render();
         });
         propPanelAllowAdd?.addEventListener('change', (ev) => {
-            const p = state.elements.find(x => x.id === selectedId || (x.templateElements && x.templateElements
-                .find(t => t.id === selectedId) && x.id));
+            const p = findPanelForId(selectedId) || findElementRecursive(selectedId);
             if (!p) return;
             p.allowAdd = !!ev.target.checked;
             render();
         });
         propPanelAllowRemove?.addEventListener('change', (ev) => {
-            const p = state.elements.find(x => x.id === selectedId || (x.templateElements && x.templateElements
-                .find(t => t.id === selectedId) && x.id));
+            const p = findPanelForId(selectedId) || findElementRecursive(selectedId);
             if (!p) return;
             p.allowRemove = !!ev.target.checked;
             render();
         });
         propPanelAddRowText?.addEventListener('input', (ev) => {
-            const p = state.elements.find(x => x.id === selectedId || (x.templateElements && x.templateElements
-                .find(t => t.id === selectedId) && x.id));
+            const p = findPanelForId(selectedId) || findElementRecursive(selectedId);
             if (!p) return;
             p.addRowText = ev.target.value;
             render();
@@ -208,15 +218,19 @@
     }
 
     propLabel.addEventListener('input', (e) => {
-        const el = state.elements.find(e => e.id === selectedId);
+        const found = findElementRecursiveWithParent(selectedId) || { el: findElementRecursive(selectedId) };
+        const el = found ? found.el : null;
         if (el) {
             el.label = e.target.value;
             render();
+            // keep properties panel in sync
+            propId.value = el.id;
         }
     });
 
     propPlaceholder.addEventListener('input', (e) => {
-        const el = state.elements.find(e => e.id === selectedId);
+        const found = findElementRecursiveWithParent(selectedId) || { el: findElementRecursive(selectedId) };
+        const el = found ? found.el : null;
         if (el) {
             el.placeholder = e.target.value;
             render();
@@ -224,7 +238,8 @@
     });
 
     propRequired.addEventListener('change', (e) => {
-        const el = state.elements.find(e => e.id === selectedId);
+        const found = findElementRecursiveWithParent(selectedId) || { el: findElementRecursive(selectedId) };
+        const el = found ? found.el : null;
         if (el) {
             el.required = e.target.checked;
             render();

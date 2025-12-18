@@ -80,8 +80,8 @@ class SurveyController extends Controller
     public function create()
     {
     
-        // return view('Form/Create-survey');
-        return view('Form/Create-survey-refactored');
+        return view('Form/Create-survey');
+  
     }
 
     public function accept(\Illuminate\Http\Request $request, $formId = null)

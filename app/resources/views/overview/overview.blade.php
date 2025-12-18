@@ -44,55 +44,65 @@
     </div>
 
     <!-- table -->
-    <div class="relative overflow-x-auto rounded-lg shadow-md border border-gray-200 bg-white mt-6">
-        <table class="h-full w-full text-sm text-gray-800">
-            <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black">
-                <tr>
-                    <th class="px-6 py-4 text-center">แบบประเมิน</th>
-                    <th class="px-6 py-4 text-center">วันที่หมดเวลา</th>
-                    <th class="px-6 py-4 text-center">ผลประเมิน</th>
-                </tr>
-            </thead>
-            <tbody>
+    <!-- table -->
+    <div class="mb-6 ">
 
-                @forelse($assessments as $item)
-                    <tr class="bg-white border-b border-gray-200 hover:bg-yellow-50 transition">
-                        <td class="px-6 py-4 font-medium text-lg text-center md:text-left :text-sm">
-                            {{ $item->Form_name }}
-                        </td>
+        <!-- ตัวนี้คือ container สำหรับ scroll -->
+        <div class="overflow-x-auto overflow-y-auto max-h-125 border-amber-400">
 
-                        <td class="px-6 py-4 text-lg text-center">
-                            {{ $item->Form_end_date }}
-                        </td>
-
-                        <td class="px-6 py-4 text-center">
-                            @if ($item->is_submitted)
-                                <span
-                                    class="bg-green-100 text-green-800 text-xs font-medium px-4 py-1.5 rounded-full border border-green-400">
-                                    ทำแล้ว
-                                </span>
-                            @else
-                                <a href="#" class="inline-block">
-                                    <span
-                                        class="bg-red-100 text-red-800 text-xs font-medium px-4 py-1.5 rounded-full border border-red-400 hover:bg-red-200 cursor-pointer">
-                                        ยังไม่ทำ
-                                    </span>
-                                </a>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
+            <table class="w-full text-sm text-gray-800">
+                <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
                     <tr>
-                        <td colspan="3" class="text-center py-10 text-gray-500">
-                            ไม่พบข้อมูลแบบประเมิน
-                        </td>
+                        <th class="px-6 py-4 text-center">แบบประเมิน</th>
+                        <th class="px-6 py-4 text-center">วันที่หมดเวลา</th>
+                        <th class="px-6 py-4 text-center">ผลประเมิน</th>
                     </tr>
-                @endforelse
+                </thead>
 
-            </tbody>
-        </table>
+                <tbody>
+                    @forelse($assessments as $item)
+                        <tr class="bg-white border-b border-gray-200 hover:bg-yellow-50 transition">
+                            <td class="px-6 py-4 font-medium text-lg text-center md:text-left">
+                                {{ $item->Form_name }}
+                            </td>
+
+                            <td class="px-6 py-4 text-lg text-center">
+                                {{ $item->Form_end_date->format('d/m/Y') }}
+                            </td>
+
+                            <td class="px-6 py-4 text-center">
+                                @if ($item->is_submitted)
+                                    <span
+                                        class="bg-green-100 text-green-800 text-xs font-medium px-4 py-1.5 rounded-full border border-green-400">
+                                        ทำแล้ว
+                                    </span>
+                                @else
+                                    <a href="#" class="inline-block">
+                                        <span
+                                            class="bg-red-100 text-red-800 text-xs font-medium px-4 py-1.5 rounded-full border border-red-400 hover:bg-red-200 cursor-pointer">
+                                            ยังไม่ทำ
+                                        </span>
+                                    </a>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="3" class="text-center py-10 text-gray-500">
+                                ไม่พบข้อมูลแบบประเมิน
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+
+        </div>
+    </div>
     </div>
 
+
+
+    <!-- paginatiom -->
     <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3" id="paginationContainer">
         <div class="text-xs sm:text-sm text-gray-600 order-2 sm:order-1">
             แสดง {{ $assessments->firstItem() ?? 0 }} - {{ $assessments->lastItem() ?? 0 }} จาก {{ $assessments->total() }}
@@ -153,8 +163,4 @@
         @endif
     </div>
 
-    <div class="mt-4">
-        {{ $assessments->links() }}
-    </div>
-    </div>
 @endsection

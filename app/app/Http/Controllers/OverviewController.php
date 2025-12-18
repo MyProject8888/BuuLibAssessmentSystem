@@ -38,9 +38,21 @@ class OverviewController extends Controller
                 $q->where('User_id', $user->User_id);
             }]);
 
+            // -- Filter จาก Dropdown --
+            if ($request->filled('status')) {
+                if ($request->status == 'done') {
+                    // เลือก "ทำแล้ว": ดึงเฉพาะ Form ที่ User คนนี้มี Response
+                    $query->whereHas('responses', function ($q) use ($user) {
+                        $q->where('User_id', $user->User_id);
+                    });
+                } elseif ($request->status == 'todo') { // หรือค่าที่คุณตั้งไว้สำหรับ "ที่ต้องทำ"
+                    // เลือก "ที่ต้องทำ": ดึงเฉพาะ Form ที่ "ไม่มี" Response ของ User คนนี้
+                    $query->whereDoesntHave('responses', function ($q) use ($user) {
+                        $q->where('User_id', $user->User_id);
+                    });
+                }
+            }
             // --- Filter: Search ชื่อ ---
-
-            //dd($query);
             if ($request->filled('search')) {
                 $query->where('Form_name', 'like', '%' . $request->search . '%');
             }
@@ -52,8 +64,8 @@ class OverviewController extends Controller
 
             // 3. Pagination + เรียงลำดับ
             $assessments = $query->orderBy('Form_id', 'desc')
-                ->paginate(10)
-                ->withQueryString();
+                ->paginate(10);
+
 
             //dd($assessments);
 

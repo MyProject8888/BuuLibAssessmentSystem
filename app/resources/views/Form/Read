@@ -1,0 +1,28 @@
+โครงสร้างไฟล์ที่สร้างใหม่
+HTML Partials (partials/)
+ไฟล์	                                  หน้าที่
+toolbar.blade.php	                  แถบเครื่องมือด้านบน (กลับ, ออกแบบ, ดูตัวอย่าง, JSON, บันทึก)
+toolbox-sidebar.blade.php	          Sidebar ซ้ายสำหรับลาก tools
+canvas.blade.php	                  พื้นที่ตรงกลางสำหรับออกแบบ survey
+properties-sidebar.blade.php	      Sidebar ขวาสำหรับแก้ไข properties
+
+
+Modal Partials (partials/modals/)
+ไฟล์	                                  หน้าที่
+manage-survey-modal.blade.php	      Modal ตั้งค่า survey (วันที่, จำกัดผู้ตอบ, สถานะ)
+preview-modal.blade.php	              Modal ดูตัวอย่างแบบสำรวจ
+json-modal.blade.php	              Modal ดู JSON
+
+
+
+JavaScript Partials (partials/scripts/)
+ไฟล์	                                  หน้าที่
+survey-state.blade.php	              State, DOM elements, page/zoom handlers
+drag-drop.blade.php	                  Drag & drop, uid(), helper functions
+render-helpers.blade.php	          renderChildPreview(), renderPanelHTML()
+element-operations.blade.php	      addElement(), render()
+selection-properties.blade.php	      selectElement(), deleteElement(), moveCard()
+child-panel-helpers.blade.php	      Panel child management, rating/slider controls
+preview-logic.blade.php	              Preview rendering & pagination
+json-logic.blade.php	              JSON building & modal
+manage-modal-logic.blade.php	      Save survey & validation

@@ -1,5 +1,6 @@
 <aside id="sidebar"
-    class="w-64 bg-white border-r h-[calc(100vh-5rem)] fixed left-0 top-20 flex flex-col justify-between overflow-y-auto py-4 transform -translate-x-full lg:translate-x-0 transition-all duration-500 ease-in-out z-40 pointer-events-auto"
+    style="background-color: var(--color-secondary);"
+    class="w-64 border-r h-[calc(100vh-5rem)] fixed left-0 top-20 flex flex-col justify-between overflow-y-auto py-4 transform -translate-x-full lg:translate-x-0 transition-all duration-500 ease-in-out z-40 pointer-events-auto"
     aria-label="Sidebar">
 
     <div class="px-4 space-y-3">
@@ -7,7 +8,8 @@
 
 
         <a href="{{ route('overview') }}"
-            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('overview') ? 'bg-[#FFD700] text-black font-bold border-yellow-500' : 'bg-[#FFF8DC]' }}">
+            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('overview') ? 'text-black font-bold border-yellow-500' : '' }}"
+            style="{{ request()->routeIs('overview') ? 'background-color: var(--color-primary);' : 'background-color: var(--color-cream);' }}">
 
             <i data-lucide="layout-grid" class="w-5 h-5 mr-3 shrink-0"></i>
 
@@ -18,7 +20,8 @@
 
 
         <a href="{{ route('dashboard') }}"
-            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('dashboard') ? 'bg-[#FFD700] text-black font-bold border-yellow-500' : 'bg-[#FFF8DC]' }}">
+            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('dashboard') ? 'text-black font-bold border-yellow-500' : '' }}"
+            style="{{ request()->routeIs('dashboard') ? 'background-color: var(--color-primary);' : 'background-color: var(--color-cream);' }}">
 
             <i data-lucide="bar-chart-3" class="w-5 h-5 mr-3 shrink-0"></i>
 
@@ -29,7 +32,8 @@
 
 
         <a href="{{ route('Form.list') }}"
-            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('Form.list') ? 'bg-[#FFD700] text-black font-bold border-yellow-500' : 'bg-[#FFF8DC]' }}">
+            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('Form.list') ? 'text-black font-bold border-yellow-500' : '' }}"
+            style="{{ request()->routeIs('Form.list') ? 'background-color: var(--color-primary);' : 'background-color: var(--color-cream);' }}">
 
             <i data-lucide="clipboard-list" class="w-5 h-5 mr-3 flex-shrink-0"></i>
 
@@ -40,7 +44,8 @@
 
 
         <a href="{{ route('users') }}"
-            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('users') ? 'bg-[#FFD700] text-black font-bold border-yellow-500' : 'bg-[#FFF8DC]' }}">
+            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('users') ? 'text-black font-bold border-yellow-500' : '' }}"
+            style="{{ request()->routeIs('users') ? 'background-color: var(--color-primary);' : 'background-color: var(--color-cream);' }}">
 
             <i data-lucide="users" class="w-5 h-5 mr-3 flex-shrink-0"></i>
 
@@ -58,7 +63,8 @@
 
         <a href="{{ route('logout') }}"
             onclick="event.preventDefault(); document.getElementById('logout-form').submit();"
-            class="flex items-center justify-start px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 bg-[#FFF8DC] transition-colors">
+            class="flex items-center justify-start px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors"
+            style="background-color: var(--color-cream);">
 
             <i data-lucide="log-out" class="w-5 h-5 mr-2 flex-shrink-0"></i>
 

@@ -60,6 +60,71 @@
         selectElement(el.id);
     }
 
+    function addElementAtIndex(type, index) {
+        const el = {
+            id: uid(),
+            type,
+            label: '',
+            required: false,
+            placeholder: '',
+            options: []
+        };
+
+        if (type === 'text') el.label = '';
+        if (type === 'heading') {
+            el.label = '';
+            el.isHeading = true;
+        }
+        if (type === 'textarea') el.label = '';
+        if (type === 'rating') {
+            el.label = '';
+            el.max = 5;
+        }
+        if (type === 'slider') {
+            el.label = '';
+            el.min = 0;
+            el.max = 100;
+            el.step = 1;
+        }
+        if (type === 'boolean') {
+            el.label = '';
+            el.trueLabel = 'ใช่';
+            el.falseLabel = 'ไม่ใช่';
+        }
+        if (type === 'file') el.label = '';
+        if (type === 'image') el.label = '';
+        if (type === 'video') {
+            el.label = '';
+            el.displayOnly = true;
+            el.videoUrl = '';
+        }
+        if (type === 'image_display') {
+            el.type = 'image';
+            el.label = '';
+            el.displayOnly = true;
+            el.options = [];
+        }
+        if (type === 'ranking') el.label = '';
+        if (type === 'paneldynamic') {
+            el.label = 'ชุดคำถามย่อย (Panel)';
+            el.templateElements = [];
+            el.panelCount = 1;
+            el.addRowText = 'เพิ่มชุดคำถาม';
+            el.isPanel = true;
+        }
+        if (['radio', 'checkbox', 'select', 'multiselect', 'ranking'].includes(type)) {
+            el.options = ['ตัวเลือกที่ 1', 'ตัวเลือกที่ 2', 'ตัวเลือกที่ 3'];
+        }
+
+        if (typeof index === 'number' && index >= 0 && index <= state.elements.length) {
+            state.elements.splice(index, 0, el);
+        } else {
+            state.elements.push(el);
+        }
+        render();
+        selectElement(el.id);
+    }
+
     function render() {
         dropZone.innerHTML = '';
         if (state.elements.length === 0) {

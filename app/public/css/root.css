@@ -1,8 +1,11 @@
 :root {
     --color-primary: #FFD700; /* สีหลัก (primary) - ค่าเริ่มต้น */
+    --color-soft-yellow: #ffea76;
+    --color-cream: #FFF8DC; /* cream used previously as #FFF8DC */
     --color-secondary: #ffffff; /* สีรอง (secondary) - ค่าเริ่มต้น */
     --color-third:#1f60e3ff; /* สีน้ำเงิน */
     --color-gray-light: #f5f5f5; /* สีเทาอ่อน */
     --color-gray-dark: #626262; /* สีเทาเข้ม */
     --bg-soft: #eeeeee; /* สีพื้นหลังอ่อน */
+    --color-black: #000000; /* สีเทาดำ */
 }

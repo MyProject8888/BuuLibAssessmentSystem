@@ -19,6 +19,10 @@
         if (!found || !found.el) {
             propertiesPanel.classList.add('hidden');
             noSelection.classList.remove('hidden');
+            // Hide FAB properties button when nothing selected
+            if (typeof updateFabPropertiesVisibility === 'function') {
+                updateFabPropertiesVisibility(false);
+            }
             return;
         }
 
@@ -27,6 +31,11 @@
         const list = found.list;
         propertiesPanel.classList.remove('hidden');
         noSelection.classList.add('hidden');
+        
+        // Show FAB properties button when element is selected
+        if (typeof updateFabPropertiesVisibility === 'function') {
+            updateFabPropertiesVisibility(true);
+        }
 
         propId.value = el.id;
         propLabel.value = el.label;

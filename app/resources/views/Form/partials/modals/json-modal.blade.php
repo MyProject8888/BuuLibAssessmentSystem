@@ -1,6 +1,6 @@
 {{-- JSON Modal --}}
-<div id="jsonModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+<div id="jsonModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm p-4 sm:p-6">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden mx-2 sm:mx-0">
         <div class="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
             <h3 class="font-semibold text-gray-800 flex items-center gap-2">
                 <i data-lucide="code" class="w-4 h-4 text-blue-600"></i> JSON ของแบบฟอร์ม

@@ -14,19 +14,11 @@
         $isInternal = ($user->User_type === 'internal' || $user->User_type === 1 || $user->User_type === '1');
     @endphp
     <td class="px-2 sm:px-6 py-2 sm:py-4 text-center" data-label="สถานะ">
-        <div class="flex items-center justify-center gap-2">
-            <label class="inline-flex items-center cursor-pointer">
-                <input type="checkbox" 
-                       class="sr-only peer status-toggle" 
-                       data-user-id="{{ $user->User_id }}"
-                       {{ $isActive ? 'checked' : '' }}
-                       onchange="toggleUserStatus({{ $user->User_id }}, this.checked)">
-                <div class="relative w-11 h-6 bg-red-600 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
-            </label>
-            <span class="text-xs sm:text-sm font-medium status-text-{{ $user->User_id }}">
-                {{ $isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน' }}
-            </span>
-        </div>
+        @if($isActive)
+            <span class="text-xs sm:text-sm font-medium text-green-600 bg-green-100 px-2 py-0.5 rounded">ใช้งาน</span>
+        @else
+            <span class="text-xs sm:text-sm font-medium text-red-500 bg-red-100 px-2 py-0.5 rounded">ไม่ใช้งาน</span>
+        @endif
     </td>
     <td class="px-2 sm:px-6 py-2 sm:py-4 text-center text-xs sm:text-sm" data-label="บัญชี">
         {{ $isInternal ? 'ภายใน' : 'ภายนอก' }}

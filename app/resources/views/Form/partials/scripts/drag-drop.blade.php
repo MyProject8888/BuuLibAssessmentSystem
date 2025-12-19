@@ -5,26 +5,86 @@
             e.dataTransfer.setData('type', item.dataset.type);
             e.dataTransfer.effectAllowed = 'copy';
         });
+
+        // Tap-to-add for mobile: click to add element
+        item.addEventListener('click', (e) => {
+            const type = item.dataset.type;
+            if (type) {
+                // Check if a panel is selected, add as child
+                const selectedPanel = state.elements.find(x => x.id === selectedId && x.type === 'paneldynamic');
+                if (selectedPanel) {
+                    addChildElement(selectedPanel.id, type);
+                } else {
+                    addElement(type);
+                }
+                
+                // On mobile, close sidebar after adding
+                if (window.innerWidth < 1024) {
+                    const toolboxSidebar = document.getElementById('toolboxSidebar');
+                    if (toolboxSidebar) {
+                        toolboxSidebar.classList.add('hidden');
+                        toolboxSidebar.classList.remove('flex');
+                    }
+                }
+                
+                // Scroll to new element
+                setTimeout(() => {
+                    const dropZone = document.getElementById('dropZone');
+                    if (dropZone && dropZone.lastElementChild) {
+                        dropZone.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }, 100);
+            }
+        });
     });
+
+    // compute drop index based on mouse Y relative to question cards
+    function getDropIndexFromEvent(e) {
+        const cards = Array.from(dropZone.querySelectorAll('.canvas-element'));
+        if (cards.length === 0) return 0;
+        for (let i = 0; i < cards.length; i++) {
+            const rect = cards[i].getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            if (e.clientY < midY) return i;
+        }
+        return cards.length;
+    }
 
     dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
         dropZone.classList.add('bg-blue-50/50');
+        // show insert indicator (optional)
+        const idx = getDropIndexFromEvent(e);
+        dropZone.dataset.insertIndex = String(idx);
     });
 
-    dropZone.addEventListener('dragleave', () => {
-        dropZone.classList.remove('bg-blue-50/50');
+    dropZone.addEventListener('dragleave', (e) => {
+        // only remove bg when leaving dropZone
+        if (!dropZone.contains(e.relatedTarget)) {
+            dropZone.classList.remove('bg-blue-50/50');
+            delete dropZone.dataset.insertIndex;
+        }
     });
 
     dropZone.addEventListener('drop', (e) => {
         e.preventDefault();
         dropZone.classList.remove('bg-blue-50/50');
+        const insertAt = typeof dropZone.dataset.insertIndex !== 'undefined' ? parseInt(dropZone.dataset.insertIndex, 10) : undefined;
+        delete dropZone.dataset.insertIndex;
+
         const movedId = e.dataTransfer.getData('move-card');
         if (movedId) {
             const from = state.elements.findIndex(x => x.id === movedId);
             if (from === -1) return;
             const item = state.elements.splice(from, 1)[0];
-            state.elements.push(item);
+            const targetIndex = (typeof insertAt === 'number') ? insertAt : state.elements.length;
+            // adjust index if removing from earlier in list
+            const adjustedIndex = (from < targetIndex) ? targetIndex - 1 : targetIndex;
+            if (adjustedIndex >= 0 && adjustedIndex <= state.elements.length) {
+                state.elements.splice(adjustedIndex, 0, item);
+            } else {
+                state.elements.push(item);
+            }
             render();
             selectElement(movedId);
             return;
@@ -45,7 +105,16 @@
                 addChildElement(selectedPanel.id, type);
                 return;
             }
-            addElement(type);
+            if (typeof insertAt === 'number') {
+                if (typeof addElementAtIndex === 'function') {
+                    addElementAtIndex(type, insertAt);
+                } else {
+                    // fallback
+                    addElement(type);
+                }
+            } else {
+                addElement(type);
+            }
         }
     });
 

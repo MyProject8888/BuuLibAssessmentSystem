@@ -1,6 +1,103 @@
 <script>
     lucide.createIcons();
 
+    // Mobile sidebar toggle functionality
+    (function() {
+        const toolboxSidebar = document.getElementById('toolboxSidebar');
+        const propertiesSidebar = document.getElementById('propertiesSidebar');
+        const toggleToolboxBtn = document.getElementById('toggleToolboxBtn');
+        const togglePropertiesBtn = document.getElementById('togglePropertiesBtn');
+        const fabToolbox = document.getElementById('fabToolbox');
+        const fabProperties = document.getElementById('fabProperties');
+
+        function openToolbox() {
+            if (toolboxSidebar) {
+                toolboxSidebar.classList.remove('hidden');
+                toolboxSidebar.classList.add('flex');
+            }
+            // Close properties if open
+            if (propertiesSidebar && window.innerWidth < 1024) {
+                propertiesSidebar.classList.add('hidden');
+                propertiesSidebar.classList.remove('flex');
+            }
+        }
+
+        function openProperties() {
+            if (propertiesSidebar) {
+                propertiesSidebar.classList.remove('hidden');
+                propertiesSidebar.classList.add('flex');
+            }
+            // Close toolbox if open
+            if (toolboxSidebar && window.innerWidth < 1024) {
+                toolboxSidebar.classList.add('hidden');
+                toolboxSidebar.classList.remove('flex');
+            }
+        }
+
+        if (toggleToolboxBtn) {
+            toggleToolboxBtn.addEventListener('click', () => {
+                if (toolboxSidebar?.classList.contains('hidden')) {
+                    openToolbox();
+                } else {
+                    toolboxSidebar.classList.add('hidden');
+                    toolboxSidebar.classList.remove('flex');
+                }
+            });
+        }
+
+        if (togglePropertiesBtn) {
+            togglePropertiesBtn.addEventListener('click', () => {
+                if (propertiesSidebar?.classList.contains('hidden') || (window.innerWidth < 1024 && propertiesSidebar?.classList.contains('hidden'))) {
+                    openProperties();
+                } else {
+                    propertiesSidebar.classList.add('hidden');
+                    propertiesSidebar.classList.remove('flex');
+                }
+            });
+        }
+
+        // FAB buttons for mobile
+        if (fabToolbox) {
+            fabToolbox.addEventListener('click', openToolbox);
+        }
+
+        if (fabProperties) {
+            fabProperties.addEventListener('click', openProperties);
+        }
+
+        // Show/hide FAB properties button based on selection
+        window.updateFabPropertiesVisibility = function(hasSelection) {
+            if (fabProperties && window.innerWidth < 1024) {
+                if (hasSelection) {
+                    fabProperties.classList.remove('hidden');
+                } else {
+                    fabProperties.classList.add('hidden');
+                }
+            }
+        };
+
+        // Close sidebars when clicking outside on mobile
+        document.addEventListener('click', (e) => {
+            if (window.innerWidth >= 1024) return;
+            
+            const clickedToolbox = toolboxSidebar?.contains(e.target);
+            const clickedProperties = propertiesSidebar?.contains(e.target);
+            const clickedToolboxBtn = toggleToolboxBtn?.contains(e.target);
+            const clickedPropertiesBtn = togglePropertiesBtn?.contains(e.target);
+            const clickedFabToolbox = fabToolbox?.contains(e.target);
+            const clickedFabProperties = fabProperties?.contains(e.target);
+
+            if (!clickedToolbox && !clickedToolboxBtn && !clickedFabToolbox && toolboxSidebar && !toolboxSidebar.classList.contains('hidden')) {
+                toolboxSidebar.classList.add('hidden');
+                toolboxSidebar.classList.remove('flex');
+            }
+            if (!clickedProperties && !clickedPropertiesBtn && !clickedFabProperties && propertiesSidebar && !propertiesSidebar.classList.contains('hidden') && window.innerWidth < 1024) {
+                propertiesSidebar.classList.add('hidden');
+                propertiesSidebar.classList.remove('flex');
+            }
+        });
+    })();
+
     // State with pages (keep backwards-compatible state.elements pointing to current page)
     const state = {
         pages: []

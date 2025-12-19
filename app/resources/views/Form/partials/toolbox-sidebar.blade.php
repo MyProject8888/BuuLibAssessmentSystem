@@ -1,5 +1,5 @@
 {{-- Left Sidebar: Toolbox --}}
-<aside class="w-72 bg-white border-r border-gray-200 flex flex-col shrink-0 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] z-10 ">
+<aside id="toolboxSidebar" class="w-72 bg-white border-r border-gray-200 flex-col shrink-0 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] z-20 hidden lg:flex fixed lg:static inset-y-0 left-0 top-20 lg:top-auto h-[calc(100vh-5rem)] lg:h-auto">
     <div class="p-4 border-b border-gray-100">
         <div class="relative">
             <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>

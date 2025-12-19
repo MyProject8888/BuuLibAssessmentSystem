@@ -44,9 +44,7 @@
     </div>
 
     <!-- table -->
-    <!-- table -->
-    <div class="mb-6 ">
-
+    <div class="mb-6">
         <!-- ตัวนี้คือ container สำหรับ scroll -->
         <div class="overflow-x-auto overflow-y-auto max-h-125 border-amber-400">
 
@@ -61,13 +59,21 @@
 
                 <tbody>
                     @forelse($assessments as $item)
+                        @php
+                            \Carbon\Carbon::setLocale('th');
+                            $date = $item->Form_end_date->diffForHumans();
+                            setlocale(LC_TIME, 'French');
+                            echo $item->Form_end_date;
+                            $end_time = $item->Form_end_date ? \Carbon\Carbon::parse($item->Form_end_date) : null;
+                        @endphp
                         <tr class="bg-white border-b border-gray-200 hover:bg-yellow-50 transition">
-                            <td class="px-6 py-4 font-medium text-lg text-center md:text-left">
-                                {{ $item->Form_name, $item->Form_id }}
+                            <td class="px-6 py-4 font-medium text-lg text-center sm:text-left">
+                                {{ $item->Form_name }}
+                                {{ $item->Form_id }}
                             </td>
 
                             <td class="px-6 py-4 text-lg text-center">
-                                {{ $item->Form_end_date }}
+                                {{ $date ? $date : '-' }} {{ $end_time ? $end_time->format('H:i') : '-' }}
                             </td>
 
                             <td class="px-6 py-4 text-center">

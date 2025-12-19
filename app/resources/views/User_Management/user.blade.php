@@ -132,9 +132,7 @@
                 </div>
 
                 <button data-modal-target="importUserModal" data-modal-toggle="importUserModal" class="btn-primary justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
-                    <svg class="w-4 h-4 mr-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 19">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15h.01M4 12.5a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Zm7 0a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0Z"/>
-                    </svg>
+                    <i data-lucide="upload" class="w-4 h-4 mr-1"></i>
                     Import
                 </button>
                 <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">

@@ -28,7 +28,7 @@
     </div>
 
     <!-- Filter Section -->
-    <div class="user-container user-container--filters mb-4">
+    <div class="bg-white border border-blue-500 rounded-lg shadow-lg p-2 sm:p-4 mb-4">
         <div class="toolbar">
             <div class="search-container">
                 <form action="{{ route('users') }}" method="GET" class="relative w-full">
@@ -143,7 +143,7 @@
     </div>
 
     <!-- Table Section -->
-    <div class="user-container user-container--table">
+    <div class="bg-white border border-blue-500 rounded-lg shadow-lg p-2 sm:p-4 min-h-[400px] sm:min-h-[600px]">
         <!-- Table -->
         <div class="table-container" style="max-height: 440px; overflow-y: auto; overflow-x: auto;">
             <table class="table">

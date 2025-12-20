@@ -61,10 +61,9 @@
                     @forelse($assessments as $item)
                         @php
                             \Carbon\Carbon::setLocale('th');
-                            $date = $item->Form_end_date->diffForHumans();
-                            setlocale(LC_TIME, 'French');
-                            echo $item->Form_end_date;
-                            $end_time = $item->Form_end_date ? \Carbon\Carbon::parse($item->Form_end_date) : null;
+
+                            $end = $item->Form_end_date ? \Carbon\Carbon::parse($item->Form_end_date) : null;
+                            $thaiYear = $end ? $end->year + 543 : null;
                         @endphp
                         <tr class="bg-white border-b border-gray-200 hover:bg-yellow-50 transition">
                             <td class="px-6 py-4 font-medium text-lg text-center sm:text-left">
@@ -73,7 +72,8 @@
                             </td>
 
                             <td class="px-6 py-4 text-lg text-center">
-                                {{ $date ? $date : '-' }} {{ $end_time ? $end_time->format('H:i') : '-' }}
+                                {{ $end ? $end->translatedFormat('j F') : '-' }} {{ $thaiYear }} |
+                                {{ $end ? $end->translatedFormat('H:i') : '-' }}
                             </td>
 
                             <td class="px-6 py-4 text-center">

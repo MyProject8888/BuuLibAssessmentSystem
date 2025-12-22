@@ -93,7 +93,6 @@ class UserController extends Controller
             'User_Email' => 'required|email|unique:User,User_Email,'.$id.',User_id',
             'Role_id' => 'required|exists:Role,Role_id',
             'User_type' => 'required|in:internal,external',
-            'User_status' => 'required|in:0,1',
         ]);
 
         $data = [
@@ -101,7 +100,6 @@ class UserController extends Controller
             'User_Email' => $request->User_Email,
             'Role_id' => $request->Role_id,
             'User_type' => $request->User_type,
-            'User_status' => $request->User_status,
         ];
 
         if ($request->filled('User_password')) {

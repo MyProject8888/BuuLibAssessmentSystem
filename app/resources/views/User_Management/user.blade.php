@@ -1,31 +1,8 @@
 @extends('Layouts.MainLayout')
+
 @section('content')
 
 <div class="p-6 -mt-10" >
-    
-    <!-- Alert Container -->
-    <div id="alertContainer">
-        @if(session('success'))
-            <div class="alert-success flex items-start justify-between gap-3 mb-4" role="alert" data-alert>
-                <div><span class="alert-title">สำเร็จ!</span> {{ session('success') }}</div>
-                <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
-            </div>
-        @endif
-
-        @if($errors->any())
-            <div class="alert-error flex items-start justify-between gap-3 mb-4" role="alert" data-alert>
-                <div>
-                    <span class="alert-title">เกิดข้อผิดพลาด!</span>
-                    <ul class="alert-list">
-                        @foreach($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-                <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
-            </div>
-        @endif
-    </div>
 
     <!-- Filter Section -->
     <div class="bg-white border border-blue-500 rounded-lg shadow-lg p-2 sm:p-4 mb-4">
@@ -218,7 +195,6 @@
     </div>
 </div>
 
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
     $(document).ready(function() {
         let timer;
@@ -252,52 +228,6 @@
                     }
                 });
             }, 300); // Delay 300ms to prevent too many requests
-        });
-    });
-
-    // Auto-dismiss alerts and allow manual close
-    let alertTimeout;
-    
-    function showAlert(alertHtml) {
-        const alertContainer = $('#alertContainer');
-        
-        // Clear any existing timeout
-        if (alertTimeout) {
-            clearTimeout(alertTimeout);
-        }
-        
-        // Remove all existing alerts
-        alertContainer.empty();
-        
-        // Add new alert
-        alertContainer.html(alertHtml);
-        
-        // Add close button handler
-        alertContainer.find('[data-alert-close]').on('click', function() {
-            $(this).closest('[data-alert]').remove();
-            if (alertTimeout) {
-                clearTimeout(alertTimeout);
-                alertTimeout = null;
-            }
-        });
-        
-        // Set new timeout
-        alertTimeout = setTimeout(() => {
-            alertContainer.empty();
-            alertTimeout = null;
-        }, 4000);
-    }
-    
-    document.addEventListener('DOMContentLoaded', function() {
-        const alerts = document.querySelectorAll('[data-alert]');
-        alerts.forEach(alert => {
-            // auto close after 5s for server-side alerts
-            setTimeout(() => alert.remove(), 5000);
-
-            const closeBtn = alert.querySelector('[data-alert-close]');
-            if (closeBtn) {
-                closeBtn.addEventListener('click', () => alert.remove());
-            }
         });
     });
 </script>
@@ -514,9 +444,21 @@
                 
                 // Show success message using shared function
                 const alertHtml = `
-                    <div class="alert-success flex items-start justify-between gap-3 mb-4" role="alert" data-alert>
-                        <div><span class="alert-title">สำเร็จ!</span> เปลี่ยนสถานะผู้ใช้เรียบร้อยแล้ว</div>
-                        <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
+                    <div class="bg-green-50 border-l-4 border-green-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
+                        <div class="flex items-start gap-3">
+                            <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                            </svg>
+                            <div>
+                                <p class="font-semibold text-green-800">สำเร็จ!</p>
+                                <p class="text-sm text-green-700">เปลี่ยนสถานะผู้ใช้เรียบร้อยแล้ว</p>
+                            </div>
+                        </div>
+                        <button type="button" class="text-green-500 hover:text-green-700" data-alert-close aria-label="ปิดการแจ้งเตือน">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                        </button>
                     </div>
                 `;
                 showAlert(alertHtml);
@@ -528,9 +470,21 @@
                 
                 // Show error message using shared function
                 const alertHtml = `
-                    <div class="alert-error flex items-start justify-between gap-3 mb-4" role="alert" data-alert>
-                        <div><span class="alert-title">เกิดข้อผิดพลาด!</span> ไม่สามารถเปลี่ยนสถานะได้</div>
-                        <button type="button" class="text-base leading-none text-gray-500 hover:text-gray-800" data-alert-close aria-label="ปิดการแจ้งเตือน">×</button>
+                    <div class="bg-red-50 border-l-4 border-red-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
+                        <div class="flex items-start gap-3">
+                            <svg class="w-6 h-6 text-red-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                            </svg>
+                            <div>
+                                <p class="font-semibold text-red-800">เกิดข้อผิดพลาด!</p>
+                                <p class="text-sm text-red-700">ไม่สามารถเปลี่ยนสถานะได้</p>
+                            </div>
+                        </div>
+                        <button type="button" class="text-red-500 hover:text-red-700" data-alert-close aria-label="ปิดการแจ้งเตือน">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                        </button>
                     </div>
                 `;
                 showAlert(alertHtml);

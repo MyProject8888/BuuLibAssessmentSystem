@@ -200,7 +200,7 @@
                             </div>
                         </div>
                     </a>
-                    <button class="share-btn" aria-label="share"><i data-lucide="share-2"></i></button>
+                    <button class="share-btn" data-url="{{ url('/Form/' . $survey->id) }}" aria-label="share"><i data-lucide="share-2"></i></button>
                     <a href="{{ url('/Form/' . $survey->id) }}" class="view-btn"><i data-lucide="eye" class="w-4 h-4"></i> ดู</a>
                 </div>
             @endforeach
@@ -270,8 +270,20 @@
                 // update search input value from new URL
                 try{ const u = new URL(href, window.location.origin); const q = u.searchParams.get('q') || ''; if (input) input.value = q; }catch(err){}
             });
+
+            // Share button handling: open ShareDialog partial
+            document.addEventListener('click', function(e){
+                const btn = e.target.closest && e.target.closest('button.share-btn');
+                if (!btn) return;
+                const url = btn.getAttribute('data-url');
+                if (url && window.showShareDialog) {
+                    window.showShareDialog(url);
+                }
+            });
         })();
     </script>
+
+@include('Form.share.ShareDialog')
 
 
 @endsection

@@ -16,7 +16,7 @@ class UserController extends Controller
         $query = User::with(['role']);
 
         // Search functionality
-        if ($request->has('search') && $request->search != '') {
+        if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
                 $q->where('User_name', 'like', "%{$search}%")
@@ -25,12 +25,12 @@ class UserController extends Controller
         }
 
         // Filter by Role
-        if ($request->has('role_id') && $request->role_id !== '') {
+        if ($request->filled('role_id')) {
             $query->where('Role_id', $request->role_id);
         }
 
         // Filter by Status (accepts 1/0 or active/inactive)
-        if ($request->has('status') && $request->status !== '') {
+        if ($request->filled('status')) {
             $statusParam = $request->status;
             $statusValue = match (strtolower((string) $statusParam)) {
                 'active' => '1',
@@ -41,7 +41,7 @@ class UserController extends Controller
         }
 
         // Filter by Account Type (internal/external)
-        if ($request->has('user_type') && $request->user_type !== '') {
+        if ($request->filled('user_type')) {
             $typeParam = strtolower((string) $request->user_type);
             $typeValue = match ($typeParam) {
                 '1', 'internal' => 'internal',
@@ -51,12 +51,14 @@ class UserController extends Controller
             $query->where('User_type', $typeValue);
         }
 
+        // Return partial view for AJAX requests
+        if ($request->has('ajax')) {
+            $users = $query->paginate(10)->appends($request->except('page'));
+            return view('User_Management.user_table', compact('users'));
+        }
+
         $users = $query->paginate(10)->appends($request->except('page'));
         $roles = Role::all(); // Fetch roles for the create/edit forms
-        
-        if ($request->ajax()) {
-            return view('User_Management.user_table', compact('users'))->render();
-        }
 
         return view('User_Management.user', compact('users', 'roles'));
     }

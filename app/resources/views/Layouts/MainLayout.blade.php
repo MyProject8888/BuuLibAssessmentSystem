@@ -2,14 +2,16 @@
 <html lang="th">
 
 <head>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <!-- <title>ระบบบริหารการจัดการแบบประเมิน</title> -->
     <title>@yield('title')</title>
     @stack('css')
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/Layout.css') }}?v={{ time() }}">
+    <!-- jQuery should load before Vite -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <style>
         @keyframes slideIn {
             from {
@@ -25,6 +27,7 @@
             animation: slideIn 0.3s ease-out forwards;
         }
     </style>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
 <body>
@@ -85,7 +88,6 @@
         </main>
     </div>
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="{{ asset('js/alert.js') }}?v={{ time() }}"></script>
     @stack('scripts')
 

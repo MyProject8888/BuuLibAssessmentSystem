@@ -60,12 +60,12 @@ class OverviewController extends Controller
                 $query->whereDate('Form_end_date', $request->date);
             }
 
-            // 3. Pagination + เรียงลำดับ
-            $assessments = $query->orderBy('Form_id', 'desc')
-                ->paginate(10);
-
-
-            //dd($assessments);
+            // --- 7. เรียงจากวันใกล้หมด ---
+            $assessments = $query
+                ->where('Form_status', 1)      // 👈 ใช้ status เป็นตัวกรอง
+                ->orderBy('Form_end_date', 'asc')   // 👈 ใกล้หมดขึ้นก่อน
+                ->paginate(10)
+                ->withQueryString();
 
             return view('overview.overview', compact('assessments'));
         } catch (\Throwable $th) {

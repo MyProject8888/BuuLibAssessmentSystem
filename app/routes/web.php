@@ -12,7 +12,7 @@ use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\SubDashboardController;
 use App\Http\Controllers\UserFormController;
 
-Route::get('/', [AuthController::class, 'showLogin']);
+Route::get('/', [AuthController::class, 'showLogin'])->middleware('prevent-back');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -72,7 +72,7 @@ Route::get('/Form/{id}/accept', [SurveyController::class, 'accept']);
 
 
 // Route to redirect to Google's OAuth page
-Route::get('/auth/google/redirect/{type}', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
 
 // Route to handle the callback from Google
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');

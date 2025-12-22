@@ -36,7 +36,7 @@ class AuthController extends Controller
 
         // เช็ค User ถูกปิดใช้งานหรือไม่
         if ($User->User_status !== '1') { // หรือใช้ != '1' ถ้า status เป็น string
-            throw ValidationException::withMessages(['msg' => 'บัญชีของคุณถูกปิดใช้งาน']);
+            throw ValidationException::withMessages(['msg' => 'บัญชีของคุณถูกปิดใช้งานกรุณาติดต่อผู้ดูแลระบบ']);
         }
 
         // เช็ครหัสผ่าน

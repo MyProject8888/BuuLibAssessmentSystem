@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Laravel\Socialite\Socialite;
+use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -17,7 +17,8 @@ class GoogleAuthController extends Controller
      */
     public function redirect()
     {
-        return Socialite::driver("google")->with(['prompt' => 'select_account'])->redirect();
+        // return Socialite::driver("google")->with(['prompt' => 'select_account'])->redirect();
+        return Socialite::driver("google")->redirect();
     }
 
     /**

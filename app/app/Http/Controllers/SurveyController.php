@@ -6,9 +6,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Form;
 use App\Models\Answer;
+use App\Models\Role;
 use App\Models\Response as ResponseModel;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class SurveyController extends Controller
@@ -27,13 +31,16 @@ class SurveyController extends Controller
 
         $limit = intval($form->Form_limit ?? 0);
 
-        $nowUtc = Carbon::now('UTC');
+        // Use local Thailand time for comparisons since DB will store local datetimes
+        $nowLocal = Carbon::now('Asia/Bangkok');
         $closedByLimit = ($limit > 0) && ($participantsCount >= $limit);
         $closedByTime = false;
-        if (!empty($form->Form_end_date)) {
+            if (!empty($form->Form_end_date)) {
             try {
-                $end = Carbon::parse($form->Form_end_date)->timezone('UTC');
-                $closedByTime = $end->lte($nowUtc);
+                // DB now stores local Asia/Bangkok datetimes (no timezone offset).
+                $rawEnd = $form->getAttributes()['Form_end_date'] ?? $form->Form_end_date;
+                $end = Carbon::parse($rawEnd, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                $closedByTime = $end->lte($nowLocal);
             } catch (\Exception $e) {
                 $closedByTime = false;
             }
@@ -43,8 +50,9 @@ class SurveyController extends Controller
         $openedByStart = false;
         if (!empty($form->Form_start_date)) {
             try {
-                $start = Carbon::parse($form->Form_start_date)->timezone('UTC');
-                $openedByStart = $start->lte($nowUtc);
+                $rawStart = $form->getAttributes()['Form_start_date'] ?? $form->Form_start_date;
+                $start = Carbon::parse($rawStart, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                $openedByStart = $start->lte($nowLocal);
             } catch (\Exception $e) {
                 $openedByStart = false;
             }
@@ -86,12 +94,25 @@ class SurveyController extends Controller
 
     public function accept(\Illuminate\Http\Request $request, $formId = null)
     {
-        // Allow either a path parameter or query/session value for the form id
-        $formId = $formId ?: $request->query('form') ?: $request->session()->get('last_submitted_form');
+        // Allow either a path parameter, named route parameter, query or session value for the form id
+        $routeId = $request->route('id') ?? $request->route('formId') ?? null;
+        $formId = $formId ?: $routeId ?: $request->query('form') ?: $request->session()->get('last_submitted_form');
 
-        // If we still don't have a form id, deny access
+        // Log incoming routing/params to help debug unexpected redirects
+        try {
+            Log::info('accept() called', [
+                'param_formId' => $formId,
+                'route_id' => $routeId,
+                'query_form' => $request->query('form'),
+                'session_last_submitted' => $request->session()->get('last_submitted_form'),
+            ]);
+        } catch (\Exception $e) {
+            // ignore logging failures
+        }
+
+        // If we still don't have a form id, show role alert guidance instead of overview
         if (!$formId) {
-            return redirect()->route('overview');
+            return redirect()->route('rolealert');
         }
 
         // Load form and refresh status (in case end time/limit closed it)
@@ -104,22 +125,39 @@ class SurveyController extends Controller
             }
         }
 
-        // If user is authenticated, allow view only when they have a response for this form
-        if (\Illuminate\Support\Facades\Auth::check()) {
-            $userId = \Illuminate\Support\Facades\Auth::user()->User_id;
-            $completed = ResponseModel::where('Form_id', $formId)
-                ->where('User_id', $userId)
-                ->exists();
-            if (!$completed) {
-                return redirect()->route('overview');
+        // Role restriction for accept page: if form has assigned roles, users without matching role
+        // should be sent to rolealert (instead of overview)
+        try {
+            $assignedRoles = $form ? $form->roles->pluck('Role_id')->map(fn($v)=>intval($v))->toArray() : [];
+        } catch (\Exception $e) {
+            $assignedRoles = [];
+        }
+        if (!empty($assignedRoles)) {
+            if (!Auth::check()) {
+                return redirect()->route('rolealert', ['formId' => $formId]);
             }
-        } else {
-            // For guests allow only when session indicates they just submitted this form
-            $last = $request->session()->get('last_submitted_form');
-            if (!$last || $last != $formId) {
-                return redirect()->route('overview');
+            $userRoleId = intval(Auth::user()->Role_id ?? 0);
+            if ($userRoleId === 0 || !in_array($userRoleId, $assignedRoles, true)) {
+                return redirect()->route('rolealert', ['formId' => $formId]);
             }
         }
+
+        // If user is authenticated, allow view only when they have a response for this form
+            if (Auth::check()) {
+                $userId = Auth::user()->User_id;
+                $completed = ResponseModel::where('Form_id', $formId)
+                    ->where('User_id', $userId)
+                    ->exists();
+                if (!$completed) {
+                    return redirect()->route('rolealert', ['formId' => $formId]);
+                }
+            } else {
+                // For guests allow only when session indicates they just submitted this form
+                $last = $request->session()->get('last_submitted_form');
+                if (!$last || $last != $formId) {
+                    return redirect()->route('rolealert', ['formId' => $formId]);
+                }
+            }
 
         return view('Form/Accept');
     }
@@ -198,7 +236,10 @@ class SurveyController extends Controller
                     $displayStart = null;
                     if (!empty($f->Form_start_date)) {
                         try {
-                            $displayStart = Carbon::parse($f->Form_start_date)->timezone('Asia/Bangkok')->format('d/m/Y H:i');
+                            $raw = $f->getAttributes()['Form_start_date'] ?? $f->Form_start_date;
+                            $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                            $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
+                            $displayStart = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
                         } catch (\Exception $e) {
                             $displayStart = $f->Form_start_date;
                         }
@@ -207,7 +248,10 @@ class SurveyController extends Controller
                     $displayCreated = null;
                     if (!empty($f->Form_create_at)) {
                         try {
-                            $displayCreated = Carbon::parse($f->Form_create_at)->timezone('Asia/Bangkok')->format('d/m/Y H:i');
+                            $raw = $f->getAttributes()['Form_create_at'] ?? $f->Form_create_at;
+                            $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                            $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
+                            $displayCreated = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
                         } catch (\Exception $e) {
                             $displayCreated = $f->Form_create_at;
                         }
@@ -216,7 +260,10 @@ class SurveyController extends Controller
                     $displayEnd = null;
                     if (!empty($f->Form_end_date)) {
                         try {
-                            $displayEnd = Carbon::parse($f->Form_end_date)->timezone('Asia/Bangkok')->format('d/m/Y H:i');
+                            $raw = $f->getAttributes()['Form_end_date'] ?? $f->Form_end_date;
+                            $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                            $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
+                            $displayEnd = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
                         } catch (\Exception $e) {
                             $displayEnd = $f->Form_end_date;
                         }
@@ -330,7 +377,7 @@ class SurveyController extends Controller
             ], 422);
         }
 
-        // Use authenticated user if available, otherwise fallback to 1
+        // Use authenticated user if availablกกกกกe, otherwise fallback to 1
         $userId = Auth::check() ? Auth::user()->User_id : 1;
 
         // Set reasonable defaults for required columns in the existing schema
@@ -340,17 +387,20 @@ class SurveyController extends Controller
 
         // Normalize incoming dates:
         // - If client provided startDate/endDate parse them; otherwise default start to current Thailand time and end to null (open-ended).
-        // - Store datetimes in UTC so DB is consistent.
+        // - Store datetimes as local Asia/Bangkok values in DB so they match the user's selection.
         $startDate = null;
         if (isset($payload['startDate']) && trim((string)($payload['startDate'] ?? '')) !== '') {
             try {
-                $startDate = Carbon::parse($payload['startDate'])->timezone('UTC')->toDateTimeString();
+                // Payload may include an offset (e.g. 2025-12-22T10:00:00+07:00). Parse it and
+                // convert to Asia/Bangkok so the stored value shows the same hour the user selected.
+                $dt = Carbon::parse($payload['startDate'])->timezone('Asia/Bangkok');
+                $startDate = $dt->format('Y-m-d H:i:s');
             } catch (\Exception $e) {
-                $startDate = Carbon::now('Asia/Bangkok')->timezone('UTC')->toDateTimeString();
+                $startDate = Carbon::now('Asia/Bangkok')->format('Y-m-d H:i:s');
             }
         } else {
             // default to current Thailand time
-            $startDate = Carbon::now('Asia/Bangkok')->timezone('UTC')->toDateTimeString();
+            $startDate = Carbon::now('Asia/Bangkok')->format('Y-m-d H:i:s');
         }
 
         $endDate = null;
@@ -360,7 +410,8 @@ class SurveyController extends Controller
                 $endDate = null;
             } else {
                 try {
-                    $endDate = Carbon::parse($endDateRaw)->timezone('UTC')->toDateTimeString();
+                    $dt = Carbon::parse($endDateRaw)->timezone('Asia/Bangkok');
+                    $endDate = $dt->format('Y-m-d H:i:s');
                 } catch (\Exception $e) {
                     $endDate = null;
                 }
@@ -380,6 +431,42 @@ class SurveyController extends Controller
             'Form_view_count' => 0,
             'Form_json' => $formJson,
         ]);
+
+        // Attach roles to the form based on payload 'role'.
+        // Accepts: single Role_id (int), Role_name (string), array of ids/names, or 'all'.
+        $roleInput = $payload['role'] ?? ($request->input('role') ?? null);
+        try {
+            if ($roleInput !== null && strtolower((string)$roleInput) !== 'all') {
+                $roleIds = [];
+                if (is_array($roleInput)) {
+                    foreach ($roleInput as $r) {
+                        if (is_numeric($r)) {
+                            $role = Role::find(intval($r));
+                        } else {
+                            $role = Role::where('Role_name', $r)->first();
+                        }
+                        if ($role) $roleIds[] = $role->Role_id;
+                    }
+                } else {
+                    // single value
+                    if (is_numeric($roleInput)) {
+                        $role = Role::find(intval($roleInput));
+                    } else {
+                        $role = Role::where('Role_name', $roleInput)->first();
+                    }
+                    if ($role) $roleIds[] = $role->Role_id;
+                }
+
+                if (!empty($roleIds)) {
+                    $form->roles()->sync(array_values(array_unique($roleIds)));
+                }
+            } else {
+                // 'all' or null => ensure no role restriction (detach any existing)
+                $form->roles()->detach();
+            }
+        } catch (\Exception $e) {
+            Log::warning('Failed to sync form roles: ' . $e->getMessage());
+        }
 
         $url = route('Form.users', $form->Form_id);
         return response()->json(['id' => $form->Form_id, 'url' => $url], 201);
@@ -411,6 +498,26 @@ class SurveyController extends Controller
 
         // If the current user already submitted this form, redirect to the Accept page
         try {
+            // Role restriction: if the form has assigned roles, only users with matching Role_id may take it.
+            // If no roles are assigned (empty pivot), the form is open to everyone.
+            try {
+                // use loaded relation (safer) and cast to ints
+                $assignedRoles = $form->roles->pluck('Role_id')->map(fn($v) => intval($v))->toArray();
+            } catch (\Exception $e) {
+                $assignedRoles = [];
+            }
+            if (!empty($assignedRoles)) {
+                if (!Auth::check()) {
+                    Log::info('Survey access blocked: unauthenticated user for form with role restrictions', ['form' => $id, 'assigned' => $assignedRoles]);
+                    return redirect()->route('rolealert', ['formId' => $id]);
+                }
+                $userRoleId = intval(Auth::user()->Role_id ?? 0);
+                if ($userRoleId === 0 || !in_array($userRoleId, $assignedRoles, true)) {
+                    Log::info('Survey access blocked: user role not permitted', ['form' => $id, 'assigned' => $assignedRoles, 'user_role' => $userRoleId]);
+                    return redirect()->route('rolealert', ['formId' => $id]);
+                }
+            }
+
             if (Auth::check()) {
                 $userId = Auth::user()->User_id;
                 $already = ResponseModel::where('Form_id', $id)->where('User_id', $userId)->exists();
@@ -455,7 +562,34 @@ class SurveyController extends Controller
         $payload = $request->json()->all() ?: $request->all();
         $answers = $payload['answers'] ?? $payload['responses'] ?? [];
 
-        $userId = Auth::check() ? Auth::user()->User_id : null;
+        // If user is authenticated use their id. If guest, map to a single guest account
+        if (Auth::check()) {
+            $userId = Auth::user()->User_id;
+        } else {
+            try {
+                // Ensure there is a Guest role
+                $guestRole = Role::firstOrCreate(['Role_name' => 'Guest']);
+                // Use a single guest account name
+                $guestUserName = 'guest0000001';
+                $guestEmail = 'guest@local';
+                $guestUser = User::firstOrCreate(
+                    ['User_name' => $guestUserName],
+                    [
+                        'User_Email' => $guestEmail,
+                        'User_password' => Hash::make(Str::random(16)),
+                        'User_type' => 'external',
+                        'Role_id' => $guestRole->Role_id,
+                        'User_status' => '1',
+                        'User_created_at' => now()
+                    ]
+                );
+                $userId = $guestUser->User_id;
+            } catch (\Exception $e) {
+                // Fallback to null if creation/check fails
+                Log::warning('Failed to ensure guest user: ' . $e->getMessage());
+                $userId = null;
+            }
+        }
 
         try {
             DB::beginTransaction();
@@ -541,5 +675,20 @@ class SurveyController extends Controller
             Log::error('Failed to save response: ' . $e->getMessage());
             return response()->json(['error' => 'Failed to save response', 'exception' => $e->getMessage()], 500);
         }
+    }
+
+    /**
+     * Show a role alert page when a user is not permitted to access a form.
+     */
+    public function rolealert($formId = null)
+    {
+        $form = null;
+        try {
+            if ($formId) $form = Form::find($formId);
+        } catch (\Exception $e) {
+            $form = null;
+        }
+
+        return view('Form.RoleAlert', ['form' => $form]);
     }
 }

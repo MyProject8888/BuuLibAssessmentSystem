@@ -52,9 +52,7 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         Route::post('/save', [SurveyController::class, 'store'])->name('Form.save');
         // Backwards-compatible endpoint used by the frontend
         Route::post('/save-survey', [SurveyController::class, 'store']);
-        Route::get('/{id}', [SurveyController::class, 'take'])->name('Form.take');
-        // Submit survey responses
-        Route::post('/{id}/submit', [SurveyController::class, 'submit'])->name('Form.submit');
+        // Note: viewing/submitting forms moved to public routes so guests can access
     });
 
     // Route to show subdashboard for a specific form (analytics page)
@@ -66,6 +64,11 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
 // Provide a simple compatibility route so those clients do not get 404s.
 Route::post('/save-survey', [SurveyController::class, 'store']);
 Route::get('/accept/{formId?}', [SurveyController::class, 'accept'])->name('accept');
+Route::get('/alert/{formId?}', [SurveyController::class, 'rolealert'])->name('rolealert');
+
+// Public routes for taking and submitting forms (allow guests when form has no role restriction)
+Route::get('/Form/{id}', [SurveyController::class, 'take'])->name('Form.take');
+Route::post('/Form/{id}/submit', [SurveyController::class, 'submit'])->name('Form.submit');
 
 // Backwards-compatible Accept URL used by some frontends: /Form/{id}/accept
 Route::get('/Form/{id}/accept', [SurveyController::class, 'accept']);

@@ -95,8 +95,23 @@
             // If end date is not specified, send null to indicate indefinite/open-ended.
             const rawStart = document.getElementById('surveyStartDate') ? document.getElementById('surveyStartDate').value : '';
             const rawEnd = document.getElementById('surveyEndDate') ? document.getElementById('surveyEndDate').value : '';
-            const startDate = rawStart ? new Date(rawStart).toISOString() : new Date().toISOString();
-            const endDate = rawEnd ? new Date(rawEnd).toISOString() : null;
+            // Convert a `datetime-local` value (e.g. "2025-12-22T10:00") to an
+            // ISO timestamp that includes the local timezone offset (e.g. "+07:00").
+            // This prevents sending a UTC ISO (toISOString) which shifts the hour.
+            const toIsoWithOffset = (localStr) => {
+                if (!localStr) return null;
+                // Ensure seconds are present
+                const withSeconds = localStr.length === 16 ? localStr + ':00' : localStr;
+                const offsetMin = -new Date().getTimezoneOffset(); // minutes
+                const sign = offsetMin >= 0 ? '+' : '-';
+                const absMin = Math.abs(offsetMin);
+                const hh = String(Math.floor(absMin / 60)).padStart(2, '0');
+                const mm = String(absMin % 60).padStart(2, '0');
+                return withSeconds + sign + hh + ':' + mm;
+            };
+
+            const startDate = rawStart ? toIsoWithOffset(rawStart) : new Date().toISOString();
+            const endDate = rawEnd ? toIsoWithOffset(rawEnd) : null;
             const limit = document.getElementById('surveyLimit') ? document.getElementById('surveyLimit').value : 0;
             const role = document.getElementById('surveyRole') ? document.getElementById('surveyRole').value : null;
             const status = document.getElementById('surveyStatus') ? (document.getElementById('surveyStatus').checked ? 'active' : 'draft') : 'draft';

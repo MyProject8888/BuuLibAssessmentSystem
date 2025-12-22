@@ -85,6 +85,8 @@
             el.min = 0;
             el.max = 100;
             el.step = 1;
+    
+        
         }
         if (type === 'boolean') {
             el.label = '';

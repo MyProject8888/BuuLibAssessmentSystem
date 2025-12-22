@@ -17,8 +17,7 @@ class OverviewController extends Controller
         try {
             // 1. ดึง User ปัจจุบัน
             $user = Auth::user();
-
-            // หรือถ้ายังไม่ได้ทำ login: $user = \App\Models\User::find(1);
+            // dd($user);
 
             // 2. เริ่ม Query จาก Form
             $query = \App\Models\Form::query();
@@ -36,34 +35,35 @@ class OverviewController extends Controller
                 $q->where('User_id', $user->User_id);
             }]);
 
-            // -- Filter จาก Dropdown --
-            if ($request->filled('status')) {
-                if ($request->status == 'done') {
-                    // เลือก "ทำแล้ว": ดึงเฉพาะ Form ที่ User คนนี้มี Response
-                    $query->whereHas('responses', function ($q) use ($user) {
-                        $q->where('User_id', $user->User_id);
-                    });
-                } elseif ($request->status == 'todo') { // หรือค่าที่คุณตั้งไว้สำหรับ "ที่ต้องทำ"
-                    // เลือก "ที่ต้องทำ": ดึงเฉพาะ Form ที่ "ไม่มี" Response ของ User คนนี้
-                    $query->whereDoesntHave('responses', function ($q) use ($user) {
-                        $q->where('User_id', $user->User_id);
-                    });
-                }
-            }
-            // --- Filter: Search ชื่อ ---
             if ($request->filled('search')) {
                 $query->where('Form_name', 'like', '%' . $request->search . '%');
             }
 
-            // --- Filter: วันที่ (เช็ควันหมดอายุ Form_end_date) ---
+            // Date filter
             if ($request->filled('date')) {
                 $query->whereDate('Form_end_date', $request->date);
             }
 
+            // Status filter
+            if ($request->filled('status') && $request->status !== 'all') {
+                if ($request->status === 'pending') {
+                    // ยังไม่ได้ทำ → ไม่มี response ของ user นี้
+                    $query->whereDoesntHave('responses', function ($q) use ($user) {
+                        $q->where('User_id', $user->User_id);
+                    });
+                } elseif ($request->status === 'completed') {
+                    // ทำแล้ว → มี response ของ user นี้
+                    $query->whereHas('responses', function ($q) use ($user) {
+                        $q->where('User_id', $user->User_id);
+                    });
+                }
+            }
+
             // --- 7. เรียงจากวันใกล้หมด ---
             $assessments = $query
-                ->where('Form_status', 1)      // 👈 ใช้ status เป็นตัวกรอง
-                ->orderBy('Form_end_date', 'asc')   // 👈 ใกล้หมดขึ้นก่อน
+                ->where('Form_status', 1)      // ใช้ status เป็นตัวกรอง
+                ->orderByRaw('Form_end_date IS NULL')     // null ไปท้าย
+                ->orderBy('Form_end_date', 'asc')   // ใกล้หมดขึ้นก่อน
                 ->paginate(10)
                 ->withQueryString();
 

@@ -2,10 +2,10 @@
 
 @section('content')
 
-<div class="p-6 -mt-10" >
+<div class="container mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-4 min-h-screen flex flex-col gap-4">
 
     <!-- Filter Section -->
-    <div class="bg-white border border-blue-500 rounded-lg shadow-lg p-2 sm:p-4 mb-4">
+    <div class="bg-white border border-blue-500 rounded-lg shadow-lg p-2 sm:p-4 w-full">
         <div class="toolbar">
             <div class="search-container">
                 <form action="{{ route('users') }}" method="GET" class="relative w-full">
@@ -22,7 +22,7 @@
             </div>
             <div class="toolbar-actions grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
                 <div class="relative col-span-2 sm:col-span-1">
-                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
+                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="btn-primary w-full sm:w-auto flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                         <span class="truncate mr-2">{{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }}</span>
                         <svg class="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
@@ -48,8 +48,8 @@
                     </div>
                 </div>
 
-                <div class="col-span-1 relative">
-                    <button id="statusDropdownButton" data-dropdown-toggle="statusDropdown" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
+                <div class="relative col-span-2 sm:col-span-1">
+                    <button id="statusDropdownButton" data-dropdown-toggle="statusDropdown" class="btn-primary w-full sm:w-auto flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                         <span class="truncate mr-2">
                             @if(request('status') == '1')
                                 เปิดใช้งาน
@@ -78,8 +78,8 @@
                     </div>
                 </div>
 
-                <div class="col-span-1 relative">
-                    <button id="userTypeDropdownButton" data-dropdown-toggle="userTypeDropdown" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
+                <div class="relative col-span-2 sm:col-span-1">
+                    <button id="userTypeDropdownButton" data-dropdown-toggle="userTypeDropdown" class="btn-primary w-full sm:w-auto flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                         <span class="truncate mr-2">
                             @if(request('user_type') == 'internal')
                                 บุคคลภายใน
@@ -108,11 +108,11 @@
                     </div>
                 </div>
 
-                <button data-modal-target="importUserModal" data-modal-toggle="importUserModal" class="btn-primary justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
+                <button data-modal-target="importUserModal" data-modal-toggle="importUserModal" class="btn-primary col-span-1 sm:col-span-1 flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose whitespace-nowrap" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                     <i data-lucide="upload" class="w-4 h-4 mr-1"></i>
                     Import
                 </button>
-                <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary col-span-2 justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
+                <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary col-span-1 sm:col-span-1 flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose whitespace-nowrap" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                     + เพิ่มผู้ใช้ใหม่
                 </button>
             </div>
@@ -120,19 +120,19 @@
     </div>
 
     <!-- Table Section -->
-    <div class="bg-white border border-blue-500 rounded-lg shadow-lg p-2 sm:p-4 min-h-[400px] sm:min-h-[600px]">
+    <div class="bg-white border border-blue-500 rounded-lg shadow-lg p-2 sm:p-4 flex-1 w-full flex flex-col">
         <!-- Table -->
-        <div class="table-container" style="max-height: 440px; overflow-y: auto; overflow-x: auto;">
-            <table class="table">
-                <thead class="table-header" style="position: sticky; top: 0; z-index: 10;">
+        <div class="overflow-x-auto overflow-y-auto flex-1" style="max-height: calc(100vh - 320px); min-height: 300px;">
+            <table class="w-full text-sm text-left text-gray-700">
+                <thead class="text-xs text-gray-700 uppercase bg-[#FFD700] sticky top-0 z-10">
                     <tr>
-                        <th scope="col" class="px-6 py-3 text-center">ลำดับ</th>
-                        <th scope="col" class="px-6 py-3 text-center">ชื่อผู้ใช้</th>
-                        <th scope="col" class="px-6 py-3">อีเมล</th>
-                        <th scope="col" class="px-6 py-3">สิทธิ</th>
-                        <th scope="col" class="px-6 py-3 text-center">สถานะ</th>
-                        <th scope="col" class="px-6 py-3 text-center">บัญชี</th>
-                        <th scope="col" class="px-6 py-3 text-center">จัดการ</th>
+                        <th scope="col" class="px-3 sm:px-6 py-3 text-center whitespace-nowrap">ลำดับ</th>
+                        <th scope="col" class="px-3 sm:px-6 py-3 text-center whitespace-nowrap">ชื่อผู้ใช้</th>
+                        <th scope="col" class="px-3 sm:px-6 py-3 whitespace-nowrap">อีเมล</th>
+                        <th scope="col" class="px-3 sm:px-6 py-3 whitespace-nowrap">สิทธิ</th>
+                        <th scope="col" class="px-3 sm:px-6 py-3 text-center whitespace-nowrap">สถานะ</th>
+                        <th scope="col" class="px-3 sm:px-6 py-3 text-center whitespace-nowrap">บัญชี</th>
+                        <th scope="col" class="px-3 sm:px-6 py-3 text-center whitespace-nowrap">จัดการ</th>
                     </tr>
                 </thead>
                 <tbody id="userTableBody">
@@ -233,9 +233,9 @@
 </script>
 
 <!-- Create User Modal -->
-<div id="createUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-32 sm:pt-40 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
-    <div class="relative w-full max-w-3xl">
-        <div class="relative bg-white rounded-lg shadow">
+<div id="createUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
+    <div class="relative w-full max-w-sm sm:max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto">
+        <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
             <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center" data-modal-hide="createUserModal">
                 <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
@@ -284,9 +284,9 @@
 </div>
 
 <!-- Edit User Modal -->
-<div id="editUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-32 sm:pt-40 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
-    <div class="relative w-full max-w-3xl">
-        <div class="relative bg-white rounded-lg shadow">
+<div id="editUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
+    <div class="relative w-full max-w-sm sm:max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto">
+        <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
             <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center" data-modal-hide="editUserModal">
                 <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
@@ -337,9 +337,9 @@
 </div>
 
 <!-- Import User Modal -->
-<div id="importUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-32 sm:pt-40 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
-    <div class="relative w-full max-w-md">
-        <div class="relative bg-white rounded-lg shadow">
+<div id="importUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
+    <div class="relative w-full max-w-xs sm:max-w-sm md:max-w-md mx-auto">
+        <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
             <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center" data-modal-hide="importUserModal">
                 <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>

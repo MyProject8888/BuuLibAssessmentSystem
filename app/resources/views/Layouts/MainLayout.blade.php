@@ -29,8 +29,8 @@
 
 <body>
 
-    <!-- Alert Popup Container (Fixed Position - Center) -->
-    <div id="alertContainer" class="fixed top-24 left-1/2 -translate-x-1/2 z-[9999] w-full max-w-md space-y-3 px-4">
+    <!-- Alert Popup Container (Fixed Position - Center, Responsive) -->
+    <div id="alertContainer" class="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-[9999] w-full max-w-[calc(100%-1rem)] sm:max-w-sm md:max-w-md space-y-3 px-2 sm:px-4">
         @if(session('success'))
             <div class="bg-green-50 border-l-4 border-green-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3 animate-slide-in" role="alert" data-alert>
                 <div class="flex items-start gap-3">
@@ -76,11 +76,11 @@
 
     @include('Layouts.Partials.header')
 
-    <div class="flex pt-20">
+    <div class="flex pt-16 sm:pt-20 min-h-screen">
 
         @include('Layouts.Partials.sidebar')
 
-        <main id="main-content" class="content flex-1 lg:ml-64 p-6  transition-all duration-300 ease-in-out">
+        <main id="main-content" class="content flex-1 lg:ml-64 p-2 sm:p-4 md:p-6 transition-all duration-300 ease-in-out">
             @yield('content')
         </main>
     </div>

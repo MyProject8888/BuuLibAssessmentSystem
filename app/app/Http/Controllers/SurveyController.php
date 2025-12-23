@@ -120,8 +120,8 @@ class SurveyController extends Controller
         if ($form) {
             try { $this->ensureFormStatusUpToDate($form); } catch (\Exception $e) { Log::warning('Failed to refresh form status in accept(): '.$e->getMessage()); }
             // If form is closed (not active) allow accept view for everyone (closed state)
-            if (((int)($form->Form_status ?? 0) !== 1)) {
-                return view('Form/Accept');
+                if (((int)($form->Form_status ?? 0) !== 1)) {
+                return view('Form.AlertPage.Alert', ['variant' => 'accept']);
             }
         }
 
@@ -159,7 +159,7 @@ class SurveyController extends Controller
                 }
             }
 
-        return view('Form/Accept');
+        return view('Form.AlertPage.Alert', ['variant' => 'accept']);
     }
    
 
@@ -525,10 +525,7 @@ class SurveyController extends Controller
                     return redirect()->route('accept', ['formId' => $id]);
                 }
             } else {
-                $last = session('last_submitted_form');
-                if ($last && $last == $id) {
-                    return redirect()->route('accept', ['formId' => $id]);
-                }
+                // Guests are allowed to take the survey multiple times — do not redirect based on session.
             }
         } catch (\Exception $e) {
             // If checking fails, allow normal flow (don't block access)
@@ -562,33 +559,15 @@ class SurveyController extends Controller
         $payload = $request->json()->all() ?: $request->all();
         $answers = $payload['answers'] ?? $payload['responses'] ?? [];
 
-        // If user is authenticated use their id. If guest, map to a single guest account
+        // If user is authenticated use their id. If guest, generate transient guest identifier
         if (Auth::check()) {
             $userId = Auth::user()->User_id;
+            $guestIdentifier = null;
         } else {
-            try {
-                // Ensure there is a Guest role
-                $guestRole = Role::firstOrCreate(['Role_name' => 'Guest']);
-                // Use a single guest account name
-                $guestUserName = 'guest0000001';
-                $guestEmail = 'guest@local';
-                $guestUser = User::firstOrCreate(
-                    ['User_name' => $guestUserName],
-                    [
-                        'User_Email' => $guestEmail,
-                        'User_password' => Hash::make(Str::random(16)),
-                        'User_type' => 'external',
-                        'Role_id' => $guestRole->Role_id,
-                        'User_status' => '1',
-                        'User_created_at' => now()
-                    ]
-                );
-                $userId = $guestUser->User_id;
-            } catch (\Exception $e) {
-                // Fallback to null if creation/check fails
-                Log::warning('Failed to ensure guest user: ' . $e->getMessage());
-                $userId = null;
-            }
+            $userId = null;
+            // Do NOT create or reuse a persistent guest User record.
+            // Store a transient guest identifier so responses can be tied to a guest string.
+            $guestIdentifier = 'guest' . Str::random(8); // e.g. guestAb3X9kQ1
         }
 
         try {
@@ -598,6 +577,7 @@ class SurveyController extends Controller
                 'User_id' => $userId,
                 'Form_id' => $id,
                 'Time' => now(),
+                'guest_identifier' => $guestIdentifier ?? null,
             ]);
 
             foreach ($answers as $ans) {
@@ -689,6 +669,6 @@ class SurveyController extends Controller
             $form = null;
         }
 
-        return view('Form.RoleAlert', ['form' => $form]);
+        return view('Form.AlertPage.Alert', ['variant' => 'role', 'form' => $form]);
     }
 }

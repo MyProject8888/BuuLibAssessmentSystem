@@ -10,7 +10,8 @@ class Response extends Model
     protected $primaryKey = 'Response_id';
     public $timestamps = false;
 
-    protected $fillable = ['User_id', 'Form_id', 'Time'];
+    // Allow storing transient guest identifier for anonymous submissions
+    protected $fillable = ['User_id', 'Form_id', 'Time', 'guest_identifier'];
 
     protected $casts = [
         'Time' => 'datetime',

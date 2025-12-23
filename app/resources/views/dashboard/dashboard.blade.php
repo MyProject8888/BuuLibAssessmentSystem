@@ -19,8 +19,7 @@
              - เพิ่มขนาดคอนเทนเนอร์ของ date picker (`w-36 sm:w-40 md:w-48`) และใส่ `w-full` ให้ input
              - เก็บสคริปต์ Chart.js ไว้ตามเดิมเพื่อให้กราฟแสดงผลเหมือนเดิม
         --}}
-        <div
-            class="bg-[#003366] rounded-lg p-3 flex flex-col md:flex-row items-center justify-between text-white shadow-md">
+        <div class="rounded-lg p-3 flex flex-col md:flex-row items-center justify-between text-white shadow-md" style="background: var(--color-third);">
             <div>
                 <h2 class="text-xl font-bold">ช่วงเวลา</h2>
                 <p class="text-blue-200 text-sm">เลือกช่วงเวลาเพื่อดูข้อมูลแบบประเมิน</p>
@@ -50,9 +49,9 @@
                 <div class="flex justify-between items-start">
                     <div>
                         <h3 class="text-gray-500 font-medium mb-1">แบบประเมินทั้งหมด</h3>
-                        <div class="text-3xl font-bold text-gray-800">1,234</div>
+                        <div class="text-3xl font-bold text-gray-800">{{ number_format($totalFormsCount ?? 0) }}</div>
                         <div class="text-green-500 text-sm mt-2 flex items-center">
-                            <span>+12% จากเดือนที่แล้ว</span>
+                            <!-- <span>+12% จากเดือนที่แล้ว</span> -->
                         </div>
                     </div>
                     <div class="p-3 bg-blue-50 rounded-xl">
@@ -71,9 +70,9 @@
                 <div class="flex justify-between items-start">
                     <div>
                         <h3 class="text-gray-500 font-medium mb-1">ผู้ตอบแบบประเมิน</h3>
-                        <div class="text-3xl font-bold text-gray-800">856</div>
+                        <div class="text-3xl font-bold text-gray-800">{{ number_format($totalRespondentsCount ?? 0) }}</div>
                         <div class="text-green-500 text-sm mt-2 flex items-center">
-                            <span>+8% จากเดือนที่แล้ว</span>
+                            <!-- <span>+8% จากเดือนที่แล้ว</span> -->
                         </div>
                     </div>
                     <div class="p-3 bg-blue-50 rounded-xl">
@@ -92,9 +91,26 @@
                 <div class="flex justify-between items-start">
                     <div>
                         <h3 class="text-gray-500 font-medium mb-1">การแจ้งเตือนล่าสุด</h3>
-                        <div class="mt-3 flex items-start gap-3">
-                            <span class="inline-flex items-center justify-center bg-red-500 text-white rounded-full h-5 w-5 text-xs font-bold">!</span>
-                            <p class="text-sm text-red-500">แบบฟอร์ม A ใกล้จะหมดอายุการทำแล้ว</p>
+                        <div class="mt-3">
+                            @if(!empty($primaryNotification))
+                                <div class="flex items-start gap-3">
+                                    <span class="inline-flex items-center justify-center bg-red-500 text-white rounded-full h-6 w-6 text-xs font-bold">!</span>
+                                    <div>
+                                        <p class="text-sm text-red-500">{{ $primaryNotification['message'] }}</p>
+                                        <p class="text-xs text-gray-400">เหลืออีก {{ $primaryNotification['remaining'] }}</p>
+                                    </div>
+                                </div>
+                                @if(!empty($moreNotificationsCount) && $moreNotificationsCount > 0)
+                                    <div class="mt-2">
+                                        <button id="openNotificationsModal" class="text-sm text-blue-600 hover:underline">ดูอีก {{ $moreNotificationsCount }} รายการ</button>
+                                    </div>
+                                @endif
+                            @else
+                                <div class="flex items-start gap-3">
+                                    <span class="inline-flex items-center justify-center bg-green-500 text-white rounded-full h-5 w-5 text-xs font-bold">✓</span>
+                                    <p class="text-sm text-gray-600">ไม่มีการแจ้งเตือนล่าสุด</p>
+                                </div>
+                            @endif
                         </div>
                     </div>
                     <div class="p-3 bg-red-50 rounded-xl">
@@ -133,6 +149,14 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    @include('dashboard.Notify')
+
+    <!-- Floating scroll buttons for charts -->
+    <div class="fixed right-4 bottom-24 flex flex-col gap-2 z-40">
+        <button id="scrollUpBtn" class="bg-white p-2 rounded shadow text-gray-700">▲</button>
+        <button id="scrollDownBtn" class="bg-white p-2 rounded shadow text-gray-700">▼</button>
+    </div>
+
     <script>
         // สคริปต์สำหรับสร้างกราฟ (Chart.js)
         // - โหลดจาก CDN ข้างบน
@@ -192,6 +216,34 @@
                         },
                         plugins: { legend: { display: false }, title: { display: true, text: '', font: { size: 12, weight: 'normal' }, color: '#6B7280' } }
                     }
+                });
+            }
+
+            // Modal toggle for notifications
+            const modal = document.getElementById('notificationsModal');
+            const openBtn = document.getElementById('openNotificationsModal');
+            const closeBtn = document.getElementById('closeNotificationsModal');
+            if (openBtn) {
+                openBtn.addEventListener('click', function () {
+                    if (modal) modal.classList.remove('hidden');
+                });
+            }
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function () {
+                    if (modal) modal.classList.add('hidden');
+                });
+            }
+
+            // Floating scroll buttons behaviour
+            const chartsGrid = document.querySelector('.grid.grid-cols-1.lg\:grid-cols-2');
+            const scrollUpBtn = document.getElementById('scrollUpBtn');
+            const scrollDownBtn = document.getElementById('scrollDownBtn');
+            if (scrollUpBtn && scrollDownBtn && chartsGrid) {
+                scrollUpBtn.addEventListener('click', function () {
+                    chartsGrid.scrollBy({ top: -200, behavior: 'smooth' });
+                });
+                scrollDownBtn.addEventListener('click', function () {
+                    chartsGrid.scrollBy({ top: 200, behavior: 'smooth' });
                 });
             }
         });

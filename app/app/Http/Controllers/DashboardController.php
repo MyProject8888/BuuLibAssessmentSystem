@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
 
 class DashboardController extends Controller
 {
@@ -35,9 +36,66 @@ class DashboardController extends Controller
         // นับจำนวนการตอบแบบประเมินทั้งหมด
         $totalResponsesCount = \App\Models\Response::count();
 
-        // ค่าสำหรับการแจ้งเตือนหรือการตรวจสอบที่รอดำเนินการ
-        // (ตอนนี้ยังไม่มีฟิลด์สถานะชัดเจนใน Response จึงเก็บเป็น 0 เป็นค่า placeholder)
-        $pendingReviewsCount = 0;
+        // นับจำนวนผู้ที่ได้ตอบแบบประเมิน (unique respondents)
+        $totalRespondentsCount = \App\Models\Response::distinct('User_id')->count('User_id');
+
+        // สร้างรายการแจ้งเตือนสำหรับฟอร์มที่ใกล้จะหมดเวลา
+        $notifications = [];
+        $now = Carbon::now();
+
+        $formsWithEnd = \App\Models\Form::whereNotNull('Form_end_date')->get();
+        foreach ($formsWithEnd as $form) {
+            if (!$form->Form_end_date) {
+                continue;
+            }
+            $end = Carbon::parse($form->Form_end_date);
+            // หากหมดเวลาแล้ว ให้ข้าม
+            if ($end->lessThanOrEqualTo($now)) {
+                continue;
+            }
+
+            $diffHours = $now->floatDiffInHours($end);
+
+            // กำหนดช่วงแจ้งเตือน: ก่อน 1 วัน (<=24h && >12h), ก่อน 12 ชั่วโมง (<=12h && >1h), ก่อน 1 ชั่วโมง (<=1h && >0)
+            $remainingSeconds = $end->diffInSeconds($now);
+            if ($diffHours <= 24 && $diffHours > 12) {
+                $notifications[] = [
+                    'form_name' => $form->Form_name,
+                    'message' => $form->Form_name . ' ใกล้จะหมดเวลาทำแบบประเมินแล้ว',
+                    'level' => 'day',
+                    'remaining' => $end->diffForHumans($now, true),
+                    'remaining_seconds' => (int) $remainingSeconds,
+                ];
+            } elseif ($diffHours <= 12 && $diffHours > 1) {
+                $notifications[] = [
+                    'form_name' => $form->Form_name,
+                    'message' => $form->Form_name . ' ใกล้จะหมดเวลาทำแบบประเมินแล้ว',
+                    'level' => 'hours',
+                    'remaining' => $end->diffForHumans($now, true),
+                    'remaining_seconds' => (int) $remainingSeconds,
+                ];
+            } elseif ($diffHours <= 1 && $diffHours > 0) {
+                $notifications[] = [
+                    'form_name' => $form->Form_name,
+                    'message' => $form->Form_name . ' ใกล้จะหมดเวลาทำแบบประเมินแล้ว',
+                    'level' => 'hour',
+                    'remaining' => $end->diffForHumans($now, true),
+                    'remaining_seconds' => (int) $remainingSeconds,
+                ];
+            }
+        }
+
+        // จำนวนแจ้งเตือนทั้งหมด
+        $pendingReviewsCount = count($notifications);
+
+        // เรียง notifications ตามเวลาที่เหลือน้อยที่สุด (urgent first)
+        usort($notifications, function ($a, $b) {
+            return $a['remaining_seconds'] <=> $b['remaining_seconds'];
+        });
+
+        // เลือกแจ้งเตือนหลัก (ใกล้หมดเวลามากที่สุด) และนับรายการที่เหลือ
+        $primaryNotification = count($notifications) ? $notifications[0] : null;
+        $moreNotificationsCount = max(0, count($notifications) - 1);
 
         // ส่งตัวแปรทั้งหมดไปยัง view
         return view('dashboard.dashboard', compact(
@@ -46,7 +104,11 @@ class DashboardController extends Controller
             'activeFormsCount',
             'totalFormsCount',
             'totalResponsesCount',
-            'pendingReviewsCount'
+            'pendingReviewsCount',
+            'totalRespondentsCount',
+            'notifications',
+            'primaryNotification',
+            'moreNotificationsCount'
         ));
     }
 }

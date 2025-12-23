@@ -78,12 +78,14 @@ return new class extends Migration
 		// สร้างตาราง Response
 		Schema::create('Response', function (Blueprint $table) {
 			$table->integer('Response_id')->autoIncrement()->comment('ไอดี');
-			$table->integer('User_id')->comment('ไอดีของผู้ใช้');
+			$table->integer('User_id')->nullable()->comment('ไอดีของผู้ใช้');
+			$table->string('guest_identifier', 255)->nullable();
 			$table->integer('Form_id')->comment('ไอดีของฟอร์ม');
 			$table->dateTime('Time')->comment('เวลาที่ทำฟอร์ม');
 
 			$table->foreign('User_id')->references('User_id')->on('User')->onDelete('cascade');
 			$table->foreign('Form_id')->references('Form_id')->on('Form')->onDelete('cascade');
+			$table->index('guest_identifier');
 		});
 
 		// สร้างตาราง Answers

@@ -119,9 +119,29 @@ class SurveyController extends Controller
         $form = Form::find($formId);
         if ($form) {
             try { $this->ensureFormStatusUpToDate($form); } catch (\Exception $e) { Log::warning('Failed to refresh form status in accept(): '.$e->getMessage()); }
-            // If form is closed (not active) allow accept view for everyone (closed state)
+                // If form is closed (not active) decide whether to show success ('accept')
+                // or the 'disabled' alert. Show 'accept' only when the current user/session
+                // has actually just submitted (or the authenticated user has a response).
                 if (((int)($form->Form_status ?? 0) !== 1)) {
-                return view('Form.AlertPage.Alert', ['variant' => 'accept']);
+                    $hasSubmitted = false;
+                    try {
+                        if (Auth::check()) {
+                            $hasSubmitted = ResponseModel::where('Form_id', $form->Form_id)
+                                ->where('User_id', Auth::user()->User_id)
+                                ->exists();
+                        } else {
+                            $last = $request->session()->get('last_submitted_form');
+                            $hasSubmitted = ($last && $last == $form->Form_id);
+                        }
+                    } catch (\Exception $e) {
+                        $hasSubmitted = false;
+                    }
+
+                    if ($hasSubmitted) {
+                        return view('Form.AlertPage.Alert', ['variant' => 'accept']);
+                    }
+
+                    return view('Form.AlertPage.Alert', ['variant' => 'disabled']);
             }
         }
 
@@ -568,6 +588,25 @@ class SurveyController extends Controller
             // Do NOT create or reuse a persistent guest User record.
             // Store a transient guest identifier so responses can be tied to a guest string.
             $guestIdentifier = 'guest' . Str::random(8); // e.g. guestAb3X9kQ1
+        }
+
+        // Ensure form still open before saving answers
+        try {
+            $form = Form::find($id);
+            if ($form) {
+                try { $this->ensureFormStatusUpToDate($form); } catch (\Exception $e) { Log::warning('Failed to refresh form status in submit(): '.$e->getMessage()); }
+                if (((int)($form->Form_status ?? 0) !== 1)) {
+                    $acceptUrl = route('accept', ['formId' => $id]);
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'แบบประเมินนี้ปิดไม่รับคำตอบแล้ว',
+                        'accept_url' => $acceptUrl
+                    ], 409);
+                }
+            }
+        } catch (\Exception $e) {
+            // continue (fail-safe: allow submit if status check fails)
+            Log::warning('Status check before submit failed: ' . $e->getMessage());
         }
 
         try {

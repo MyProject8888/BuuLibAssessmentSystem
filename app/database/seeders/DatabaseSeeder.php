@@ -48,6 +48,14 @@ class DatabaseSeeder extends Seeder
                 'Role_id' => $roles['User']->Role_id,
                 'User_status' => '1',
             ],
+             [
+                'User_name' => 'Chanom114',
+                'User_Email' => '65160149@go.buu.ac.th',
+                'User_password' => Hash::make('12345678'),
+                'User_type' => 'internal',
+                'Role_id' => $roles['Super Admin']->Role_id,
+                'User_status' => '1',
+            ],
         ];
 
         foreach ($users as $userData) {

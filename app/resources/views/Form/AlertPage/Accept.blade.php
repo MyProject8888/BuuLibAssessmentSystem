@@ -1,1 +1,0 @@
-@include('Form.AlertPage.Alert', ['variant' => 'accept'])

@@ -41,7 +41,7 @@
                 <div id="Dropdown" class="z-50 hidden bg-white rounded-lg shadow-lg w-44 absolute right-0 mt-2 border border-gray-100">
                     <ul class="py-2 text-sm text-gray-700">
                         <li>
-                            <a href="{{ request()->fullUrlWithQuery(['status' => null]) }}" class="block px-4 py-2 hover:bg-yellow-100 ajax-filter">ทั้งหมด</a>
+                            <a href="{{ request()->fullUrlWithQuery(['status' => 'all']) }}" class="block px-4 py-2 hover:bg-yellow-100 ajax-filter">ทั้งหมด</a>
                         </li>
                         <li>
                             <a href="{{ request()->fullUrlWithQuery(['status' => 'pending']) }}" class="block px-4 py-2 hover:bg-yellow-100 ajax-filter">ที่ต้องทำ</a>

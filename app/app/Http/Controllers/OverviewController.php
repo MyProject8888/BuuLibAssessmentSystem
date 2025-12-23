@@ -68,6 +68,11 @@ class OverviewController extends Controller
                 ->paginate(10)
                 ->withQueryString();
 
+            // if ($request->ajax()) {
+            //     return view('path.to._table_overview', compact('assessments'))->render();
+            // }
+
+            // ถ้าโหลดปกติ ให้ return หน้าเต็ม
             return view('overview.overview', compact('assessments'));
         } catch (\Throwable $th) {
             throw $th;

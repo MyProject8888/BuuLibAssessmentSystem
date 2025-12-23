@@ -41,22 +41,26 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         // Route::get('/', 'index')->name('overview');
         Route::get('/', 'listData')->name('overview');
     });
-    // Dashboard Routes
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/subdashboard', [SubDashboardController::class, 'index'])->name('subdashdashboard');
 
-    Route::prefix('Form')->group(function () {
-        Route::get('/', [SurveyController::class, 'list'])->name('Form.list');
-        Route::match(['get', 'post'], '/Design', [SurveyController::class, 'create'])->name('Form.create');
-        // Save survey payload (called from builder JS)
-        Route::post('/save', [SurveyController::class, 'store'])->name('Form.save');
-        // Backwards-compatible endpoint used by the frontend
-        Route::post('/save-survey', [SurveyController::class, 'store']);
-        // Note: viewing/submitting forms moved to public routes so guests can access
+    // Dashboard & Form management - only for Super Admin and Admin
+    Route::middleware('role:Super Admin,Admin')->group(function () {
+        // Dashboard Routes
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/subdashboard', [SubDashboardController::class, 'index'])->name('subdashdashboard');
+
+        Route::prefix('Form')->group(function () {
+            Route::get('/', [SurveyController::class, 'list'])->name('Form.list');
+            Route::match(['get', 'post'], '/Design', [SurveyController::class, 'create'])->name('Form.create');
+            // Save survey payload (called from builder JS)
+            Route::post('/save', [SurveyController::class, 'store'])->name('Form.save');
+            // Backwards-compatible endpoint used by the frontend
+            Route::post('/save-survey', [SurveyController::class, 'store']);
+            // Note: viewing/submitting forms moved to public routes so guests can access
+        });
+
+        // Route to show subdashboard for a specific form (analytics page)
+        Route::get('/Form/{id}/subdashboard', [SubDashboardController::class, 'index'])->name('Form.subdashboard');
     });
-
-    // Route to show subdashboard for a specific form (analytics page)
-    Route::get('/Form/{id}/subdashboard', [SubDashboardController::class, 'index'])->name('Form.subdashboard');
 });
 
 // Keep a root-level endpoint for legacy frontend POST path /save-survey

@@ -19,6 +19,7 @@
 
 
 
+        @if(!auth()->check() || optional(auth()->user()->role)->Role_name !== 'User')
         <a href="{{ route('dashboard') }}"
             class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('dashboard') ? 'text-black font-bold border-yellow-500' : '' }}"
             style="{{ request()->routeIs('dashboard') ? 'background-color: var(--color-primary);' : 'background-color: var(--color-cream);' }}">
@@ -28,9 +29,11 @@
             <span class="font-bold sidebar-text">แดชบอร์ด</span>
 
         </a>
+        @endif
 
 
 
+        @if(!auth()->check() || optional(auth()->user()->role)->Role_name !== 'User')
         <a href="{{ route('Form.list') }}"
             class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('Form.list') ? 'text-black font-bold border-yellow-500' : '' }}"
             style="{{ request()->routeIs('Form.list') ? 'background-color: var(--color-primary);' : 'background-color: var(--color-cream);' }}">
@@ -40,9 +43,11 @@
             <span class="font-bold sidebar-text">แบบประเมิน</span>
 
         </a>
+        @endif
 
 
 
+        @if(auth()->check() && optional(auth()->user()->role)->Role_name === 'Super Admin')
         <a href="{{ route('users') }}"
             class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('users') ? 'text-black font-bold border-yellow-500' : '' }}"
             style="{{ request()->routeIs('users') ? 'background-color: var(--color-primary);' : 'background-color: var(--color-cream);' }}">
@@ -52,6 +57,7 @@
             <span class="font-bold sidebar-text">จัดการผู้ใช้</span>
 
         </a>
+        @endif
 
 
 

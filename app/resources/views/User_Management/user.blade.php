@@ -8,7 +8,7 @@
     <div class="bg-white border-2 border-gray-800 rounded-lg shadow-lg p-2 sm:p-2">
         <div class="toolbar">
             <div class="search-container">
-                <form action="{{ route('users') }}" method="GET" class="relative w-full" id="searchForm">
+                <form action="{{ route('users') }}" method="GET" class="relative w-full">
                     <div class="search-icon-wrapper">
                         <svg class="search-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z"/>
@@ -17,7 +17,7 @@
                     <input type="hidden" name="role_id" value="{{ request('role_id') }}">
                     <input type="hidden" name="status" value="{{ request('status') }}">
                     <input type="hidden" name="user_type" value="{{ request('user_type') }}">
-                    <input type="text" name="search" id="searchInput" value="{{ request('search') }}" class="search-input text-xs sm:text-sm" placeholder="ค้นหาชื่อหรืออีเมล" autocomplete="off">
+                    <input type="text" name="search" value="{{ request('search') }}" class="search-input text-xs sm:text-sm" placeholder="ค้นหาชื่อหรืออีเมล">
                 </form>
             </div>
             <div class="toolbar-actions grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
@@ -197,171 +197,86 @@
 
 <script>
     $(document).ready(function() {
-        console.log('jQuery is loaded and ready');
-        
-        // Prevent form submit - use AJAX instead
-        $('#searchForm').on('submit', function(e) {
-            e.preventDefault();
-            doSearch();
-        });
-
         let timer;
-        
-        function doSearch() {
-            let query = $('#searchInput').val();
-            let $input = $('#searchInput');
-            
-            // Read the latest filter values at request time
-            const role_id = $('input[name="role_id"]').val();
-            const status = $('input[name="status"]').val();
-            const user_type = $('input[name="user_type"]').val();
-
-            console.log('Making AJAX request with:', { search: query, role_id, status, user_type, ajax: 1 });
-
-            $.ajax({
-                url: "{{ route('users') }}",
-                type: "GET",
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                data: {
-                    search: query,
-                    role_id: role_id,
-                    status: status,
-                    user_type: user_type,
-                    ajax: 1
-                },
-                beforeSend: function() {
-                    $input.addClass('opacity-50');
-                    console.log('Request sent...');
-                },
-                success: function(data) {
-                    console.log('Response received, length:', data.length);
-                    // Check if response is a redirect (contains login)
-                    if (data.indexOf('login') > -1 || data.indexOf('Redirecting') > -1) {
-                        console.log('Session expired, reloading page...');
-                        location.reload();
-                        return;
-                    }
-                    console.log('Response preview:', data.substring(0, 200));
-                    $input.removeClass('opacity-50');
-                    $('#userTableBody').html(data);
-                    // Show pagination info but hide controls when searching
-                    if (query.length > 0) {
-                        $('#paginationContainer nav').hide();
-                    } else {
-                        $('#paginationContainer nav').show();
-                    }
-                },
-                error: function(xhr, status, error) {
-                    $input.removeClass('opacity-50');
-                    console.error('Search error:', error);
-                    console.log('Status:', status);
-                    console.log('XHR Status:', xhr.status);
-                    // If unauthorized, reload page
-                    if (xhr.status === 401 || xhr.status === 419) {
-                        location.reload();
-                    }
-                    console.log('Response:', xhr.responseText);
-                }
-            });
-        }
-        
-        $('#searchInput').on('keyup', function(e) {
-            // If Enter key, do search immediately
-            if (e.keyCode === 13) {
-                clearTimeout(timer);
-                doSearch();
-                return;
-            }
-            
+        $('input[name="search"]').on('keyup', function() {
             clearTimeout(timer);
-            console.log('Search query:', $(this).val());
+            let query = $(this).val();
             
             timer = setTimeout(function() {
-                doSearch();
+                // Read the latest filter values at request time
+                const role_id = $('input[name="role_id"]').val();
+                const status = $('input[name="status"]').val();
+                const user_type = $('input[name="user_type"]').val();
+
+                $.ajax({
+                    url: "{{ route('users') }}",
+                    type: "GET",
+                    data: {
+                        search: query,
+                        role_id: role_id,
+                        status: status,
+                        user_type: user_type
+                    },
+                    success: function(data) {
+                        $('#userTableBody').html(data);
+                        // Hide pagination when searching
+                        if (query.length > 0) {
+                            $('#paginationContainer').hide();
+                        } else {
+                            $('#paginationContainer').show();
+                        }
+                    }
+                });
             }, 300); // Delay 300ms to prevent too many requests
         });
     });
 </script>
 
 <!-- Create User Modal -->
-<div id="createUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-10 sm:pt-16 md:pt-20 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
-    <div class="relative w-full max-w-md sm:max-w-2xl md:max-w-3xl lg:max-w-4xl mx-auto">
-        <div class="relative bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto border border-gray-100">
-            <!-- Header -->
-            <div class="flex items-center justify-between p-5 border-b border-gray-200 bg-gradient-to-r from-[#FFD700] to-yellow-400 rounded-t-xl">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm">
-                        <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-xl font-bold text-gray-800">เพิ่มผู้ใช้ใหม่</h3>
-                </div>
-                <button type="button" class="text-gray-700 bg-white/80 hover:bg-white rounded-lg text-sm w-8 h-8 inline-flex justify-center items-center transition-colors shadow-sm" data-modal-hide="createUserModal">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-            <!-- Body -->
-            <div class="p-6">
+<div id="createUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
+    <div class="relative w-full max-w-sm sm:max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto">
+        <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
+            <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center" data-modal-hide="createUserModal">
+                <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                </svg>
+                <span class="sr-only">Close modal</span>
+            </button>
+            <div class="px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+                <h3 class="mb-4 text-lg sm:text-xl font-medium text-gray-900">เพิ่มผู้ใช้ใหม่</h3>
                 <form action="{{ route('users.store') }}" method="POST">
                     @csrf
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
-                        <!-- ชื่อผู้ใช้ -->
-                        <div class="space-y-3">
-                            <label for="User_name" class="block text-sm font-semibold text-gray-700">ชื่อผู้ใช้ <span class="text-red-500">*</span></label>
-                            <input type="text" name="User_name" id="User_name" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-[#FFD700] focus:border-[#FFD700] p-3 transition-all hover:border-gray-400" placeholder="กรอกชื่อผู้ใช้" required>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="User_name" class="form-label">ชื่อผู้ใช้</label>
+                            <input type="text" name="User_name" id="User_name" class="form-input" required>
                         </div>
-                        <!-- อีเมล -->
-                        <div class="space-y-3">
-                            <label for="User_Email" class="block text-sm font-semibold text-gray-700">อีเมล <span class="text-red-500">*</span></label>
-                            <input type="email" name="User_Email" id="User_Email" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-[#FFD700] focus:border-[#FFD700] p-3 transition-all hover:border-gray-400" placeholder="example@email.com" required>
+                        <div>
+                            <label for="User_Email" class="form-label">อีเมล</label>
+                            <input type="email" name="User_Email" id="User_Email" class="form-input" required>
                         </div>
-                        <!-- รหัสผ่าน -->
-                        <div class="space-y-3">
-                            <label for="User_password" class="block text-sm font-semibold text-gray-700">รหัสผ่าน <span class="text-red-500">*</span></label>
-                            <input type="password" name="User_password" id="User_password" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-[#FFD700] focus:border-[#FFD700] p-3 transition-all hover:border-gray-400" placeholder="••••••••" required>
+                        <div>
+                            <label for="User_password" class="form-label">รหัสผ่าน</label>
+                            <input type="password" name="User_password" id="User_password" class="form-input" required>
                         </div>
-                        <!-- สิทธิ์การใช้งาน -->
-                        <div class="space-y-3">
-                            <label for="Role_id" class="block text-sm font-semibold text-gray-700">สิทธิ์การใช้งาน <span class="text-red-500">*</span></label>
-                            <select name="Role_id" id="Role_id" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-[#FFD700] focus:border-[#FFD700] p-3 transition-all hover:border-gray-400" required>
-                                <option value="">-- เลือกสิทธิ์การใช้งาน --</option>
+                        <div>
+                            <label for="Role_id" class="form-label">สิทธิ์การใช้งาน</label>
+                            <select name="Role_id" id="Role_id" class="form-select" required>
+                                <option value="">เลือกสิทธิ์</option>
                                 @foreach($roles as $role)
                                     <option value="{{ $role->Role_id }}">{{ $role->Role_name }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <!-- ประเภทบัญชี -->
-                        <div class="space-y-3 md:col-span-2">
-                            <label for="User_type" class="block text-sm font-semibold text-gray-700">ประเภทบัญชี <span class="text-red-500">*</span></label>
-                            <div class="flex gap-8 pt-1">
-                                <label class="flex items-center gap-3 cursor-pointer group">
-                                    <input type="radio" name="User_type" value="internal" class="w-4 h-4 text-[#FFD700] bg-gray-100 border-gray-300 focus:ring-[#FFD700] focus:ring-2" checked>
-                                    <span class="text-sm text-gray-700 group-hover:text-gray-900">บุคคลภายใน</span>
-                                </label>
-                                <label class="flex items-center gap-3 cursor-pointer group">
-                                    <input type="radio" name="User_type" value="external" class="w-4 h-4 text-[#FFD700] bg-gray-100 border-gray-300 focus:ring-[#FFD700] focus:ring-2">
-                                    <span class="text-sm text-gray-700 group-hover:text-gray-900">บุคคลภายนอก</span>
-                                </label>
-                            </div>
+                        <div class="md:col-span-2">
+                            <label for="User_type" class="form-label">ประเภทบัญชี</label>
+                            <select name="User_type" id="User_type" class="form-select" required>
+                                <option value="internal">บุคคลภายใน</option>
+                                <option value="external">บุคคลภายนอก</option>
+                            </select>
                         </div>
                     </div>
-                    <!-- Footer Buttons -->
-                    <div class="flex justify-end gap-3 mt-8 pt-5 border-t border-gray-200">
-                        <button type="button" data-modal-hide="createUserModal" class="px-6 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-4 focus:ring-gray-100 transition-all">
-                            ยกเลิก
-                        </button>
-                        <button type="submit" class="px-6 py-2.5 text-sm font-semibold text-gray-800 bg-[#FFD700] rounded-lg hover:bg-yellow-500 focus:ring-4 focus:ring-yellow-300 shadow-md hover:shadow-lg transition-all flex items-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                            </svg>
-                            บันทึกข้อมูล
-                        </button>
-                    </div>
+                    <button type="submit" class="w-full text-black bg-[#FFD700] hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">บันทึกข้อมูล</button>
                 </form>
             </div>
         </div>
@@ -369,97 +284,52 @@
 </div>
 
 <!-- Edit User Modal -->
-<div id="editUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-10 sm:pt-16 md:pt-20 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
-    <div class="relative w-full max-w-md sm:max-w-2xl md:max-w-3xl lg:max-w-4xl mx-auto">
-        <div class="relative bg-white rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto border border-gray-100">
-            <!-- Header -->
-            <div class="flex items-center justify-between p-5 border-b border-gray-200 bg-gradient-to-r from-blue-500 to-blue-600 rounded-t-xl">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm">
-                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-xl font-bold text-white">แก้ไขข้อมูลผู้ใช้</h3>
-                </div>
-                <button type="button" class="text-white bg-white/20 hover:bg-white/30 rounded-lg text-sm w-8 h-8 inline-flex justify-center items-center transition-colors" data-modal-hide="editUserModal">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-            <!-- Body -->
-            <div class="p-6">
+<div id="editUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
+    <div class="relative w-full max-w-sm sm:max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto">
+        <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
+            <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center" data-modal-hide="editUserModal">
+                <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                </svg>
+                <span class="sr-only">Close modal</span>
+            </button>
+            <div class="px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+                <h3 class="mb-4 text-lg sm:text-xl font-medium text-gray-900">แก้ไขข้อมูลผู้ใช้</h3>
                 <form id="editUserForm" action="" method="POST">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="User_id" id="edit_User_id">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
-                        <!-- ชื่อผู้ใช้ -->
-                        <div class="space-y-3">
-                            <label for="edit_User_name" class="block text-sm font-semibold text-gray-700">ชื่อผู้ใช้ <span class="text-red-500">*</span></label>
-                            <input type="text" name="User_name" id="edit_User_name" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 p-3 transition-all hover:border-gray-400" required>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="edit_User_name" class="form-label">ชื่อผู้ใช้</label>
+                            <input type="text" name="User_name" id="edit_User_name" class="form-input" required>
                         </div>
-                        <!-- อีเมล -->
-                        <div class="space-y-3">
-                            <label for="edit_User_Email" class="block text-sm font-semibold text-gray-700">อีเมล <span class="text-red-500">*</span></label>
-                            <input type="email" name="User_Email" id="edit_User_Email" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 p-3 transition-all hover:border-gray-400" required>
+                        <div>
+                            <label for="edit_User_Email" class="form-label">อีเมล</label>
+                            <input type="email" name="User_Email" id="edit_User_Email" class="form-input" required>
                         </div>
-                        <!-- รหัสผ่านใหม่ -->
-                        <div class="space-y-3">
-                            <label for="edit_User_password" class="block text-sm font-semibold text-gray-700">รหัสผ่านใหม่ <span class="text-gray-400 text-xs font-normal">(ไม่บังคับ)</span></label>
-                            <input type="password" name="User_password" id="edit_User_password" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 p-3 transition-all hover:border-gray-400" placeholder="เว้นว่างถ้าไม่ต้องการเปลี่ยน">
+                        <div>
+                            <label for="edit_User_password" class="form-label">รหัสผ่านใหม่ (เว้นว่างถ้าไม่ต้องการเปลี่ยน)</label>
+                            <input type="password" name="User_password" id="edit_User_password" class="form-input">
                         </div>
-                        <!-- สิทธิ์การใช้งาน -->
-                        <div class="space-y-3">
-                            <label for="edit_Role_id" class="block text-sm font-semibold text-gray-700">สิทธิ์การใช้งาน <span class="text-red-500">*</span></label>
-                            <select name="Role_id" id="edit_Role_id" class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 p-3 transition-all hover:border-gray-400" required>
-                                <option value="">-- เลือกสิทธิ์การใช้งาน --</option>
+                        <div>
+                            <label for="edit_Role_id" class="form-label">สิทธิ์การใช้งาน</label>
+                            <select name="Role_id" id="edit_Role_id" class="form-select" required>
+                                <option value="">เลือกสิทธิ์</option>
                                 @foreach($roles as $role)
                                     <option value="{{ $role->Role_id }}">{{ $role->Role_name }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <!-- ประเภทบัญชี -->
-                        <div class="space-y-3 md:col-span-2">
-                            <label class="block text-sm font-semibold text-gray-700">ประเภทบัญชี <span class="text-red-500">*</span></label>
-                            <div class="flex gap-8 pt-1">
-                                <label class="flex items-center gap-3 cursor-pointer group">
-                                    <input type="radio" name="User_type" id="edit_User_type_internal" value="internal" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 focus:ring-2">
-                                    <span class="text-sm text-gray-700 group-hover:text-gray-900">บุคคลภายใน</span>
-                                </label>
-                                <label class="flex items-center gap-3 cursor-pointer group">
-                                    <input type="radio" name="User_type" id="edit_User_type_external" value="external" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 focus:ring-2">
-                                    <span class="text-sm text-gray-700 group-hover:text-gray-900">บุคคลภายนอก</span>
-                                </label>
-                            </div>
+                        <div class="md:col-span-2">
+                            <label for="edit_User_type" class="form-label">ประเภทบัญชี</label>
+                            <select name="User_type" id="edit_User_type" class="form-select" required>
+                                <option value="internal">บุคคลภายใน</option>
+                                <option value="external">บุคคลภายนอก</option>
+                            </select>
                         </div>
                     </div>
-                    <!-- Footer Buttons -->
-                    <div class="flex justify-end gap-3 mt-8 pt-5 border-t border-gray-200">
-                        <button type="button" data-modal-hide="editUserModal" class="px-6 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-4 focus:ring-gray-100 transition-all">
-                            ยกเลิก
-                        </button>
-                        <button type="submit" class="px-6 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 shadow-md hover:shadow-lg transition-all flex items-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                            </svg>
-                            บันทึกการแก้ไข
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
-                        <button type="button" data-modal-hide="editUserModal" class="text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-gray-200 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2.5 hover:text-gray-900 focus:z-10">ยกเลิก</button>
-                        <button type="submit" class="text-black bg-[#FFD700] hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-yellow-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center shadow-sm hover:shadow transition-all">บันทึกการแก้ไข</button>
-                    </div>
+                    <button type="submit" class="w-full text-black bg-[#FFD700] hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">บันทึกการแก้ไข</button>
                 </form>
             </div>
         </div>
@@ -549,13 +419,7 @@
         document.getElementById('edit_User_name').value = user.User_name;
         document.getElementById('edit_User_Email').value = user.User_Email;
         document.getElementById('edit_Role_id').value = user.Role_id;
-        
-        // Set User_type radio button
-        if (user.User_type === 'internal') {
-            document.getElementById('edit_User_type_internal').checked = true;
-        } else {
-            document.getElementById('edit_User_type_external').checked = true;
-        }
+        document.getElementById('edit_User_type').value = user.User_type;
         
         // Update form action URL
         let form = document.getElementById('editUserForm');

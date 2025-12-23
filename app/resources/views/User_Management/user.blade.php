@@ -4,23 +4,32 @@
 
 <div class="mx-4 sm:mx-6 md:mx-8 my-4 flex flex-col gap-4">
 
-    <!-- Filter Section -->
+    <!-- Filter Section: กล่องค้นหา + ปุ่มตัวกรอง (role, status, user type, import, add) -->
     <div class="bg-white border-2 border-gray-800 rounded-lg shadow-lg p-2 sm:p-2">
         <div class="toolbar">
+            <!-- Search container: ฟอร์ม GET สำหรับการค้นหา (ส่งเป็น query string) -->
             <div class="search-container">
                 <form action="{{ route('users') }}" method="GET" class="relative w-full">
+                    <!-- search icon -->
                     <div class="search-icon-wrapper">
                         <svg class="search-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z"/>
                         </svg>
                     </div>
+
+                    <!-- Hidden inputs เก็บ filter ปัจจุบัน เพื่อส่งร่วมกับการค้นหา -->
                     <input type="hidden" name="role_id" value="{{ request('role_id') }}">
                     <input type="hidden" name="status" value="{{ request('status') }}">
                     <input type="hidden" name="user_type" value="{{ request('user_type') }}">
+
+                    <!-- Search input: ผู้ใช้พิมพ์แล้วส่ง form หรือ AJAX keyup -->
                     <input type="text" name="search" value="{{ request('search') }}" class="search-input text-xs sm:text-sm" placeholder="ค้นหาชื่อหรืออีเมล">
                 </form>
             </div>
+
+            <!-- Toolbar actions: ปุ่ม dropdown และ action buttons -->
             <div class="toolbar-actions grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+                <!-- Role dropdown: เปลี่ยนกรองตาม role -->
                 <div class="relative col-span-2 sm:col-span-1">
                     <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="btn-primary w-full sm:w-auto flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                         <span class="truncate mr-2">{{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }}</span>
@@ -28,7 +37,8 @@
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
                         </svg>
                     </button>
-                    <!-- Dropdown menu -->
+
+                    <!-- Role dropdown menu: ลิงก์จะส่งค่า query ที่เหมาะสมกลับไปยัง route users -->
                     <div id="roleDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-lg w-44 absolute mt-2">
                         <ul class="py-2 text-sm text-gray-700" aria-labelledby="dropdownDefaultButton">
                           <li>
@@ -48,6 +58,7 @@
                     </div>
                 </div>
 
+                <!-- Status dropdown: กรองตามสถานะการใช้งาน -->
                 <div class="relative col-span-2 sm:col-span-1">
                     <button id="statusDropdownButton" data-dropdown-toggle="statusDropdown" class="btn-primary w-full sm:w-auto flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                         <span class="truncate mr-2">
@@ -63,6 +74,8 @@
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
                         </svg>
                     </button>
+
+                    <!-- Status dropdown menu -->
                     <div id="statusDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-lg w-44 absolute mt-2">
                         <ul class="py-2 text-sm text-gray-700">
                             <li>
@@ -78,6 +91,7 @@
                     </div>
                 </div>
 
+                <!-- User type dropdown: กรองประเภทบัญชี -->
                 <div class="relative col-span-2 sm:col-span-1">
                     <button id="userTypeDropdownButton" data-dropdown-toggle="userTypeDropdown" class="btn-primary w-full sm:w-auto flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                         <span class="truncate mr-2">
@@ -93,6 +107,8 @@
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
                         </svg>
                     </button>
+
+                    <!-- User type dropdown menu -->
                     <div id="userTypeDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-lg w-44 absolute mt-2">
                         <ul class="py-2 text-sm text-gray-700">
                             <li>
@@ -108,6 +124,7 @@
                     </div>
                 </div>
 
+                <!-- Import & Create buttons -->
                 <button data-modal-target="importUserModal" data-modal-toggle="importUserModal" class="btn-primary col-span-1 sm:col-span-1 flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose whitespace-nowrap" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                     <i data-lucide="upload" class="w-4 h-4 mr-1"></i>
                     Import
@@ -119,11 +136,12 @@
         </div>
     </div>
 
-    <!-- Table Section -->
+    <!-- Table Section: แสดงตารางผู้ใช้ -->
     <div class="bg-white border-2 border-gray-800 rounded-lg shadow-lg p-3 sm:p-4 flex-1 flex flex-col">
-        <!-- Table -->
+        <!-- Table wrapper: ให้ scroll ได้ทั้งแนวตั้งและแนวนอน -->
         <div class="overflow-x-auto overflow-y-auto flex-1" style="max-height: calc(100vh - 320px); min-height: 300px;">
             <table class="w-full text-sm text-left text-gray-700">
+                <!-- Table header: หัวคอลัมน์ คงตำแหน่งด้วย sticky -->
                 <thead class="text-xs text-gray-700 uppercase bg-[#FFD700] sticky top-0 z-10">
                     <tr>
                         <th scope="col" class="px-3 sm:px-6 py-3 text-center whitespace-nowrap">ลำดับ</th>
@@ -135,17 +153,20 @@
                         <th scope="col" class="px-3 sm:px-6 py-3 text-center whitespace-nowrap">จัดการ</th>
                     </tr>
                 </thead>
+
+                <!-- Table body: include partial ที่มี rows ของตาราง -->
                 <tbody id="userTableBody">
-                    @include('User_Management.user_table')
+                    @include('User_Management.user_table') <!-- partial: rows และปุ่มจัดการแต่ละรายการ -->
                 </tbody>
             </table>
         </div>
 
-        <!-- Pagination -->
+        <!-- Pagination: แสดงข้อมูลหน้าและปุ่มเปลี่ยนหน้า -->
         <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3" id="paginationContainer">
             <div class="text-xs sm:text-sm text-gray-600 order-2 sm:order-1">
                 แสดง {{ $users->firstItem() ?? 0 }} - {{ $users->lastItem() ?? 0 }} จาก {{ $users->total() }} รายการ
             </div>
+
             @if ($users->hasPages())
             <nav class="flex items-center gap-1 sm:gap-2 order-1 sm:order-2 flex-wrap justify-center">
                 {{-- Previous Page Link --}}
@@ -155,7 +176,7 @@
                     <a href="{{ $users->previousPageUrl() }}" class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">ก่อนหน้า</a>
                 @endif
 
-                {{-- Pagination Elements --}}
+                {{-- Pagination Elements: แสดงหมายเลขหน้าแบบย่อ --}}
                 @php
                     $start = max(1, $users->currentPage() - 1);
                     $end = min($users->lastPage(), $users->currentPage() + 1);
@@ -197,33 +218,34 @@
 
 <script>
     /**
-     * Confirm before toggling user status.
-     * If user confirms, call toggleUserStatus; otherwise revert checkbox.
+     * confirmToggle:
+     * - แสดง confirm dialog ก่อนเปลี่ยนสถานะผู้ใช้
+     * - ถ้าผู้ใช้กดยืนยัน จะเรียก toggleUserStatus()
+     * - ถ้ายกเลิก จะ revert checkbox กลับเป็นสถานะเดิม
      */
     function confirmToggle(checkbox, userId) {
         const willActivate = checkbox.checked;
         const actionText = willActivate ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
         const confirmMsg = `ยืนยันการ${actionText}ผู้ใช้หรือไม่?`;
 
-        // Use native confirm dialog for simplicity
         if (!window.confirm(confirmMsg)) {
-            // Revert visual state
-            checkbox.checked = !willActivate;
+            checkbox.checked = !willActivate; // revert
             return;
         }
 
-        // Proceed with AJAX toggle
         toggleUserStatus(userId, willActivate);
     }
 
     $(document).ready(function() {
         let timer;
+
+        // Live search: ฟัง event keyup บน input ชื่อ "search"
         $('input[name="search"]').on('keyup', function() {
             clearTimeout(timer);
             let query = $(this).val();
             
             timer = setTimeout(function() {
-                // Read the latest filter values at request time
+                // อ่านค่า filter ปัจจุบันก่อนส่ง request
                 const role_id = $('input[name="role_id"]').val();
                 const status = $('input[name="status"]').val();
                 const user_type = $('input[name="user_type"]').val();
@@ -236,11 +258,13 @@
                         role_id: role_id,
                         status: status,
                         user_type: user_type,
-                        ajax: true
+                        ajax: true // สำคัญ: แจ้งให้ Controller คืน partial view เท่านั้น (ไม่ส่งทั้งหน้า)
                     },
                     success: function(data) {
+                        // แทนที่ tbody ด้วย partial ที่ Controller คืนมา
                         $('#userTableBody').html(data);
-                        // Hide pagination when searching
+
+                        // ซ่อน/แสดง pagination เมื่อค้นหาหรือไม่ค้นหา
                         if (query.length > 0) {
                             $('#paginationContainer').hide();
                         } else {
@@ -248,45 +272,47 @@
                         }
                     }
                 });
-            }, 300); // Delay 300ms to prevent too many requests
+            }, 300); // debounce 300ms เพื่อลดจำนวน request
         });
     });
 </script>
 
-<!-- Create User Modal -->
+<!-- Create User Modal: ฟอร์มเพิ่มผู้ใช้ (ขยายกว้างและ input ใหญ่ขึ้นเพื่อกรอก email ยาวๆ ได้) -->
 <div id="createUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
     <div class="relative w-full max-w-sm sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto">
         <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
+            <!-- Close button -->
             <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center" data-modal-hide="createUserModal">
                 <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
                 </svg>
                 <span class="sr-only">Close modal</span>
             </button>
+
             <div class="px-6 py-6 sm:px-8 sm:py-8 lg:px-10">
                 <h3 class="mb-6 text-lg sm:text-xl font-bold text-gray-900">เพิ่มผู้ใช้ใหม่</h3>
                 <form action="{{ route('users.store') }}" method="POST" class="space-y-5">
                     @csrf
                     
-                    {{-- ชื่อผู้ใช้ --}}
+                    {{-- Username --}}
                     <div class="space-y-2">
                         <label for="User_name" class="block text-sm font-medium text-gray-700">ชื่อผู้ใช้</label>
                         <input type="text" name="User_name" id="User_name" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="กรอกชื่อผู้ใช้" required>
                     </div>
                     
-                    {{-- อีเมล --}}
+                    {{-- Email --}}
                     <div class="space-y-2">
                         <label for="User_Email" class="block text-sm font-medium text-gray-700">อีเมล</label>
                         <input type="email" name="User_Email" id="User_Email" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="example@email.com" required>
                     </div>
                     
-                    {{-- รหัสผ่าน --}}
+                    {{-- Password --}}
                     <div class="space-y-2">
                         <label for="User_password" class="block text-sm font-medium text-gray-700">รหัสผ่าน</label>
                         <input type="password" name="User_password" id="User_password" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="กรอกรหัสผ่าน" required>
                     </div>
                     
-                    {{-- สิทธิ์การใช้งาน & ประเภทบัญชี --}}
+                    {{-- Role & User type (สองคอลัมน์) --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="space-y-2">
                             <label for="Role_id" class="block text-sm font-medium text-gray-700">สิทธิ์การใช้งาน</label>
@@ -315,16 +341,18 @@
     </div>
 </div>
 
-<!-- Edit User Modal -->
+<!-- Edit User Modal: ฟอร์มแก้ไข (เหมือน create แต่มีค่าเริ่มต้น และส่งไปยัง route update) -->
 <div id="editUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
     <div class="relative w-full max-w-sm sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto">
         <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
+            <!-- Close button -->
             <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center" data-modal-hide="editUserModal">
                 <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
                 </svg>
                 <span class="sr-only">Close modal</span>
             </button>
+
             <div class="px-6 py-6 sm:px-8 sm:py-8 lg:px-10">
                 <h3 class="mb-6 text-lg sm:text-xl font-bold text-gray-900">แก้ไขข้อมูลผู้ใช้</h3>
                 <form id="editUserForm" action="" method="POST" class="space-y-5">
@@ -332,25 +360,25 @@
                     @method('PUT')
                     <input type="hidden" name="User_id" id="edit_User_id">
                     
-                    {{-- ชื่อผู้ใช้ --}}
+                    {{-- Username --}}
                     <div class="space-y-2">
                         <label for="edit_User_name" class="block text-sm font-medium text-gray-700">ชื่อผู้ใช้</label>
                         <input type="text" name="User_name" id="edit_User_name" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="กรอกชื่อผู้ใช้" required>
                     </div>
                     
-                    {{-- อีเมล --}}
+                    {{-- Email --}}
                     <div class="space-y-2">
                         <label for="edit_User_Email" class="block text-sm font-medium text-gray-700">อีเมล</label>
                         <input type="email" name="User_Email" id="edit_User_Email" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="example@email.com" required>
                     </div>
                     
-                    {{-- รหัสผ่านใหม่ --}}
+                    {{-- New password (optional) --}}
                     <div class="space-y-2">
                         <label for="edit_User_password" class="block text-sm font-medium text-gray-700">รหัสผ่านใหม่</label>
                         <input type="password" name="User_password" id="edit_User_password" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="เว้นว่างถ้าไม่ต้องการเปลี่ยน">
                     </div>
                     
-                    {{-- สิทธิ์การใช้งาน & ประเภทบัญชี --}}
+                    {{-- Role & User type --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="space-y-2">
                             <label for="edit_Role_id" class="block text-sm font-medium text-gray-700">สิทธิ์การใช้งาน</label>
@@ -379,7 +407,7 @@
     </div>
 </div>
 
-<!-- Import User Modal -->
+<!-- Import User Modal (file upload) -->
 <div id="importUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
     <div class="relative w-full max-w-xs sm:max-w-sm md:max-w-md mx-auto">
         <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
@@ -438,6 +466,9 @@
 </div>
 
 <script>
+    /**
+     * handleFileSelect: แสดงชื่อไฟล์เมื่อเลือกไฟล์สำหรับ import
+     */
     function handleFileSelect(input) {
         const placeholder = document.getElementById('upload-placeholder');
         const fileSelected = document.getElementById('file-selected');
@@ -457,6 +488,11 @@
 </script>
 
 <script>
+    /**
+     * openEditModal:
+     * - เติมค่าฟอร์มแก้ไขจาก object user ที่รับมา (จาก AJAX หรือ data-* attribute)
+     * - ตั้ง action ของฟอร์มให้ชี้ไปยัง route update ของ user นั้นๆ
+     */
     function openEditModal(user) {
         document.getElementById('edit_User_id').value = user.User_id;
         document.getElementById('edit_User_name').value = user.User_name;
@@ -464,12 +500,16 @@
         document.getElementById('edit_Role_id').value = user.Role_id;
         document.getElementById('edit_User_type').value = user.User_type;
         
-        // Update form action URL
+        // Update form action URL (replace :id placeholder)
         let form = document.getElementById('editUserForm');
         form.action = "{{ route('users.update', ':id') }}".replace(':id', user.User_id);
     }
 
-    // Toggle user status function
+    /**
+     * toggleUserStatus:
+     * - ส่ง AJAX เพื่ออัพเดตสถานะผู้ใช้ที่ backend
+     * - อัปเดตข้อความสถานะบนหน้า และแสดง alert สำเร็จ/ล้มเหลว
+     */
     function toggleUserStatus(userId, isActive) {
         const status = isActive ? 1 : 0;
         
@@ -482,10 +522,10 @@
                 User_status: status
             },
             success: function(response) {
-                // Update status text
+                // Update status text in table row
                 $(`.status-text-${userId}`).text(isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน');
                 
-                // Show success message using shared function
+                // Build success alert HTML and show via shared showAlert()
                 const alertHtml = `
                     <div class="bg-green-50 border-l-4 border-green-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
                         <div class="flex items-start gap-3">
@@ -507,11 +547,11 @@
                 showAlert(alertHtml);
             },
             error: function(xhr) {
-                // Revert the toggle on error
+                // Revert checkbox visual state on error
                 const checkbox = $(`.status-toggle[data-user-id="${userId}"]`);
                 checkbox.prop('checked', !isActive);
                 
-                // Show error message using shared function
+                // Error alert
                 const alertHtml = `
                     <div class="bg-red-50 border-l-4 border-red-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
                         <div class="flex items-start gap-3">
@@ -535,14 +575,14 @@
         });
     }
 
-    // Initialize Flowbite modals when page loads
+    // Initialize UI helpers on DOMContentLoaded
     document.addEventListener('DOMContentLoaded', function() {
-        // Re-initialize Flowbite components
+        // Re-init any Flowbite components if available
         if (typeof initFlowbite !== 'undefined') {
             initFlowbite();
         }
         
-        // Add click handler for alert close buttons
+        // Close handler for alerts (delegated)
         $(document).on('click', '[data-alert-close]', function() {
             $(this).closest('[data-alert]').remove();
         });

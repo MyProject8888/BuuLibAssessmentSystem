@@ -254,7 +254,7 @@
 
 <!-- Create User Modal -->
 <div id="createUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
-    <div class="relative w-full max-w-sm sm:max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto">
+    <div class="relative w-full max-w-sm sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto">
         <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
             <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center" data-modal-hide="createUserModal">
                 <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
@@ -262,41 +262,52 @@
                 </svg>
                 <span class="sr-only">Close modal</span>
             </button>
-            <div class="px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-                <h3 class="mb-4 text-lg sm:text-xl font-medium text-gray-900">เพิ่มผู้ใช้ใหม่</h3>
-                <form action="{{ route('users.store') }}" method="POST">
+            <div class="px-6 py-6 sm:px-8 sm:py-8 lg:px-10">
+                <h3 class="mb-6 text-lg sm:text-xl font-bold text-gray-900">เพิ่มผู้ใช้ใหม่</h3>
+                <form action="{{ route('users.store') }}" method="POST" class="space-y-5">
                     @csrf
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                        <div>
-                            <label for="User_name" class="form-label">ชื่อผู้ใช้</label>
-                            <input type="text" name="User_name" id="User_name" class="form-input" required>
-                        </div>
-                        <div>
-                            <label for="User_Email" class="form-label">อีเมล</label>
-                            <input type="email" name="User_Email" id="User_Email" class="form-input" required>
-                        </div>
-                        <div>
-                            <label for="User_password" class="form-label">รหัสผ่าน</label>
-                            <input type="password" name="User_password" id="User_password" class="form-input" required>
-                        </div>
-                        <div>
-                            <label for="Role_id" class="form-label">สิทธิ์การใช้งาน</label>
-                            <select name="Role_id" id="Role_id" class="form-select" required>
+                    
+                    {{-- ชื่อผู้ใช้ --}}
+                    <div class="space-y-2">
+                        <label for="User_name" class="block text-sm font-medium text-gray-700">ชื่อผู้ใช้</label>
+                        <input type="text" name="User_name" id="User_name" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="กรอกชื่อผู้ใช้" required>
+                    </div>
+                    
+                    {{-- อีเมล --}}
+                    <div class="space-y-2">
+                        <label for="User_Email" class="block text-sm font-medium text-gray-700">อีเมล</label>
+                        <input type="email" name="User_Email" id="User_Email" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="example@email.com" required>
+                    </div>
+                    
+                    {{-- รหัสผ่าน --}}
+                    <div class="space-y-2">
+                        <label for="User_password" class="block text-sm font-medium text-gray-700">รหัสผ่าน</label>
+                        <input type="password" name="User_password" id="User_password" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="กรอกรหัสผ่าน" required>
+                    </div>
+                    
+                    {{-- สิทธิ์การใช้งาน & ประเภทบัญชี --}}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <label for="Role_id" class="block text-sm font-medium text-gray-700">สิทธิ์การใช้งาน</label>
+                            <select name="Role_id" id="Role_id" class="form-select h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" required>
                                 <option value="">เลือกสิทธิ์</option>
                                 @foreach($roles as $role)
                                     <option value="{{ $role->Role_id }}">{{ $role->Role_name }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="md:col-span-2">
-                            <label for="User_type" class="form-label">ประเภทบัญชี</label>
-                            <select name="User_type" id="User_type" class="form-select" required>
+                        <div class="space-y-2">
+                            <label for="User_type" class="block text-sm font-medium text-gray-700">ประเภทบัญชี</label>
+                            <select name="User_type" id="User_type" class="form-select h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" required>
+                                <option value="">เลือกประเภท</option>
                                 <option value="internal">บุคคลภายใน</option>
                                 <option value="external">บุคคลภายนอก</option>
                             </select>
                         </div>
                     </div>
-                    <button type="submit" class="w-full text-black bg-[#FFD700] hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">บันทึกข้อมูล</button>
+                    
+                    {{-- Submit Button --}}
+                    <button type="submit" class="w-full mt-6 text-black bg-[#FFD700] hover:bg-yellow-500 active:bg-yellow-600 focus:ring-4 focus:outline-none focus:ring-yellow-300 font-semibold rounded-lg text-base py-3 transition-colors duration-200">บันทึกข้อมูล</button>
                 </form>
             </div>
         </div>
@@ -305,7 +316,7 @@
 
 <!-- Edit User Modal -->
 <div id="editUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
-    <div class="relative w-full max-w-sm sm:max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto">
+    <div class="relative w-full max-w-sm sm:max-w-2xl md:max-w-4xl lg:max-w-5xl mx-auto">
         <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
             <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center" data-modal-hide="editUserModal">
                 <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
@@ -313,43 +324,54 @@
                 </svg>
                 <span class="sr-only">Close modal</span>
             </button>
-            <div class="px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-                <h3 class="mb-4 text-lg sm:text-xl font-medium text-gray-900">แก้ไขข้อมูลผู้ใช้</h3>
-                <form id="editUserForm" action="" method="POST">
+            <div class="px-6 py-6 sm:px-8 sm:py-8 lg:px-10">
+                <h3 class="mb-6 text-lg sm:text-xl font-bold text-gray-900">แก้ไขข้อมูลผู้ใช้</h3>
+                <form id="editUserForm" action="" method="POST" class="space-y-5">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="User_id" id="edit_User_id">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                        <div>
-                            <label for="edit_User_name" class="form-label">ชื่อผู้ใช้</label>
-                            <input type="text" name="User_name" id="edit_User_name" class="form-input" required>
-                        </div>
-                        <div>
-                            <label for="edit_User_Email" class="form-label">อีเมล</label>
-                            <input type="email" name="User_Email" id="edit_User_Email" class="form-input" required>
-                        </div>
-                        <div>
-                            <label for="edit_User_password" class="form-label">รหัสผ่านใหม่ (เว้นว่างถ้าไม่ต้องการเปลี่ยน)</label>
-                            <input type="password" name="User_password" id="edit_User_password" class="form-input">
-                        </div>
-                        <div>
-                            <label for="edit_Role_id" class="form-label">สิทธิ์การใช้งาน</label>
-                            <select name="Role_id" id="edit_Role_id" class="form-select" required>
+                    
+                    {{-- ชื่อผู้ใช้ --}}
+                    <div class="space-y-2">
+                        <label for="edit_User_name" class="block text-sm font-medium text-gray-700">ชื่อผู้ใช้</label>
+                        <input type="text" name="User_name" id="edit_User_name" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="กรอกชื่อผู้ใช้" required>
+                    </div>
+                    
+                    {{-- อีเมล --}}
+                    <div class="space-y-2">
+                        <label for="edit_User_Email" class="block text-sm font-medium text-gray-700">อีเมล</label>
+                        <input type="email" name="User_Email" id="edit_User_Email" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="example@email.com" required>
+                    </div>
+                    
+                    {{-- รหัสผ่านใหม่ --}}
+                    <div class="space-y-2">
+                        <label for="edit_User_password" class="block text-sm font-medium text-gray-700">รหัสผ่านใหม่</label>
+                        <input type="password" name="User_password" id="edit_User_password" class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" placeholder="เว้นว่างถ้าไม่ต้องการเปลี่ยน">
+                    </div>
+                    
+                    {{-- สิทธิ์การใช้งาน & ประเภทบัญชี --}}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <label for="edit_Role_id" class="block text-sm font-medium text-gray-700">สิทธิ์การใช้งาน</label>
+                            <select name="Role_id" id="edit_Role_id" class="form-select h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" required>
                                 <option value="">เลือกสิทธิ์</option>
                                 @foreach($roles as $role)
                                     <option value="{{ $role->Role_id }}">{{ $role->Role_name }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="md:col-span-2">
-                            <label for="edit_User_type" class="form-label">ประเภทบัญชี</label>
-                            <select name="User_type" id="edit_User_type" class="form-select" required>
+                        <div class="space-y-2">
+                            <label for="edit_User_type" class="block text-sm font-medium text-gray-700">ประเภทบัญชี</label>
+                            <select name="User_type" id="edit_User_type" class="form-select h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500" required>
+                                <option value="">เลือกประเภท</option>
                                 <option value="internal">บุคคลภายใน</option>
                                 <option value="external">บุคคลภายนอก</option>
                             </select>
                         </div>
                     </div>
-                    <button type="submit" class="w-full text-black bg-[#FFD700] hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">บันทึกการแก้ไข</button>
+                    
+                    {{-- Submit Button --}}
+                    <button type="submit" class="w-full mt-6 text-black bg-[#FFD700] hover:bg-yellow-500 active:bg-yellow-600 focus:ring-4 focus:outline-none focus:ring-yellow-300 font-semibold rounded-lg text-base py-3 transition-colors duration-200">บันทึกการแก้ไข</button>
                 </form>
             </div>
         </div>

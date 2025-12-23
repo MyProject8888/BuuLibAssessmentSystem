@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="mb-4 mt-4">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-blue-900 p-2 sm:p-3 rounded-lg">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-blue-900 p-2 rounded-lg">
 
         <div class="search-container w-full sm:w-auto sm:flex-1 sm:max-w-md">
             <div class="relative w-full">
@@ -13,7 +13,7 @@
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
                         </svg>
                     </div>
-                    <input id="searchInput" ajax-filter type="text" value="{{ request('search') }}" name="search" class="block w-full p-2 pl-10 text-xs sm:text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 h-10" placeholder="ค้นหาชื่อแบบประเมิน...">
+                    <input id="searchInput" type="text" value="{{ request('search') }}" name="search" class="block w-full p-2 pl-10 text-xs sm:text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 h-10" placeholder="ค้นหาชื่อแบบประเมิน...">
                 </form>
             </div>
         </div>
@@ -41,7 +41,7 @@
                 <div id="Dropdown" class="z-50 hidden bg-white rounded-lg shadow-lg w-44 absolute right-0 mt-2 border border-gray-100">
                     <ul class="py-2 text-sm text-gray-700">
                         <li>
-                            <a href="{{ request()->fullUrlWithQuery(['status' => 'all']) }}" class="block px-4 py-2 hover:bg-yellow-100 ajax-filter">ทั้งหมด</a>
+                            <a href="{{ route('overview', request()->except('status')) }}" class="block px-4 py-2 hover:bg-yellow-100 ajax-filter">ทั้งหมด</a>
                         </li>
                         <li>
                             <a href="{{ request()->fullUrlWithQuery(['status' => 'pending']) }}" class="block px-4 py-2 hover:bg-yellow-100 ajax-filter">ที่ต้องทำ</a>
@@ -66,7 +66,7 @@
 </div>
 
 <div id="tableOverview">
-    <div class="overflow-x-auto overflow-y-auto max-h-125 border-[#000000] rounded-lg">
+    <div class="overflow-x-auto overflow-y-auto max-h-10 rounded-lg">
         <table class="w-full text-sm text-gray-800">
             <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
                 <tr>
@@ -179,30 +179,13 @@
     </div>
 </div>
 <script>
-    // 1. Dropdown Toggle Logic (UI Only)
-    const dropdownButton = document.getElementById('dropdownDefaultButton');
-    const dropdownMenu = document.getElementById('Dropdown');
-
-    if (dropdownButton && dropdownMenu) {
-        dropdownButton.addEventListener('click', (e) => {
-            e.stopPropagation(); // กันไม่ให้ event bubble ไปที่ document
-            dropdownMenu.classList.toggle('hidden');
-        });
-
-        document.addEventListener('click', (e) => {
-            if (!dropdownButton.contains(e.target) && !dropdownMenu.contains(e.target)) {
-                dropdownMenu.classList.add('hidden');
-            }
-        });
-    }
-
-    // 2. AJAX Logic
     (function() {
-        const wrapperTable = 'tableOverview'; // ID ของกล่องที่จะอัปเดต
-        const searchInput = document.getElementById('searchInput');
-        const dateInput = document.getElementById('dateFilter');
 
-        // ฟังก์ชันหน่วงเวลา (Debounce)
+        // =============== 2. Search AJAX Only ===============
+        const searchInput = document.getElementById('searchInput');
+        const wrapperTable = 'tableOverview';
+
+        // Debounce Function
         const debounce = (fn, wait) => {
             let t;
             return (...a) => {
@@ -211,10 +194,9 @@
             }
         };
 
-        // ฟังก์ชันดึงข้อมูลใหม่
+        // Fetch และแทนที่เฉพาะตาราง
         async function fetchAndReplace(url, pushState = true) {
             try {
-                // เพิ่ม Overlay หรือ Loading state ตรงนี้ได้ถ้าต้องการ
                 const res = await fetch(url, {
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest'
@@ -226,50 +208,50 @@
                 const parser = new DOMParser();
                 const doc = parser.parseFromString(txt, 'text/html');
 
-                // เปลี่ยนเนื้อหาใน Wrapper (ตาราง + Pagination)
+                // เปลี่ยนเฉพาะตาราง
                 const newWrap = doc.getElementById(wrapperTable);
                 const oldWrap = document.getElementById(wrapperTable);
                 if (newWrap && oldWrap) {
                     oldWrap.innerHTML = newWrap.innerHTML;
                 }
 
-                // อัปเดตส่วนปุ่ม Filter (เพื่อให้ชื่อปุ่มเปลี่ยนตามค่าที่เลือก)
-                const newBtnText = doc.getElementById('dropdownText');
-                const oldBtnText = document.getElementById('dropdownText');
-                if (newBtnText && oldBtnText) oldBtnText.innerHTML = newBtnText.innerHTML;
-
-                // อัปเดตปุ่ม Clear Filter (ถ้ามี)
-                const newFilterContainer = doc.querySelector('.flex.flex-wrap.gap-2'); // จับ Parent ของปุ่ม
-                const oldFilterContainer = document.querySelector('.flex.flex-wrap.gap-2');
-                if (newFilterContainer && oldFilterContainer) oldFilterContainer.innerHTML = newFilterContainer.innerHTML;
-
-
-                // ปิด Dropdown ถ้าเปิดอยู่
-                if (dropdownMenu) dropdownMenu.classList.add('hidden');
-
                 if (pushState) history.pushState(null, '', url);
 
             } catch (e) {
                 console.error('AJAX Error:', e);
-                // ถ้า Error ให้ Redirect ปกติ (Fallback)
                 window.location.href = url;
             }
         }
 
-        // Event: Search Input (พิมพ์แล้วรอ 0.5วิ)
+        // Search Input Event
         if (searchInput) {
             const doSearch = debounce(() => {
                 const params = new URLSearchParams(window.location.search);
-                params.set('search', searchInput.value || '');
-                // Reset page เมื่อค้นหาใหม่
+                const searchValue = searchInput.value.trim();
+
+                if (searchValue) {
+                    params.set('search', searchValue);
+                } else {
+                    params.delete('search');
+                }
                 params.delete('page');
+
                 fetchAndReplace(`${window.location.pathname}?${params.toString()}`);
             }, 500);
 
             searchInput.addEventListener('input', doSearch);
         }
 
-        // Event: Date Input (เปลี่ยนวันที่ปุ๊บ โหลดปั๊บ)
+        // Browser Back/Forward
+        window.addEventListener('popstate', () => {
+            fetchAndReplace(window.location.href, false);
+        });
+
+        // =============== 3. Date และ Dropdown ใช้แบบปกติ (Reload หน้า) ===============
+        // ไม่ต้องทำอะไร เพราะ <a> และ <input type="date"> จะทำงานปกติ
+        // แค่ต้องแน่ใจว่า date input มี onchange ที่ submit form หรือ redirect
+
+        const dateInput = document.getElementById('dateFilter');
         if (dateInput) {
             dateInput.addEventListener('change', () => {
                 const params = new URLSearchParams(window.location.search);
@@ -278,29 +260,10 @@
                 } else {
                     params.delete('date');
                 }
-                params.delete('page'); // Reset page
-                fetchAndReplace(`${window.location.pathname}?${params.toString()}`);
+                params.delete('page');
+                window.location.href = `${window.location.pathname}?${params.toString()}`;
             });
         }
-
-        // Event: Click Interception (สำหรับ Pagination และ Dropdown Links)
-        document.addEventListener('click', function(e) {
-            // หา Link ที่เป็น ajax-filter หรือ Link ที่อยู่ใน Pagination
-            const link = e.target.closest('a.ajax-filter') || e.target.closest('.ajax-pagination a');
-
-            if (link) {
-                e.preventDefault(); // ห้ามเปลี่ยนหน้า
-                const href = link.getAttribute('href');
-                if (href && href !== '#') {
-                    fetchAndReplace(href);
-                }
-            }
-        });
-
-        // Event: Back/Forward Browser Button
-        window.addEventListener('popstate', () => {
-            fetchAndReplace(window.location.href, false);
-        });
 
     })();
 

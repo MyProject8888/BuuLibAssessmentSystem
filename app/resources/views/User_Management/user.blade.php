@@ -196,6 +196,26 @@
 </div>
 
 <script>
+    /**
+     * Confirm before toggling user status.
+     * If user confirms, call toggleUserStatus; otherwise revert checkbox.
+     */
+    function confirmToggle(checkbox, userId) {
+        const willActivate = checkbox.checked;
+        const actionText = willActivate ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
+        const confirmMsg = `ยืนยันการ${actionText}ผู้ใช้หรือไม่?`;
+
+        // Use native confirm dialog for simplicity
+        if (!window.confirm(confirmMsg)) {
+            // Revert visual state
+            checkbox.checked = !willActivate;
+            return;
+        }
+
+        // Proceed with AJAX toggle
+        toggleUserStatus(userId, willActivate);
+    }
+
     $(document).ready(function() {
         let timer;
         $('input[name="search"]').on('keyup', function() {

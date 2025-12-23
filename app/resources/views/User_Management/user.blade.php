@@ -235,7 +235,8 @@
                         search: query,
                         role_id: role_id,
                         status: status,
-                        user_type: user_type
+                        user_type: user_type,
+                        ajax: true
                     },
                     success: function(data) {
                         $('#userTableBody').html(data);

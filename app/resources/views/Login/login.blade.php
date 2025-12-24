@@ -1,7 +1,7 @@
 @extends('Layouts.HeadLayout')
 @section('content')
 
-<div class="bg-gray-50 h-screen flex flex-col">
+<div class="bg-gray-50 h-screen flex flex-col md:flex-row">
 
     <div class="flex-1 grid md:grid-cols-2">
         <div class="relative hidden md:block bg-gray-200">
@@ -12,7 +12,7 @@
             </div>
         </div>
 
-        <div class="bg-white flex items-center justify-center p-8">
+        <div class="flex items-center justify-center p-8">
             <div class="w-full max-w-md space-y-8">
 
                 <form class="space-y-6" action="{{ route('login') }}" method="POST">

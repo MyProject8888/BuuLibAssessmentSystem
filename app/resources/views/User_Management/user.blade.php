@@ -454,15 +454,14 @@
                             </svg>
                             Template
                         </a>
-                        <button type="button" id="importPreviewBtn" class="py-2.5 px-5 text-sm font-medium text-black bg-[#FFD700] rounded-lg hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-yellow-300">
-                            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        <!-- Loading indicator (hidden by default) -->
+                        <div id="importLoading" class="hidden py-2.5 px-5 text-sm font-medium text-gray-700">
+                            <svg class="animate-spin h-5 w-5 inline mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                             </svg>
-                            ทำการ Preview
-                        </button>
-                        <button type="button" id="importSubmitBtn" class="py-2.5 px-5 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 focus:ring-4 focus:outline-none focus:ring-green-300 hidden">
-                            นำเข้าจริง
-                        </button>
+                            กำลังโหลด Preview...
+                        </div>
                     </div>
                 </form>
             </div>
@@ -471,55 +470,96 @@
 </div>
 
 <!-- Import Preview Modal -->
-<div id="importPreviewModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-  <div class="bg-white rounded-lg max-w-3xl w-full p-4">
+<div id="importPreviewModal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="z-index: 10000; background-color: rgba(0, 0, 0, 0.6);">
+  <div class="bg-white rounded-lg max-w-3xl w-full p-4 shadow-xl">
     <div class="flex justify-between items-center mb-3">
-      <h3 class="font-bold">Preview จากไฟล์</h3>
-      <button type="button" onclick="closePreview()" class="text-gray-600">ปิด</button>
+      <h3 class="font-bold text-lg">Preview จากไฟล์</h3>
+      <button type="button" onclick="closePreview()" class="text-gray-500 hover:text-gray-800 text-xl font-bold">&times;</button>
     </div>
-    <div class="overflow-auto max-h-80 border">
+    <div class="overflow-auto max-h-80 border rounded">
       <table class="min-w-full text-sm" id="importPreviewTable">
-        <thead id="importPreviewHead" class="bg-gray-100"></thead>
+        <thead id="importPreviewHead" class="bg-[#FFD700] text-black"></thead>
         <tbody id="importPreviewBody"></tbody>
       </table>
     </div>
-    <div class="mt-3 flex justify-end gap-2">
-      <button type="button" onclick="cancelImportPreview()" class="px-3 py-2 bg-gray-100 rounded">ยกเลิก</button>
-      <button type="button" id="confirmImportBtn" onclick="confirmImport()" class="px-4 py-2 bg-[#FFD700] rounded">ยืนยันนำเข้า</button>
+    <div class="mt-4 flex justify-end gap-3">
+      <button type="button" onclick="cancelImportPreview()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg font-medium">ยกเลิก</button>
+      <button type="button" id="confirmImportBtn" onclick="confirmImport()" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium">ยืนยันนำเข้า</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Error Modal -->
+<div id="importErrorModal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="z-index: 10001; background-color: rgba(0, 0, 0, 0.6);">
+  <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden transform transition-all">
+    <!-- Header with icon -->
+    <div class="bg-gradient-to-r from-red-500 to-red-600 px-6 py-8 text-center">
+      <div class="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg">
+        <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+      </div>
+      <h3 class="text-white text-xl font-bold">เกิดข้อผิดพลาด</h3>
+    </div>
+    
+    <!-- Content -->
+    <div class="px-6 py-6">
+      <div id="importErrorContent" class="text-center">
+        <!-- Dynamic content will be inserted here -->
+      </div>
+    </div>
+    
+    <!-- Footer -->
+    <div class="px-6 pb-6 flex justify-center gap-3">
+      <button type="button" onclick="closeImportErrorModal()" class="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-colors">
+        ปิด
+      </button>
+      <button type="button" onclick="closeImportErrorAndRetry()" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors">
+        ลองใหม่
+      </button>
     </div>
   </div>
 </div>
 
 <script>
     /**
-     * handleFileSelect: แสดงชื่อไฟล์เมื่อเลือกไฟล์สำหรับ import (ไม่ส่งใดๆ)
+     * handleFileSelect: เมื่อเลือกไฟล์แล้วจะทำ preview อัตโนมัติทันที
      */
     function handleFileSelect(input) {
         const placeholder = document.getElementById('upload-placeholder');
         const fileSelected = document.getElementById('file-selected');
         const fileName = document.getElementById('file-name');
+        const loadingIndicator = document.getElementById('importLoading');
         
         if (input.files && input.files[0]) {
+            // แสดงชื่อไฟล์
             placeholder.classList.add('hidden');
             fileSelected.classList.remove('hidden');
             fileSelected.classList.add('flex');
             fileName.textContent = input.files[0].name;
-            // show preview button
-            document.getElementById('importPreviewBtn').classList.remove('hidden');
-            document.getElementById('importSubmitBtn').classList.add('hidden');
+            
+            // แสดง loading และเริ่ม preview อัตโนมัติ
+            loadingIndicator.classList.remove('hidden');
+            doPreview(input);
         } else {
             placeholder.classList.remove('hidden');
             fileSelected.classList.add('hidden');
             fileSelected.classList.remove('flex');
-            document.getElementById('importPreviewBtn').classList.add('hidden');
-            document.getElementById('importSubmitBtn').classList.add('hidden');
+            loadingIndicator.classList.add('hidden');
         }
     }
 
-    // Preview flow: send file to preview endpoint, show result, store token
-    document.getElementById('importPreviewBtn').addEventListener('click', function() {
-        const input = document.getElementById('import-file-input');
-        if (!input.files.length) return alert('กรุณาเลือกไฟล์ก่อน');
+    /**
+     * doPreview: ส่งไฟล์ไป preview endpoint และแสดงผล
+     */
+    function doPreview(input) {
+        const loadingIndicator = document.getElementById('importLoading');
+        
+        if (!input.files.length) {
+            loadingIndicator.classList.add('hidden');
+            return;
+        }
+        
         const fd = new FormData();
         fd.append('file', input.files[0]);
 
@@ -536,71 +576,282 @@
             return res.json();
         })
         .then(data => {
+            loadingIndicator.classList.add('hidden');
             document.getElementById('import-token').value = data.token;
             renderPreviewTable(data.headers, data.preview);
+            // ปิด Import modal และเปิด Preview Modal
+            hideImportModal();
             document.getElementById('importPreviewModal').classList.remove('hidden');
-            // show import actual button
-            document.getElementById('importSubmitBtn').classList.remove('hidden');
         })
         .catch(err => {
+            loadingIndicator.classList.add('hidden');
             alert(err.message || 'เกิดข้อผิดพลาดขณะอ่านไฟล์');
             input.value = '';
-            handleFileSelect(input);
+            // reset UI
+            const placeholder = document.getElementById('upload-placeholder');
+            const fileSelected = document.getElementById('file-selected');
+            placeholder.classList.remove('hidden');
+            fileSelected.classList.add('hidden');
+            fileSelected.classList.remove('flex');
         });
-    });
+    }
 
     function renderPreviewTable(headers, preview) {
         const thead = document.getElementById('importPreviewHead');
         const tbody = document.getElementById('importPreviewBody');
-        thead.innerHTML = '<tr>' + headers.map(h => `<th class="px-2 py-1 border text-left">${h}</th>`).join('') + '<th class="px-2 py-1 border">สถานะ</th></tr>';
+        thead.innerHTML = '<tr>' + headers.map(h => `<th class="px-3 py-2 border text-left font-semibold">${h}</th>`).join('') + '<th class="px-3 py-2 border font-semibold">สถานะ</th></tr>';
         tbody.innerHTML = preview.map(r => {
-            const cols = headers.map(h => `<td class="px-2 py-1 border">${(r.data[h] ?? '')}</td>`).join('');
-            const status = r.valid ? `<td class="px-2 py-1 border text-green-600">OK</td>` : `<td class="px-2 py-1 border text-red-600">${r.errors.join('; ')}</td>`;
+            const cols = headers.map(h => `<td class="px-3 py-2 border bg-white">${(r.data[h] ?? '')}</td>`).join('');
+            const status = r.valid 
+                ? `<td class="px-3 py-2 border bg-green-50 text-green-600 font-medium">OK</td>` 
+                : `<td class="px-3 py-2 border bg-red-50 text-red-600">${r.errors.join('; ')}</td>`;
             return `<tr>${cols}${status}</tr>`;
         }).join('');
     }
 
-    function closePreview() {
-        document.getElementById('importPreviewModal').classList.add('hidden');
+    function hideImportModal() {
+        // ปิด Import modal โดยใช้ Flowbite หรือ manual
+        const importModal = document.getElementById('importUserModal');
+        if (importModal) {
+            importModal.classList.add('hidden');
+            importModal.setAttribute('aria-hidden', 'true');
+        }
+        // ลบ backdrop ถ้ามี
+        document.querySelectorAll('[modal-backdrop]').forEach(el => el.remove());
     }
 
-    function cancelImportPreview(){
+    function showImportModal() {
+        const importModal = document.getElementById('importUserModal');
+        if (importModal) {
+            importModal.classList.remove('hidden');
+            importModal.setAttribute('aria-hidden', 'false');
+        }
+    }
+
+    /**
+     * showAlert: แสดง alert ด้านบนของหน้า
+     */
+    function showAlert(alertHtml) {
+        // หา container สำหรับ alert หรือสร้างใหม่ถ้ายังไม่มี
+        let container = document.getElementById('alert-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'alert-container';
+            container.className = 'fixed top-4 right-4 z-[10001] flex flex-col gap-2 max-w-md';
+            document.body.appendChild(container);
+        }
+        container.insertAdjacentHTML('beforeend', alertHtml);
+        
+        // Auto-remove alert after 5 seconds
+        setTimeout(() => {
+            const alert = container.querySelector('[data-alert]');
+            if (alert) alert.remove();
+        }, 5000);
+    }
+
+    /**
+     * showSuccessAlert: แสดง success alert
+     */
+    function showSuccessAlert(message) {
+        const alertHtml = `
+            <div class="bg-green-50 border-l-4 border-green-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
+                <div class="flex items-start gap-3">
+                    <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                    <div>
+                        <p class="font-semibold text-green-800">สำเร็จ!</p>
+                        <p class="text-sm text-green-700">${message}</p>
+                    </div>
+                </div>
+                <button type="button" class="text-green-500 hover:text-green-700" onclick="this.closest('[data-alert]').remove()" aria-label="ปิดการแจ้งเตือน">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                    </svg>
+                </button>
+            </div>
+        `;
+        showAlert(alertHtml);
+    }
+
+    /**
+     * loadUsers: โหลดข้อมูล users ใหม่ผ่าน AJAX
+     */
+    function loadUsers() {
+        $.ajax({
+            url: "{{ route('users') }}",
+            type: "GET",
+            data: {
+                search: $('input[name="search"]').val() || '',
+                role_id: $('input[name="role_id"]').val() || '',
+                status: $('input[name="status"]').val() || '',
+                user_type: $('input[name="user_type"]').val() || '',
+                ajax: true
+            },
+            success: function(data) {
+                $('#userTableBody').html(data);
+            }
+        });
+    }
+
+    function closePreview() {
+        document.getElementById('importPreviewModal').classList.add('hidden');
+        // เปิด Import modal กลับมาเพื่อให้เลือกไฟล์ใหม่ได้
+        showImportModal();
+    }
+
+    function cancelImportPreview() {
+        // reset form แล้วเปิด import modal กลับ
+        resetImportForm();
+        showImportModal();
+    }
+
+    /**
+     * resetImportForm: reset form import โดยไม่เปิด modal
+     */
+    function resetImportForm() {
         // clear token and file
         document.getElementById('import-token').value = '';
         const input = document.getElementById('import-file-input');
         input.value = '';
-        handleFileSelect(input);
-        closePreview();
+        // reset UI
+        const placeholder = document.getElementById('upload-placeholder');
+        const fileSelected = document.getElementById('file-selected');
+        const loadingIndicator = document.getElementById('importLoading');
+        placeholder.classList.remove('hidden');
+        fileSelected.classList.add('hidden');
+        fileSelected.classList.remove('flex');
+        loadingIndicator.classList.add('hidden');
+        // reset confirm button
+        const confirmBtn = document.getElementById('confirmImportBtn');
+        if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = 'ยืนยันนำเข้า';
+        }
+        // ปิด preview modal
+        document.getElementById('importPreviewModal').classList.add('hidden');
     }
 
     function confirmImport() {
         const token = document.getElementById('import-token').value;
-        const input = document.getElementById('import-file-input');
-        const fd = new FormData();
-        fd.append('_token', '{{ csrf_token() }}');
-        if (token) {
-            fd.append('token', token);
-        } else if (input.files.length) {
-            fd.append('file', input.files[0]);
-        } else {
+        const confirmBtn = document.getElementById('confirmImportBtn');
+        
+        if (!token) {
             return alert('ไม่มีไฟล์สำหรับนำเข้า');
         }
 
+        // แสดง loading state
+        confirmBtn.disabled = true;
+        confirmBtn.innerHTML = '<svg class="animate-spin h-4 w-4 inline mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>กำลังนำเข้า...';
+
+        const fd = new FormData();
+        fd.append('_token', '{{ csrf_token() }}');
+        fd.append('token', token);
+
         fetch("{{ route('users.import') }}", {
             method: 'POST',
-            body: fd
+            body: fd,
+            headers: {
+                'Accept': 'application/json'
+            }
         })
         .then(res => {
-            if (!res.ok) return res.text().then(t => Promise.reject(t));
-            return res;
+            if (!res.ok) {
+                return res.json().then(data => {
+                    // เก็บ error_type เพื่อใช้แสดง modal ที่เหมาะสม
+                    const error = new Error(data.error || 'เกิดข้อผิดพลาดขณะนำเข้า');
+                    error.errorType = data.error_type || 'general';
+                    error.duplicateValue = data.duplicate_value || null;
+                    throw error;
+                });
+            }
+            return res.json();
         })
-        .then(() => {
-            // reload to show imported users
-            window.location.href = "{{ route('users') }}";
+        .then(data => {
+            // ปิด preview modal
+            document.getElementById('importPreviewModal').classList.add('hidden');
+            // reset form โดยไม่เปิด modal กลับ
+            resetImportForm();
+            // แสดง alert สำเร็จ
+            showSuccessAlert(data.message || 'นำเข้าข้อมูลเรียบร้อยแล้ว');
+            // reload table
+            loadUsers();
         })
         .catch(err => {
-            alert('เกิดข้อผิดพลาดขณะนำเข้า');
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = 'ยืนยันนำเข้า';
+            // ปิด preview modal
+            document.getElementById('importPreviewModal').classList.add('hidden');
+            // แสดง error modal ที่สวยงาม
+            showImportErrorModal(err.message, err.errorType, err.duplicateValue);
         });
+    }
+
+    /**
+     * showImportErrorModal: แสดง modal แจ้งเตือน error ที่สวยงาม
+     */
+    function showImportErrorModal(message, errorType, duplicateValue) {
+        const modal = document.getElementById('importErrorModal');
+        const content = document.getElementById('importErrorContent');
+        
+        let contentHtml = '';
+        
+        if (errorType === 'duplicate') {
+            contentHtml = `
+                <div class="mb-4">
+                    <div class="inline-flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mb-3">
+                        <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                        </svg>
+                    </div>
+                    <h4 class="text-lg font-semibold text-gray-800 mb-2">พบข้อมูลซ้ำ</h4>
+                    <p class="text-gray-600 mb-3">ไม่สามารถนำเข้าข้อมูลได้เนื่องจากชื่อผู้ใช้ซ้ำกับที่มีอยู่ในระบบ</p>
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-3">
+                        <div class="flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="font-medium text-red-700">${duplicateValue || 'ไม่ทราบ'}</span>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-3">กรุณาตรวจสอบและแก้ไขไฟล์ Excel ของคุณ แล้วลองนำเข้าใหม่อีกครั้ง</p>
+                </div>
+            `;
+        } else {
+            contentHtml = `
+                <div class="mb-4">
+                    <div class="inline-flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mb-3">
+                        <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <h4 class="text-lg font-semibold text-gray-800 mb-2">เกิดข้อผิดพลาด</h4>
+                    <p class="text-gray-600">${message || 'เกิดข้อผิดพลาดขณะนำเข้าข้อมูล กรุณาลองใหม่อีกครั้ง'}</p>
+                </div>
+            `;
+        }
+        
+        content.innerHTML = contentHtml;
+        modal.classList.remove('hidden');
+    }
+    
+    /**
+     * closeImportErrorModal: ปิด error modal
+     */
+    function closeImportErrorModal() {
+        const modal = document.getElementById('importErrorModal');
+        modal.classList.add('hidden');
+        resetImportForm();
+    }
+    
+    /**
+     * closeImportErrorAndRetry: ปิด error modal และเปิด import modal เพื่อลองใหม่
+     */
+    function closeImportErrorAndRetry() {
+        const modal = document.getElementById('importErrorModal');
+        modal.classList.add('hidden');
+        resetImportForm();
+        showImportModal();
     }
 </script>
 

@@ -158,6 +158,17 @@ class UserController extends Controller
                 throw new \RuntimeException('ไม่สามารถอ่านไฟล์ชั่วคราวได้');
             }
 
+            // สร้างโฟลเดอร์ถ้ายังไม่มี
+            $importDir = storage_path('app/imports/tmp');
+            if (!is_dir($importDir)) {
+                mkdir($importDir, 0777, true);
+            }
+
+            // บันทึกไฟล์ก่อนเพื่อให้ใช้ได้ภายหลัง (ใช้ copy แทน move)
+            $token = \Illuminate\Support\Str::random(40) . '.' . $file->getClientOriginalExtension();
+            $storedFullPath = $importDir . '/' . $token;
+            copy($tmpPath, $storedFullPath);
+
             // use PhpSpreadsheet to read preview from temp file
             $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($tmpPath);
             $reader->setReadDataOnly(true);
@@ -166,11 +177,10 @@ class UserController extends Controller
             $rows = $sheet->toArray(null, true, true, false);
 
             if (empty($rows) || count($rows) <= 1) {
+                // cleanup if error
+                if (file_exists($storedFullPath)) unlink($storedFullPath);
                 return response()->json(['error' => 'ไม่มีข้อมูลในไฟล์หรือไม่มี header'], 422);
             }
-
-            // store a copy for later import and create token
-            $storedPath = $file->store('imports/tmp'); // returns path like imports/tmp/xxxx.xlsx
 
             $headers = array_map(fn($h) => trim((string)$h), $rows[0]);
             $dataRows = array_slice($rows, 1);
@@ -199,13 +209,15 @@ class UserController extends Controller
             }
 
             return response()->json([
-                'token' => basename($storedPath),
+                'token' => $token,
                 'headers' => $headers,
                 'preview' => $preview,
             ]);
         } catch (\Throwable $e) {
             // cleanup stored copy if any
-            if (!empty($storedPath)) Storage::delete($storedPath);
+            if (!empty($storedFullPath) && file_exists($storedFullPath)) {
+                unlink($storedFullPath);
+            }
             \Log::error('Import preview error: '.$e->getMessage(), ['exception' => $e]);
             if (config('app.debug')) {
                 return response()->json(['error' => 'ไม่สามารถอ่านไฟล์ได้: '.$e->getMessage()], 500);
@@ -216,27 +228,68 @@ class UserController extends Controller
 
     public function import(Request $request)
     {
-        // allow token (tmp file) or direct file upload
-        $request->validate([
-            'token' => 'nullable|string',
-            'file' => 'nullable|file|mimes:xlsx,xls,csv|max:10240'
-        ]);
+        try {
+            // allow token (tmp file) or direct file upload
+            $request->validate([
+                'token' => 'nullable|string',
+                'file' => 'nullable|file|mimes:xlsx,xls,csv|max:10240'
+            ]);
 
-        if ($request->filled('token')) {
-            $tmpPath = 'imports/tmp/' . $request->token;
-            if (!Storage::exists($tmpPath)) {
-                return redirect()->route('users')->with('error', 'ไฟล์นำเข้าไม่พบ โปรดลองใหม่');
+            if ($request->filled('token')) {
+                $fullPath = storage_path('app/imports/tmp/' . $request->token);
+                if (!file_exists($fullPath)) {
+                    \Log::error('Import file not found: ' . $fullPath);
+                    return redirect()->route('users')->with('error', 'ไฟล์นำเข้าไม่พบ โปรดลองใหม่');
+                }
+                Excel::import(new UsersImport, $fullPath);
+                // cleanup after import
+                unlink($fullPath);
+            } elseif ($request->hasFile('file')) {
+                Excel::import(new UsersImport, $request->file('file'));
+            } else {
+                if ($request->expectsJson()) {
+                    return response()->json(['error' => 'ไม่มีไฟล์ให้ดำเนินการ'], 400);
+                }
+                return redirect()->route('users')->with('error', 'ไม่มีไฟล์ให้ดำเนินการ');
             }
-            $fullPath = storage_path('app/' . $tmpPath);
-            Excel::import(new UsersImport, $fullPath);
-            Storage::delete($tmpPath);
-        } elseif ($request->hasFile('file')) {
-            Excel::import(new UsersImport, $request->file('file'));
-        } else {
-            return redirect()->route('users')->with('error', 'ไม่มีไฟล์ให้ดำเนินการ');
-        }
 
-        return redirect()->route('users')->with('success', 'นำเข้าข้อมูลเรียบร้อยแล้ว');
+            if ($request->expectsJson()) {
+                return response()->json(['success' => true, 'message' => 'นำเข้าข้อมูลเรียบร้อยแล้ว']);
+            }
+            return redirect()->route('users')->with('success', 'นำเข้าข้อมูลเรียบร้อยแล้ว');
+        } catch (\Illuminate\Database\QueryException $e) {
+            \Log::error('Import DB error: ' . $e->getMessage(), ['exception' => $e]);
+            
+            // ตรวจสอบว่าเป็น duplicate entry error หรือไม่
+            if ($e->errorInfo[1] == 1062) {
+                // ดึงชื่อผู้ใช้ที่ซ้ำจาก error message
+                preg_match("/Duplicate entry '([^']+)'/", $e->getMessage(), $matches);
+                $duplicateValue = $matches[1] ?? 'ไม่ทราบ';
+                
+                $errorMessage = "พบข้อมูลซ้ำในระบบ: ชื่อผู้ใช้ \"$duplicateValue\" มีอยู่แล้วในฐานข้อมูล";
+                
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'error' => $errorMessage,
+                        'error_type' => 'duplicate',
+                        'duplicate_value' => $duplicateValue
+                    ], 422);
+                }
+                return redirect()->route('users')->with('error', $errorMessage);
+            }
+            
+            // error อื่นๆ
+            if ($request->expectsJson()) {
+                return response()->json(['error' => 'เกิดข้อผิดพลาดขณะนำเข้าข้อมูล กรุณาลองใหม่อีกครั้ง'], 500);
+            }
+            return redirect()->route('users')->with('error', 'เกิดข้อผิดพลาดขณะนำเข้าข้อมูล กรุณาลองใหม่อีกครั้ง');
+        } catch (\Throwable $e) {
+            \Log::error('Import error: ' . $e->getMessage(), ['exception' => $e]);
+            if ($request->expectsJson()) {
+                return response()->json(['error' => 'เกิดข้อผิดพลาดขณะนำเข้า กรุณาลองใหม่อีกครั้ง'], 500);
+            }
+            return redirect()->route('users')->with('error', 'เกิดข้อผิดพลาดขณะนำเข้า กรุณาลองใหม่อีกครั้ง');
+        }
     }
 
     public function downloadTemplate()

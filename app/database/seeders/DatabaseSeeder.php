@@ -91,19 +91,19 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // questions + choices (idempotent)
-        $q1 = Question::firstOrCreate(
-            ['Form_id' => $form->Form_id, 'Question_text' => 'โดยรวมพึงพอใจต่อระบบหรือไม่?'],
-            ['Question_type' => 'radio', 'Question_required' => '1']
-        );
-        Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'พึงพอใจมาก', 'Value' => '5']);
-        Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'พึงพอใจ', 'Value' => '4']);
-        Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'ปานกลาง', 'Value' => '3']);
-        Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'น้อย', 'Value' => '2']);
-        Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'น้อยมาก', 'Value' => '1']);
+        // $q1 = Question::firstOrCreate(
+        //     ['Form_id' => $form->Form_id, 'Question_text' => 'โดยรวมพึงพอใจต่อระบบหรือไม่?'],
+        //     ['Question_type' => 'radio', 'Question_required' => '1']
+        // );
+        // Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'พึงพอใจมาก', 'Value' => '5']);
+        // Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'พึงพอใจ', 'Value' => '4']);
+        // Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'ปานกลาง', 'Value' => '3']);
+        // Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'น้อย', 'Value' => '2']);
+        // Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'น้อยมาก', 'Value' => '1']);
 
-        $q2 = Question::firstOrCreate(
-            ['Form_id' => $form->Form_id, 'Question_text' => 'ข้อเสนอแนะเพิ่มเติม'],
-            ['Question_type' => 'text', 'Question_required' => '0']
-        );
+        // $q2 = Question::firstOrCreate(
+        //     ['Form_id' => $form->Form_id, 'Question_text' => 'ข้อเสนอแนะเพิ่มเติม'],
+        //     ['Question_type' => 'text', 'Question_required' => '0']
+        // );
     }
 }

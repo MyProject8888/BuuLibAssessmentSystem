@@ -66,7 +66,7 @@
 </div>
 
 <div id="tableOverview">
-    <div class="overflow-x-auto overflow-y-auto rounded-lg h-96 max-h-full">
+    <div class="overflow-x-auto overflow-y-auto rounded-lg max-h-96 md:max-h-125">
         <table class="w-full text-sm text-gray-800">
             <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
                 <tr>

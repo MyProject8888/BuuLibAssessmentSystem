@@ -66,14 +66,14 @@ return new class extends Migration
 		});
 
 		// สร้างตาราง Choice
-		Schema::create('Choice', function (Blueprint $table) {
-			$table->integer('Choice_id')->autoIncrement();
-			$table->integer('Question_id');
-			$table->text('Choice_text');
-			$table->char('Value', 255);
+		// Schema::create('Choice', function (Blueprint $table) {
+		// 	$table->integer('Choice_id')->autoIncrement();
+		// 	$table->integer('Question_id');
+		// 	$table->text('Choice_text');
+		// 	$table->char('Value', 255);
 
-			$table->foreign('Question_id')->references('Question_id')->on('Question')->onDelete('cascade');
-		});
+		// 	$table->foreign('Question_id')->references('Question_id')->on('Question')->onDelete('cascade');
+		// });
 
 		// สร้างตาราง Response
 		Schema::create('Response', function (Blueprint $table) {
@@ -104,7 +104,7 @@ return new class extends Migration
 	{
 		Schema::dropIfExists('Answers');
 		Schema::dropIfExists('Response');
-		Schema::dropIfExists('Choice');
+		// Schema::dropIfExists('Choice');
 		Schema::dropIfExists('Question');
 		Schema::dropIfExists('Form_Role_Assignment');
 		Schema::dropIfExists('Form');

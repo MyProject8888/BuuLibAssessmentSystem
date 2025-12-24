@@ -2,6 +2,10 @@ import '../css/app.css';
 import 'flowbite';
 import { createIcons, icons } from 'lucide';
 import ApexCharts from 'apexcharts';
+import 'flowbite';
+// QR library (installed via npm)
+import QRCode from 'qrcode';
+window.QRLib = QRCode;
 
 // สร้าง helper ให้เรียกใหม่จากที่อื่นได้
 window.recreateLucide = () => {

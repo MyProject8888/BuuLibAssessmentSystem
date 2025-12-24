@@ -49,8 +49,7 @@
     </div>
 </div>
 
-<!-- QRCode.js library -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- Flowbite is expected to be bundled via app assets (no CDN here) -->
 <script>
     (function(){
         const dialog = document.getElementById('shareDialog');
@@ -61,25 +60,44 @@
         const qrContainer = document.getElementById('shareQr');
         let qr = null;
 
+        function clearQr(){
+            qrContainer.innerHTML = '';
+            qr = null;
+        }
+
+        function generateFallbackUnavailable(){
+            qrContainer.innerHTML = '<div class="text-sm text-gray-500">QR generator unavailable — run npm build or include QR CDN</div>';
+        }
+
         function showShare(url){
             if(!dialog) return;
             urlInput.value = url;
-            // generate QR
-            qrContainer.innerHTML = '';
-            try{ 
-                qr = new QRCode(qrContainer, { 
-                    text: url, 
-                    width: 160, 
-                    height: 160,
-                    colorDark : "#000000",
-                    colorLight : "#ffffff",
-                    correctLevel : QRCode.CorrectLevel.H
-                }); 
-            }catch(e){ console.error(e); }
-            
+            clearQr();
+
+            // Prefer QR from bundled library (window.QRLib), which is provided by resources/js/app.js
+            try{
+                if (window.QRLib && typeof window.QRLib.toCanvas === 'function'){
+                    window.QRLib.toCanvas(url, { width: 160, margin: 1 }, function(err, canvas){
+                        if(err){
+                            console.error('QRLib error', err);
+                            generateFallbackUnavailable();
+                            return;
+                        }
+                        qrContainer.appendChild(canvas);
+                    });
+                } else {
+                    // Not bundled — inform user to build or include CDN
+                    console.error('QRLib not found on window');
+                    generateFallbackUnavailable();
+                }
+            }catch(e){
+                console.error('Error generating QR', e);
+                generateFallbackUnavailable();
+            }
+
             dialog.classList.remove('hidden');
             dialog.classList.add('flex');
-            
+
             // Reset copy button text
             if(copyBtn) {
                 copyBtn.textContent = 'คัดลอก';
@@ -92,7 +110,7 @@
             if(!dialog) return;
             dialog.classList.add('hidden');
             dialog.classList.remove('flex');
-            qrContainer.innerHTML = '';
+            clearQr();
         }
 
         // copy
@@ -114,7 +132,6 @@
         
         function showCopiedFeedback() {
             if(!copyBtn) return;
-            const originalText = copyBtn.textContent;
             copyBtn.textContent = 'คัดลอกแล้ว!';
             copyBtn.classList.remove('bg-brand', 'hover:bg-brand-strong');
             copyBtn.classList.add('bg-green-600', 'hover:bg-green-700');
@@ -129,7 +146,7 @@
         [closeBtn, doneBtn].forEach(b=>{ if(b) b.addEventListener('click', hideShare); });
         
         // Close on click outside
-        dialog.addEventListener('click', function(e) {
+        if(dialog) dialog.addEventListener('click', function(e) {
             if (e.target === dialog) {
                 hideShare();
             }

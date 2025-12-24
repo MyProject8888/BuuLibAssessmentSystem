@@ -82,11 +82,11 @@
 
     @include('Layouts.Partials.header')
 
-    <div class="flex pt-16 sm:pt-20 h-screen overflow-hidden">
+    <div class="flex pt-16 sm:pt-20 h-screen">
 
         @include('Layouts.Partials.sidebar')
 
-        <main id="main-content" class="content flex-1 lg:ml-64 p-2 sm:p-4 md:p-6 transition-all duration-300 ease-in-out overflow-y-auto">
+        <main id="main-content" class="content flex-1 lg:ml-64 p-2 sm:p-4 md:p-6 transition-all duration-300 ease-in-out">
             @yield('content')
         </main>
     </div>

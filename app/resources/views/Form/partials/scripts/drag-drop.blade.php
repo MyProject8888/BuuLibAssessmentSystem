@@ -1,16 +1,22 @@
 <script>
-    // Drag & Drop
+    // ลาก & วาง (Drag & Drop) - จัดการการเพิ่มคำถามโดยลากหรือแตะ
+    // คืออะไร: เปิดการใช้งาน dragstart/dragover/drop เพื่อให้สามารถลากเครื่องมือจากกล่องเครื่องมือ
+    // ทำไม: ให้ UI แบบลากแล้ววางสำหรับการสร้างแบบประเมินที่เป็นมิตรกับผู้ใช้ทั้งบนเดสก์ท็อปและมือถือ
     document.querySelectorAll('.draggable-item').forEach(item => {
         item.addEventListener('dragstart', (e) => {
             e.dataTransfer.setData('type', item.dataset.type);
             e.dataTransfer.effectAllowed = 'copy';
         });
 
-        // Tap-to-add for mobile: click to add element
+        // แตะเพื่อเพิ่ม (สำหรับมือถือ): เมื่อแตะไอเท็มใน toolbox ให้เพิ่มองค์ประกอบลงในหน้า
+        // คืออะไร: รองรับทั้งการลากบนเดสก์ท็อปและการแตะเพื่อเพิ่มบนอุปกรณ์สัมผัส
+        // ทำไม: ผู้ใช้มือถือมักไม่สะดวกลาก จึงต้องมีทางเลือกแบบแตะ
         item.addEventListener('click', (e) => {
             const type = item.dataset.type;
             if (type) {
-                // Check if a panel is selected, add as child
+                // ตรวจสอบว่ามี panel ที่เลือกหรือไม่ หากมีให้เพิ่มเป็นลูกของ panel นั้น
+                // คืออะไร: ถ้าผู้ใช้เลือก paneldynamic ให้เพิ่มคำถามเป็น child ของ panel แทนการเพิ่มเป็นรายการหลัก
+                // ทำไม: เพื่อรองรับโครงสร้างคำถามแบบมีซับรายการภายใน panel
                 const selectedPanel = state.elements.find(x => x.id === selectedId && x.type === 'paneldynamic');
                 if (selectedPanel) {
                     addChildElement(selectedPanel.id, type);
@@ -18,7 +24,7 @@
                     addElement(type);
                 }
                 
-                // On mobile, close sidebar after adding
+                // บนมือถือ: ปิดแถบเครื่องมือหลังเพิ่ม เพื่อให้พื้นที่ canvas กว้างขึ้น
                 if (window.innerWidth < 1024) {
                     const toolboxSidebar = document.getElementById('toolboxSidebar');
                     if (toolboxSidebar) {
@@ -27,7 +33,7 @@
                     }
                 }
                 
-                // Scroll to new element
+                // เลื่อนหน้าไปยังองค์ประกอบที่เพิ่มใหม่เพื่อให้ผู้ใช้เห็นทันที
                 setTimeout(() => {
                     const dropZone = document.getElementById('dropZone');
                     if (dropZone && dropZone.lastElementChild) {
@@ -38,7 +44,9 @@
         });
     });
 
-    // compute drop index based on mouse Y relative to question cards
+    // คำนวนตำแหน่งที่จะวาง (index) โดยอิงตำแหน่ง Y ของเมาส์เทียบกับการ์ดคำถาม
+    // คืออะไร: หาดัชนีที่สอดคล้องกับตำแหน่งที่ผู้ใช้ต้องการแทรกองค์ประกอบ
+    // ทำไม: เพื่อให้การวางลงในตำแหน่งที่ผู้ใช้ตั้งใจ (ก่อน/หลังการ์ดที่ต้องการ)
     function getDropIndexFromEvent(e) {
         const cards = Array.from(dropZone.querySelectorAll('.canvas-element'));
         if (cards.length === 0) return 0;
@@ -53,13 +61,13 @@
     dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
         dropZone.classList.add('bg-blue-50/50');
-        // show insert indicator (optional)
+        // แสดงตัวชี้ตำแหน่งการแทรก (ตัวเลือกเสริม)
         const idx = getDropIndexFromEvent(e);
         dropZone.dataset.insertIndex = String(idx);
     });
 
     dropZone.addEventListener('dragleave', (e) => {
-        // only remove bg when leaving dropZone
+        // ลบพื้นหลังเฉพาะเมื่อออกจาก dropZone จริง ๆ (ไม่ลบเมื่อย้ายไปยังลูกของ dropZone)
         if (!dropZone.contains(e.relatedTarget)) {
             dropZone.classList.remove('bg-blue-50/50');
             delete dropZone.dataset.insertIndex;
@@ -78,7 +86,7 @@
             if (from === -1) return;
             const item = state.elements.splice(from, 1)[0];
             const targetIndex = (typeof insertAt === 'number') ? insertAt : state.elements.length;
-            // adjust index if removing from earlier in list
+            // ปรับดัชนีเมื่อเอาไอเท็มออกจากตำแหน่งก่อนหน้าในรายการ
             const adjustedIndex = (from < targetIndex) ? targetIndex - 1 : targetIndex;
             if (adjustedIndex >= 0 && adjustedIndex <= state.elements.length) {
                 state.elements.splice(adjustedIndex, 0, item);
@@ -109,7 +117,7 @@
                 if (typeof addElementAtIndex === 'function') {
                     addElementAtIndex(type, insertAt);
                 } else {
-                    // fallback
+                    // กรณีสำรอง: ถ้าไม่มีฟังก์ชันเพิ่มที่ตำแหน่ง ให้เพิ่มปกติไว้ที่ท้าย
                     addElement(type);
                 }
             } else {
@@ -118,10 +126,12 @@
         }
     });
 
+    // สร้าง id แบบสุ่มสำหรับองค์ประกอบใน canvas
     function uid() {
         return 'q_' + Math.random().toString(36).substr(2, 9);
     }
 
+    // แปลงลิงก์ YouTube ให้เป็น URL แบบ embed
     function toYouTubeEmbed(url) {
         if (!url) return null;
         try {
@@ -133,6 +143,9 @@
         return null;
     }
 
+    // ทำสำเนา template elements และสุ่ม id ใหม่ให้แต่ละชิ้น
+    // คืออะไร: ใช้เมื่อคัดลอก template ของ panel เพื่อไม่ให้ id ซ้ำกัน
+    // ทำไม: ป้องกันปัญหา id ซ้ำที่อาจทำให้การเลือก/แก้ไขสับสน
     function reIdTemplateElements(arr) {
         if (!arr || !Array.isArray(arr)) return arr;
         return arr.map(function(item) {
@@ -145,6 +158,9 @@
         });
     }
 
+    // ค้นหาองค์ประกอบแบบรีเคอร์ซีฟตาม id
+    // คืออะไร: เดินโครงสร้าง state.elements และ templateElements เพื่อหา element ที่ต้องการ
+    // ทำไม: จำเป็นเมื่อต้องการเข้าถึงหรือแก้ไของค์ประกอบที่อาจอยู่ในซับลิสต์
     function findElementRecursive(id, list) {
         list = list || state.elements;
         for (var i = 0; i < list.length; i++) {

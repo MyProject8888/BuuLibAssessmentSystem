@@ -125,7 +125,7 @@
                 </div>
 
                 <!-- Import & Create buttons -->
-                <button data-modal-target="importUserModal" data-modal-toggle="importUserModal" class="btn-primary col-span-1 sm:col-span-1 flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose whitespace-nowrap" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
+                <button onclick="showImportModal()" class="btn-primary col-span-1 sm:col-span-1 flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose whitespace-nowrap" style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
                     <i data-lucide="upload" class="w-4 h-4 mr-1"></i>
                     Import
                 </button>
@@ -407,11 +407,14 @@
     </div>
 </div>
 
+<!-- Import User Modal Backdrop -->
+<div id="importUserBackdrop" class="hidden fixed inset-0" style="z-index: 9998; background-color: rgba(17, 24, 39, 0.5);"></div>
+
 <!-- Import User Modal (file upload) -->
-<div id="importUserModal" tabindex="-1" aria-hidden="true" data-modal-backdrop="static" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999; background-color: rgba(17, 24, 39, 0.5) !important;">
+<div id="importUserModal" tabindex="-1" aria-hidden="true" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999;">
     <div class="relative w-full max-w-xs sm:max-w-sm md:max-w-md mx-auto">
         <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
-            <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center" data-modal-hide="importUserModal">
+            <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center" onclick="hideImportModal()">
                 <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
                 </svg>
@@ -469,8 +472,11 @@
     </div>
 </div>
 
+<!-- Import Preview Modal Backdrop -->
+<div id="importPreviewBackdrop" class="hidden fixed inset-0" style="z-index: 9999; background-color: rgba(0, 0, 0, 0.6);"></div>
+
 <!-- Import Preview Modal -->
-<div id="importPreviewModal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="z-index: 10000; background-color: rgba(0, 0, 0, 0.6);">
+<div id="importPreviewModal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="z-index: 10000;">
   <div class="bg-white rounded-lg max-w-3xl w-full p-4 shadow-xl">
     <div class="flex justify-between items-center mb-3">
       <h3 class="font-bold text-lg">Preview จากไฟล์</h3>
@@ -489,11 +495,20 @@
   </div>
 </div>
 
+<!-- Import Error Modal Backdrop -->
+<div id="importErrorBackdrop" class="hidden fixed inset-0 cursor-pointer" style="z-index: 10000; background-color: rgba(0, 0, 0, 0.6);" onclick="closeImportErrorModal()"></div>
+
 <!-- Import Error Modal -->
-<div id="importErrorModal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="z-index: 10001; background-color: rgba(0, 0, 0, 0.6);">
-  <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden transform transition-all">
+<div id="importErrorModal" class="hidden fixed inset-0 flex items-center justify-center p-4 pointer-events-none" style="z-index: 10001;">
+  <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden transform transition-all pointer-events-auto" onclick="event.stopPropagation()">
+    <!-- Close button -->
+    <button type="button" onclick="closeImportErrorModal()" class="absolute top-3 right-3 text-white hover:text-gray-200 z-10">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
     <!-- Header with icon -->
-    <div class="bg-gradient-to-r from-red-500 to-red-600 px-6 py-8 text-center">
+    <div class="bg-gradient-to-r from-red-500 to-red-600 px-6 py-8 text-center relative">
       <div class="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg">
         <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
@@ -581,7 +596,7 @@
             renderPreviewTable(data.headers, data.preview);
             // ปิด Import modal และเปิด Preview Modal
             hideImportModal();
-            document.getElementById('importPreviewModal').classList.remove('hidden');
+            showPreviewModal();
         })
         .catch(err => {
             loadingIndicator.classList.add('hidden');
@@ -599,29 +614,90 @@
     function renderPreviewTable(headers, preview) {
         const thead = document.getElementById('importPreviewHead');
         const tbody = document.getElementById('importPreviewBody');
-        thead.innerHTML = '<tr>' + headers.map(h => `<th class="px-3 py-2 border text-left font-semibold">${h}</th>`).join('') + '<th class="px-3 py-2 border font-semibold">สถานะ</th></tr>';
+        thead.innerHTML = '<tr>' + headers.map(h => `<th class="px-3 py-2 border text-left font-semibold">${h}</th>`).join('') + '<th class="px-3 py-2 border font-semibold">ข้อมูลที่ต้องใช้</th></tr>';
         tbody.innerHTML = preview.map(r => {
             const cols = headers.map(h => `<td class="px-3 py-2 border bg-white">${(r.data[h] ?? '')}</td>`).join('');
             const status = r.valid 
-                ? `<td class="px-3 py-2 border bg-green-50 text-green-600 font-medium">OK</td>` 
+                ? `<td class="px-3 py-2 border bg-green-50 text-green-600 font-medium">ข้อมูลถูกต้อง</td>` 
                 : `<td class="px-3 py-2 border bg-red-50 text-red-600">${r.errors.join('; ')}</td>`;
             return `<tr>${cols}${status}</tr>`;
         }).join('');
     }
 
     function hideImportModal() {
-        // ปิด Import modal โดยใช้ Flowbite หรือ manual
+        // ปิด Import modal และ backdrop
         const importModal = document.getElementById('importUserModal');
+        const importBackdrop = document.getElementById('importUserBackdrop');
         if (importModal) {
             importModal.classList.add('hidden');
             importModal.setAttribute('aria-hidden', 'true');
         }
-        // ลบ backdrop ถ้ามี
-        document.querySelectorAll('[modal-backdrop]').forEach(el => el.remove());
+        if (importBackdrop) {
+            importBackdrop.classList.add('hidden');
+        }
+        // ลบ backdrop อื่นๆ ถ้ามี
+        removeAllBackdrops();
+    }
+    
+    /**
+     * removeAllBackdrops: ลบ backdrop ทั้งหมดที่อาจค้างอยู่ - AGGRESSIVE VERSION
+     */
+    function removeAllBackdrops() {
+        console.log('removeAllBackdrops called');
+        
+        // 1. ซ่อน error modal และ backdrop ของมัน
+        const errorModal = document.getElementById('importErrorModal');
+        const errorBackdrop = document.getElementById('importErrorBackdrop');
+        if (errorModal) errorModal.classList.add('hidden');
+        if (errorBackdrop) errorBackdrop.classList.add('hidden');
+        
+        // 2. ซ่อน preview modal และ backdrop
+        const previewModal = document.getElementById('importPreviewModal');
+        const previewBackdrop = document.getElementById('importPreviewBackdrop');
+        if (previewModal) previewModal.classList.add('hidden');
+        if (previewBackdrop) previewBackdrop.classList.add('hidden');
+        
+        // 3. ลบ Flowbite backdrop ทั้งหมด
+        document.querySelectorAll('[modal-backdrop]').forEach(el => {
+            console.log('Removing modal-backdrop:', el);
+            el.remove();
+        });
+        
+        // 4. ลบ element ที่มี fixed และ inset-0 ที่อาจเป็น backdrop (ยกเว้น modal ของเรา)
+        document.querySelectorAll('.fixed.inset-0').forEach(el => {
+            const id = el.id || '';
+            if (!id.includes('import') && !id.includes('edit') && !id.includes('add') && !id.includes('delete')) {
+                console.log('Removing fixed inset-0 element:', el);
+                el.remove();
+            }
+        });
+        
+        // 5. ลบ backdrop อื่นๆ ที่อาจสร้างโดย framework
+        document.querySelectorAll('[data-modal-backdrop], .modal-backdrop, .backdrop').forEach(el => {
+            console.log('Removing backdrop element:', el);
+            el.remove();
+        });
+        
+        // 6. Force reset body styles
+        document.body.classList.remove('overflow-hidden', 'modal-open');
+        document.body.style.cssText = '';
+        document.documentElement.style.overflow = '';
+        document.documentElement.style.paddingRight = '';
+        
+        // 7. Reset html element too
+        document.documentElement.classList.remove('overflow-hidden');
+        
+        // 8. ซ่อน importUserBackdrop ด้วย
+        const importBackdrop = document.getElementById('importUserBackdrop');
+        if (importBackdrop) importBackdrop.classList.add('hidden');
+        
+        console.log('removeAllBackdrops completed');
     }
 
     function showImportModal() {
+        const importBackdrop = document.getElementById('importUserBackdrop');
         const importModal = document.getElementById('importUserModal');
+        if (importBackdrop) importBackdrop.classList.remove('hidden');
         if (importModal) {
             importModal.classList.remove('hidden');
             importModal.setAttribute('aria-hidden', 'false');
@@ -695,15 +771,32 @@
     }
 
     function closePreview() {
-        document.getElementById('importPreviewModal').classList.add('hidden');
+        hidePreviewModal();
         // เปิด Import modal กลับมาเพื่อให้เลือกไฟล์ใหม่ได้
         showImportModal();
     }
 
     function cancelImportPreview() {
         // reset form แล้วเปิด import modal กลับ
+        hidePreviewModal();
         resetImportForm();
         showImportModal();
+    }
+    
+    /**
+     * showPreviewModal: แสดง preview modal พร้อม backdrop
+     */
+    function showPreviewModal() {
+        document.getElementById('importPreviewBackdrop').classList.remove('hidden');
+        document.getElementById('importPreviewModal').classList.remove('hidden');
+    }
+    
+    /**
+     * hidePreviewModal: ซ่อน preview modal พร้อม backdrop
+     */
+    function hidePreviewModal() {
+        document.getElementById('importPreviewModal').classList.add('hidden');
+        document.getElementById('importPreviewBackdrop').classList.add('hidden');
     }
 
     /**
@@ -729,7 +822,7 @@
             confirmBtn.innerHTML = 'ยืนยันนำเข้า';
         }
         // ปิด preview modal
-        document.getElementById('importPreviewModal').classList.add('hidden');
+        hidePreviewModal();
     }
 
     function confirmImport() {
@@ -769,7 +862,9 @@
         })
         .then(data => {
             // ปิด preview modal
-            document.getElementById('importPreviewModal').classList.add('hidden');
+            hidePreviewModal();
+            // ลบ backdrop ทั้งหมด
+            removeAllBackdrops();
             // reset form โดยไม่เปิด modal กลับ
             resetImportForm();
             // แสดง alert สำเร็จ
@@ -781,7 +876,9 @@
             confirmBtn.disabled = false;
             confirmBtn.innerHTML = 'ยืนยันนำเข้า';
             // ปิด preview modal
-            document.getElementById('importPreviewModal').classList.add('hidden');
+            hidePreviewModal();
+            // ลบ backdrop ทั้งหมด
+            removeAllBackdrops();
             // แสดง error modal ที่สวยงาม
             showImportErrorModal(err.message, err.errorType, err.duplicateValue);
         });
@@ -832,26 +929,55 @@
         }
         
         content.innerHTML = contentHtml;
+        document.getElementById('importErrorBackdrop').classList.remove('hidden');
         modal.classList.remove('hidden');
+        // ให้แน่ใจว่า modal อยู่บนสุด
+        modal.style.zIndex = '10001';
     }
     
     /**
      * closeImportErrorModal: ปิด error modal
      */
     function closeImportErrorModal() {
+        console.log('closeImportErrorModal called');
         const modal = document.getElementById('importErrorModal');
-        modal.classList.add('hidden');
+        const backdrop = document.getElementById('importErrorBackdrop');
+        
+        if (modal) modal.classList.add('hidden');
+        if (backdrop) backdrop.classList.add('hidden');
+        
+        // ลบ backdrop และคืนสถานะหน้าจอ
+        removeAllBackdrops();
+        
+        // reset form
         resetImportForm();
+        
+        console.log('closeImportErrorModal completed');
     }
     
     /**
      * closeImportErrorAndRetry: ปิด error modal และเปิด import modal เพื่อลองใหม่
      */
     function closeImportErrorAndRetry() {
+        console.log('closeImportErrorAndRetry called');
         const modal = document.getElementById('importErrorModal');
-        modal.classList.add('hidden');
+        const backdrop = document.getElementById('importErrorBackdrop');
+        
+        if (modal) modal.classList.add('hidden');
+        if (backdrop) backdrop.classList.add('hidden');
+        
+        // ลบ backdrop และคืนสถานะหน้าจอ
+        removeAllBackdrops();
+        
+        // reset form
         resetImportForm();
-        showImportModal();
+        
+        // เปิด import modal
+        setTimeout(() => {
+            showImportModal();
+        }, 100);
+        
+        console.log('closeImportErrorAndRetry completed');
     }
 </script>
 

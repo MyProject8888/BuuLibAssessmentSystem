@@ -185,11 +185,13 @@ class SurveyController extends Controller
 
     public function list(\Illuminate\Http\Request $request)
     {
-        // Load forms from DB and normalize fields expected by the blade
+        // โหลดรายการฟอร์มจากฐานข้อมูล และเตรียมข้อมูลให้ตรงกับที่ view ต้องการ
+        // คืออะไร: ดึงฟอร์มพร้อมความสัมพันธ์ (เช่น ผู้สร้าง) แล้วจัดรูปแบบฟิลด์
+        // ทำไม: เพื่อให้หน้าจอ (Blade) ได้ข้อมูลที่เรียบง่ายและพร้อมแสดงผล
         try {
             $query = Form::with('user');
 
-            // Filtering: owner, status, and free-text search
+            // การกรองผลลัพธ์: เจ้าของ, สถานะ และการค้นหาด้วยข้อความ
             $filter = $request->query('filter');
             if ($filter === 'mine' && \Illuminate\Support\Facades\Auth::check()) {
                 $query->where('User_id', \Illuminate\Support\Facades\Auth::user()->User_id);
@@ -208,7 +210,7 @@ class SurveyController extends Controller
                 }
             }
 
-            // Free-text search: match form name or owner's name
+            // การค้นหาด้วยข้อความ: ค้นหาตามชื่อแบบฟอร์มหรือชื่อเจ้าของ
             $search = trim((string) $request->query('q', ''));
             if ($search !== '') {
                 $term = '%' . str_replace('%', '\\%', $search) . '%';
@@ -219,7 +221,7 @@ class SurveyController extends Controller
                         });
                 });
             }
-            // Sorting
+            // การเรียงลำดับผลลัพธ์ (sort)
             $sort = $request->query('sort');
             if ($sort === 'participants') {
                 $query->orderBy('Form_view_count', 'desc');
@@ -231,18 +233,11 @@ class SurveyController extends Controller
                 $query->orderBy('Form_create_at', 'desc');
             }
 
-            // Calculate stats before pagination
+            // คำนวนสถิติก่อนการแบ่งหน้า (pagination)
+            // คืออะไร: ทำสำเนาของ query ปัจจุบันเพื่อคำนวนตัวเลขสรุป (total, active, pending, inactive)
+            // ทำไม: เราต้องการให้ตัวเลขสรุปสะท้อนชุดข้อมูลที่ถูกกรองอยู่ (เช่น ถ้ากรองเป็น "active"
+            //       ตัวเลข Active ควรแสดงค่าที่กรองแล้ว ไม่ใช่ค่าทั้งหมดใน DB)
             $statsQuery = $query->clone();
-            // We need to remove the order by for count query usually, but Laravel handles it.
-            // However, if we have filters applied, we want the stats to reflect the filtered set?
-            // The user interface shows "Total : X Items" and then breakdown.
-            // If I filter by "Active", the breakdown shows Active(X), Pending(0), Inactive(0).
-            // This matches the behavior of counting the result set.
-            // So we can just count the filtered query.
-            
-            // Note: If the user wants to see global counts even when filtered, we would need a fresh query.
-            // But based on previous analysis, the current implementation counts the filtered collection.
-            // So we stick to that.
 
             $statusStats = $statsQuery->selectRaw('
                 count(*) as total,
@@ -254,13 +249,16 @@ class SurveyController extends Controller
             $perPage = $request->input('per_page', 12);
             $forms = $query->paginate($perPage)->withQueryString();
 
+            // แปลงแต่ละ Model เป็นวัตถุเรียบง่ายที่หน้า view จะใช้งาน (title, dates, counts ฯลฯ)
             $surveys = $forms->through(function ($f) {
                 $user = $f->user;
                 // Blade expects either $survey->owner->name or $survey->owner_name
                 $ownerName = optional($user)->User_name ?? null;
                 $ownerObj = $ownerName ? (object) ['name' => $ownerName] : null;
 
-                    // Update form status if end date or limit reached, and fetch participants/limit
+                    // อัปเดตสถานะฟอร์มหากถึงวันหมดอายุหรือครบขีดจำกัดผู้ตอบ
+                    // คืออะไร: เรียกเมธอดตรวจสอบสถานะ และนำข้อมูลจำนวนผู้ร่วม/ขีดจำกัดมาใช้
+                    // ทำไม: เพื่อให้ข้อมูลที่แสดง (สถานะ/จำนวนผู้ร่วม) เป็นปัจจุบัน
                     $meta = $this->ensureFormStatusUpToDate($f);
                     $participantsCount = $meta['participantsCount'] ?? ($f->Form_view_count ?? 0);
                     $limitVal = $meta['limit'] ?? ($f->Form_limit ?? 0);
@@ -342,7 +340,9 @@ class SurveyController extends Controller
     }
 
     /**
-     * Store a survey design into the database (minimal required fields).
+     * บันทึกแบบประเมินที่ออกแบบแล้วลงฐานข้อมูล (เฉพาะฟิลด์จำเป็นพื้นฐาน)
+     * คืออะไร: รับ payload จาก frontend แล้วบันทึกข้อมูลโครงสร้างแบบประเมินเป็น JSON
+     * ทำไม: ให้ผู้ใช้สามารถบันทึกแบบประเมินที่สร้างด้วยตัวสร้างฟอร์ม (builder)
      */
     public function store(Request $request)
     {
@@ -353,7 +353,9 @@ class SurveyController extends Controller
         $pages = $payload['pages'] ?? ($request->input('pages') ?? null);
         $elements = $payload['elements'] ?? ($request->input('elements') ?? null);
 
-        // Compose JSON structure to store
+        // ประกอบโครงสร้าง JSON ที่จะเก็บในคอลัมน์ `Form_json`
+        // คืออะไร: สร้างอาร์เรย์โครงสร้างของแบบประเมิน (title, description, pages, elements)
+        // ทำไม: เก็บข้อมูลโครงสร้างของแบบประเมินในรูป JSON เพื่อให้ดึงมาใช้บนหน้าแก้ไข/กรอกได้
         $formJson = [
             'title' => $title,
             'description' => $description,
@@ -361,7 +363,9 @@ class SurveyController extends Controller
             'elements' => $elements,
         ];
 
-        // Validation: require title and at least one question with a non-empty label
+        // การตรวจสอบความถูกต้อง (validation): ตรวจสอบชื่อแบบประเมินและมีคำถามอย่างน้อยหนึ่งข้อ
+        // คืออะไร: หากไม่มีหัวข้อหรือตรวจพบว่าจำนวนคำถามน้อยกว่าหนึ่ง จะส่งข้อผิดพลาดกลับ
+        // ทำไม: ป้องกันการบันทึกแบบฟอร์มเปล่าหรือไม่มีคำถาม
         if (trim((string)$title) === '') {
             return response()->json([
                 'error' => 'Title is required',
@@ -369,7 +373,9 @@ class SurveyController extends Controller
             ], 422);
         }
 
-        // Helper to walk elements/pages and count question elements
+        // ฟังก์ชันช่วยเดินโครงสร้าง (walk elements/pages) เพื่อคำนวนจำนวนคำถามและตรวจหาแค่ป้ายชื่อว่าง
+        // คืออะไร: ฟังก์ชันรีเคอร์ซีฟที่จะเดินตรวจใน `pages` และ `elements` ต่าง ๆ
+        // ทำไม: เราต้องยืนยันว่ามีคำถามจริง และไม่มีคำถามที่ไม่มีป้ายชื่อ
         $totalQuestions = 0;
         $unlabeledQuestions = 0;
 
@@ -383,17 +389,21 @@ class SurveyController extends Controller
                 $isHeading = $e['isHeading'] ?? $e['is_heading'] ?? false;
                 $displayOnly = $e['displayOnly'] ?? $e['display_only'] ?? false;
 
-                // Panel templates: treat templateElements as questions
+                // Panel templates: ให้ถือ `templateElements` เป็นคำถามด้วย (แปลงเป็นรายการคำถาม)
+                // คืออะไร: paneldynamic อาจมีเทมเพลตภายใน ซึ่งต้องนับเป็นคำถามเช่นกัน
+                // ทำไม: เพื่อให้คำถามภายใน panel ถูกนับและตรวจสอบเช่นเดียวกับคำถามปกติ
                 if ($type === 'paneldynamic') {
                     $tpl = $e['templateElements'] ?? $e['template_elements'] ?? [];
                     $walkElements($tpl);
                     continue;
                 }
 
-                // Skip headings and display-only elements
+                // ข้ามส่วนหัว (headings) และองค์ประกอบที่เป็นแค่การแสดงผล (display-only)
+                // คืออะไร: องค์ประกอบที่ไม่ใช่คำถามจริง เช่น หัวข้อหรือข้อความอธิบาย ไม่ถูกนับ
+                // ทำไม: ไม่ต้องการให้องค์ประกอบเหล่านี้ถือเป็นคำถาม
                 if ($isHeading || $displayOnly) continue;
 
-                // This counts as a question
+                // นับเป็นคำถามหนึ่งข้อ
                 $totalQuestions++;
 
                 $label = trim((string)($e['label'] ?? $e['Label'] ?? ''));
@@ -401,7 +411,9 @@ class SurveyController extends Controller
             }
         };
 
-        // Walk pages if provided, otherwise top-level elements
+        // เดินตรวจ `pages` หากมี มิฉะนั้นตรวจ `elements` ชั้นบนสุด
+        // คืออะไร: รองรับโครงสร้างทั้งแบบหลายหน้าและแบบหน้าเดียว
+        // ทำไม: เพื่อให้การตรวจสอบคำถามทำงานกับทั้งสองรูปแบบข้อมูล
         if (!empty($formJson['pages']) && is_array($formJson['pages'])) {
             foreach ($formJson['pages'] as $p) {
                 $els = $p['elements'] ?? $p['Elements'] ?? [];
@@ -425,17 +437,20 @@ class SurveyController extends Controller
             ], 422);
         }
 
-        // Use authenticated user if availablกกกกกe, otherwise fallback to 1
+        // ใช้ผู้ใช้ที่ล็อกอินเป็นผู้สร้าง หากไม่มีผู้ใช้ให้ตั้งเป็นค่าเริ่มต้น (1)
+        // คืออะไร: กำหนด `User_id` สำหรับฟอร์มเมื่อบันทึก
+        // ทำไม: บางระบบอาจต้องการบันทึกผู้สร้าง หากไม่มีผู้ใช้จริง (เช่นเรียกจาก API) ให้ใช้ id 1 เป็นค่า fallback
         $userId = Auth::check() ? Auth::user()->User_id : 1;
 
-        // Set reasonable defaults for required columns in the existing schema
-        // Determine numeric status to persist: frontend sends 'active' or 'draft'
+        // ตั้งค่าเริ่มต้นที่เหมาะสมสำหรับคอลัมน์ที่จำเป็น
+        // คืออะไร: แปลงสถานะจากสตริงที่ frontend ส่ง ('active'/'draft') เป็นค่าตัวเลขที่เก็บใน DB
+        // ทำไม: ฐานข้อมูลใช้ค่าตัวเลข (1=active, 2=draft) เพื่อให้ง่ายต่อการเช็กและคิวรี
         $statusStr = strtolower($payload['status'] ?? ($request->input('status') ?? 'draft'));
         $statusNum = ($statusStr === 'active') ? 1 : 2; // 1 = active, 2 = draft/pending
 
-        // Normalize incoming dates:
-        // - If client provided startDate/endDate parse them; otherwise default start to current Thailand time and end to null (open-ended).
-        // - Store datetimes as local Asia/Bangkok values in DB so they match the user's selection.
+        // ปรับรูปแบบวันที่ที่เข้ามาให้เป็นค่าที่จะเก็บในฐานข้อมูล
+        // คืออะไร: ถ้าลูกค้าส่ง startDate/endDate มา จะพยายามแปลงเป็นเวลา Asia/Bangkok
+        // ทำไม: เพื่อให้เวลาใน DB สอดคล้องกับเขตเวลาประเทศไทย และสะท้อนชั่วโมงที่ผู้ใช้เลือก
         $startDate = null;
         if (isset($payload['startDate']) && trim((string)($payload['startDate'] ?? '')) !== '') {
             try {
@@ -480,8 +495,9 @@ class SurveyController extends Controller
             'Form_json' => $formJson,
         ]);
 
-        // Attach roles to the form based on payload 'role'.
-        // Accepts: single Role_id (int), Role_name (string), array of ids/names, or 'all'.
+        // ผูกบทบาทกับฟอร์มจากพาราม `role` ที่ส่งมา
+        // คืออะไร: ยอมรับค่าเป็น id หรือชื่อบทบาทเดียว, หรืออาร์เรย์ของ id/ชื่อ, หรือคำว่า 'all'
+        // ทำไม: เพื่อกำหนดการจำกัดการเข้าถึงฟอร์มตามบทบาทที่ต้องการ
         $roleInput = $payload['role'] ?? ($request->input('role') ?? null);
         try {
             if ($roleInput !== null && strtolower((string)$roleInput) !== 'all') {
@@ -496,7 +512,7 @@ class SurveyController extends Controller
                         if ($role) $roleIds[] = $role->Role_id;
                     }
                 } else {
-                    // single value
+                    // กรณีค่าหนึ่งค่า (single value)
                     if (is_numeric($roleInput)) {
                         $role = Role::find(intval($roleInput));
                     } else {
@@ -509,7 +525,7 @@ class SurveyController extends Controller
                     $form->roles()->sync(array_values(array_unique($roleIds)));
                 }
             } else {
-                // 'all' or null => ensure no role restriction (detach any existing)
+                // กรณี 'all' หรือ null => ไม่มีการจำกัดบทบาท ให้ล้างการผูกบทบาททั้งหมด
                 $form->roles()->detach();
             }
         } catch (\Exception $e) {
@@ -521,8 +537,9 @@ class SurveyController extends Controller
     }
 
     /**
-     * Show survey for respondents (take survey).
-     * Loads the saved JSON from `Form_json` if available and passes it to the view.
+     * แสดงแบบประเมินให้ผู้ตอบ (หน้ากรอกข้อมูล)
+     * คืออะไร: โหลด JSON โครงสร้างจาก `Form_json` ถ้ามี แล้วส่งไปยัง view สำหรับการกรอก
+     * ทำไม: เพื่อแยกหน้าดีไซน์กับหน้ากรอกออกจากกัน และให้หน้า take ใช้งานข้อมูลที่เก็บไว้
      */
     public function take($id)
     {
@@ -531,7 +548,9 @@ class SurveyController extends Controller
             abort(404);
         }
 
-        // Ensure status is current (may change if end date reached or limit hit)
+        // ตรวจสอบให้แน่ใจว่าสถานะฟอร์มเป็นปัจจุบัน (อาจเปลี่ยนได้เมื่อถึงวันสิ้นสุดหรือครบขีดจำกัด)
+        // คืออะไร: รีเฟรชสถานะจาก DB โดยเรียกเมธอดช่วย เพื่อป้องกันการอนุญาตเข้าถึงฟอร์มที่ปิดไปแล้ว
+        // ทำไม: ป้องกันการให้ผู้ใช้กรอกฟอร์มที่ควรถูกปิดไปแล้ว
         try {
             $meta = $this->ensureFormStatusUpToDate($form);
         } catch (\Exception $e) {
@@ -539,15 +558,18 @@ class SurveyController extends Controller
             $meta = null;
         }
 
-        // If form is closed in DB, redirect to accept (show closed/accept page)
+        // หากฟอร์มถูกปิดในฐานข้อมูล ให้เปลี่ยนเส้นทางไปหน้า accept/disabled
+        // คืออะไร: เช็กสถานะใน DB แล้ว redirect ไปยังหน้าแสดงผลที่เหมาะสม
+        // ทำไม: เพื่อแยกการแสดงผลสำหรับผู้ที่ส่งแล้วกับผู้ที่เข้ามาโดยทั่วไป
         if (((int)($form->Form_status ?? 0) !== 1)) {
             return redirect()->route('accept', ['formId' => $id]);
         }
 
         // If the current user already submitted this form, redirect to the Accept page
         try {
-            // Role restriction: if the form has assigned roles, only users with matching Role_id may take it.
-            // If no roles are assigned (empty pivot), the form is open to everyone.
+            // การจำกัดโดยบทบาท (roles): หากฟอร์มมีการกำหนดบทบาท จะอนุญาตเฉพาะผู้ใช้ที่มีบทบาทตรงกัน
+            // คืออะไร: ตรวจดู pivot relation `roles` ของฟอร์มเพื่อดูว่าจำกัดหรือไม่
+            // ทำไม: บางแบบฟอร์มต้องการจำกัดการเข้าถึงเฉพาะกลุ่มผู้ใช้บางประเภท
             try {
                 // use loaded relation (safer) and cast to ints
                 $assignedRoles = $form->roles->pluck('Role_id')->map(fn($v) => intval($v))->toArray();
@@ -599,26 +621,29 @@ class SurveyController extends Controller
     }
 
     /**
-     * Submit a completed survey (save response + answers).
-     * Accepts JSON body like: { answers: [ { question_id: 1, answer: '...' }, ... ] }
+     * รับส่งแบบประเมินที่กรอกเสร็จ (บันทึก Response และ Answer)
+     * คืออะไร: ยอมรับ JSON หรือฟอร์มที่มีคำตอบหลายค่า แล้วบันทึกลงตาราง Response/Answer
+     * ทำไม: แยกการบันทึกผลคำตอบให้อยู่ในธุรกรรม และให้ frontend ได้ URL เพื่อนำผู้ใช้ไปหน้ารับรอง
      */
     public function submit(Request $request, $id)
     {
         $payload = $request->json()->all() ?: $request->all();
         $answers = $payload['answers'] ?? $payload['responses'] ?? [];
 
-        // If user is authenticated use their id. If guest, generate transient guest identifier
+        // กำหนดผู้ตอบ: ถ้าผู้ใช้ล็อกอิน ใช้ id ของผู้ใช้ หากเป็น guest สร้างตัวระบุชั่วคราว
+        // คืออะไร: ไม่สร้างหรือใช้บัญชี guest ที่ถาวร แต่เก็บสตริงชั่วคราวเพื่อผูกคำตอบกับ session/guest
+        // ทำไม: ป้องกันการสร้างบัญชีผู้ใช้เทียม และยังสามารถเช็กคำตอบของ guest ได้ในระยะสั้น
         if (Auth::check()) {
             $userId = Auth::user()->User_id;
             $guestIdentifier = null;
         } else {
             $userId = null;
-            // Do NOT create or reuse a persistent guest User record.
-            // Store a transient guest identifier so responses can be tied to a guest string.
             $guestIdentifier = 'guest' . Str::random(8); // e.g. guestAb3X9kQ1
         }
 
-        // Ensure form still open before saving answers
+        // ตรวจสอบว่าฟอร์มยังเปิดรับคำตอบก่อนจะบันทึก
+        // คืออะไร: โหลดฟอร์มจาก DB แล้วรีเฟรชสถานะอีกครั้งก่อนอนุญาตให้บันทึกคำตอบ
+        // ทำไม: ป้องกันการบันทึกคำตอบเมื่อฟอร์มถูกปิดระหว่างที่ผู้ใช้กรอก
         try {
             $form = Form::find($id);
             if ($form) {
@@ -696,7 +721,7 @@ class SurveyController extends Controller
 
             DB::commit();
 
-            // After saving response, re-evaluate form status (may close if limit reached)
+            // หลังจากบันทึกคำตอบ ให้ประเมินสถานะฟอร์มอีกครั้ง (อาจปิดเมื่อถึงขีดจำกัด)
             try {
                 $form = Form::find($id);
                 if ($form) {
@@ -706,11 +731,12 @@ class SurveyController extends Controller
                 Log::warning('Failed to refresh form status after submit: ' . $e->getMessage());
             }
 
-            // Save last submitted form id in session so accept page can validate guest submissions
+            // เก็บ id แบบฟอร์มล่าสุดที่ส่งลงใน session เพื่อให้หน้า accept ตรวจสอบได้ (สำหรับ guest)
             session(['last_submitted_form' => $id]);
 
-            // Always return JSON for submissions. Include a redirect URL so non-AJAX clients
-            // or frontend code can navigate to the Accept page without receiving HTML here.
+            // ส่งผลลัพธ์กลับเป็น JSON เสมอ พร้อม URL สำหรับ redirect
+            // คืออะไร: ให้ทั้ง AJAX และ non-AJAX สามารถไปยังหน้า accept ได้โดยรับค่า JSON
+            // ทำไม: บ้างไคลเอนต์ต้องการ JSON response มากกว่า HTML redirect
             $acceptUrl = route('accept', ['formId' => $id]);
             return response()->json([
                 'success' => true,
@@ -725,7 +751,8 @@ class SurveyController extends Controller
     }
 
     /**
-     * Show a role alert page when a user is not permitted to access a form.
+     * แสดงหน้าการแจ้งเตือนสิทธิ์ เมื่อผู้ใช้ไม่มีสิทธิ์เข้าถึงฟอร์ม
+     * คืออะไร: หน้าจอที่บอกเหตุผลว่าทำไมไม่สามารถเข้าถึงฟอร์มได้ (เช่น บทบาทไม่ตรง)
      */
     public function rolealert($formId = null)
     {

@@ -167,7 +167,7 @@
         </div>
         <nav aria-label="Page navigation example" class="flex items-center space-x-4">
             @if($surveys instanceof \Illuminate\Pagination\LengthAwarePaginator)
-                {{ $surveys->appends(request()->query())->links('pagination.custom') }}
+                {{ $surveys->appends(request()->query())->onEachSide(1)->links('pagination.custom') }}
             @endif
             
             <form class="w-32 mx-auto" method="GET" action="{{ url()->current() }}">

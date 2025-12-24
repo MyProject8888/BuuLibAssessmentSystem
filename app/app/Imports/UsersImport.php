@@ -19,6 +19,24 @@ class UsersImport implements ToModel, WithHeadingRow
         // normalize keys (lowercase)
         $r = array_change_key_case($row, CASE_LOWER);
 
+        // ข้ามแถวที่ว่างทั้งหมด
+        $hasData = false;
+        foreach ($r as $value) {
+            if (!is_null($value) && trim((string)$value) !== '') {
+                $hasData = true;
+                break;
+            }
+        }
+        if (!$hasData) {
+            return null; // ข้ามแถวว่าง
+        }
+
+        // ตรวจสอบว่ามี user_name หรือไม่
+        $userName = $r['user_name'] ?? $r['user'] ?? null;
+        if (empty($userName)) {
+            return null; // ข้ามถ้าไม่มีชื่อผู้ใช้
+        }
+
         // หา Role_id จากชื่อ role ถ้าไม่ใช่ตัวเลข
         $roleId = null;
         if (!empty($r['role_id'])) {

@@ -192,19 +192,80 @@ class UserController extends Controller
                     $assoc[$header] = $row[$i] ?? null;
                 }
 
+                // ข้ามแถวที่ว่างทั้งหมด (ไม่มีข้อมูลเลย)
+                $hasData = false;
+                foreach ($assoc as $value) {
+                    if (!is_null($value) && trim((string)$value) !== '') {
+                        $hasData = true;
+                        break;
+                    }
+                }
+                if (!$hasData) {
+                    continue; // ข้ามแถวว่าง
+                }
+
+                // ดึงค่า role จากไฟล์
+                $roleValue = $assoc['Role'] ?? $assoc['role'] ?? $assoc['Role_id'] ?? $assoc['role_id'] ?? null;
+                
+                // ตรวจสอบว่า role มีอยู่ในระบบหรือไม่
+                $roleExists = false;
+                if (!empty($roleValue)) {
+                    if (is_numeric($roleValue)) {
+                        $roleExists = \App\Models\Role::where('Role_id', (int)$roleValue)->exists();
+                    } else {
+                        $roleExists = \App\Models\Role::where('Role_name', $roleValue)->exists();
+                    }
+                }
+                
+                // ดึงค่า user_type
+                $userTypeValue = $assoc['User_type'] ?? $assoc['user_type'] ?? null;
+                $validUserTypes = ['internal', 'external'];
+                $userTypeValid = !empty($userTypeValue) && in_array(strtolower(trim($userTypeValue)), $validUserTypes);
+                
+                // ดึงค่า status
+                $statusValue = $assoc['status'] ?? $assoc['Status'] ?? $assoc['user_status'] ?? null;
+                $validStatuses = ['0', '1', 0, 1, 'active', 'inactive', 'เปิดใช้งาน', 'ปิดใช้งาน', 'เปิด', 'ปิด', 'true', 'false'];
+                $statusValid = !is_null($statusValue) && in_array(strtolower(trim((string)$statusValue)), array_map('strtolower', array_map('strval', $validStatuses)));
+
                 $v = Validator::make([
                     'User_name' => $assoc['User_name'] ?? $assoc['user_name'] ?? null,
                     'User_Email' => $assoc['User_Email'] ?? $assoc['user_email'] ?? null,
+                    'password' => $assoc['password'] ?? $assoc['Password'] ?? $assoc['user_password'] ?? null,
                 ], [
                     'User_name' => 'required|string',
                     'User_Email' => 'required|email',
+                    'password' => 'required|string|min:6',
+                ], [
+                    'User_name.required' => 'กรุณาระบุชื่อผู้ใช้',
+                    'User_Email.required' => 'กรุณาระบุอีเมล',
+                    'User_Email.email' => 'รูปแบบอีเมลไม่ถูกต้อง',
+                    'password.required' => 'กรุณาระบุรหัสผ่าน',
+                    'password.min' => 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร',
                 ]);
+                
+                // เพิ่ม custom errors สำหรับ role, user_type, status
+                $customErrors = $v->errors()->all();
+                if (empty($roleValue)) {
+                    $customErrors[] = 'กรุณาระบุ Role';
+                } elseif (!$roleExists) {
+                    $customErrors[] = 'Role "' . $roleValue . '" ไม่มีในระบบ';
+                }
+                if (empty($userTypeValue)) {
+                    $customErrors[] = 'กรุณาระบุประเภทผู้ใช้ (internal/external)';
+                } elseif (!$userTypeValid) {
+                    $customErrors[] = 'ประเภทผู้ใช้ต้องเป็น internal หรือ external';
+                }
+                if (is_null($statusValue) || trim((string)$statusValue) === '') {
+                    $customErrors[] = 'กรุณาระบุสถานะ (0/1)';
+                } elseif (!$statusValid) {
+                    $customErrors[] = 'สถานะไม่ถูกต้อง (ต้องเป็น 0 หรือ 1)';
+                }
 
                 $preview[] = [
                     'row' => $index + 2,
                     'data' => $assoc,
-                    'valid' => $v->passes(),
-                    'errors' => $v->errors()->all(),
+                    'valid' => $v->passes() && $roleExists && $userTypeValid && $statusValid,
+                    'errors' => $customErrors,
                 ];
             }
 

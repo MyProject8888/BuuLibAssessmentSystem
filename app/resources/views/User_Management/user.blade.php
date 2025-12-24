@@ -424,7 +424,7 @@
                 <h3 class="mb-4 text-lg font-medium text-gray-900">นำเข้าข้อมูลผู้ใช้</h3>
                 <p class="mb-5 text-sm text-gray-500">อัปโหลดไฟล์ Excel (.xlsx, .xls) หรือ CSV เพื่อนำเข้าข้อมูลผู้ใช้</p>
                 
-                <form action="{{ route('users.import') }}" method="POST" enctype="multipart/form-data">
+                <form id="importForm" action="{{ route('users.import') }}" method="POST" enctype="multipart/form-data" onsubmit="return false;">
                     @csrf
                     <div class="mb-4">
                         <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
@@ -445,6 +445,8 @@
                         </label>
                     </div>
                     
+                    <input type="hidden" id="import-token" name="token" value="">
+                    
                     <div class="flex justify-center gap-3">
                         <a href="{{ route('users.template') }}" class="py-2.5 px-5 text-sm font-medium text-gray-700 bg-white rounded-lg border border-gray-300 hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-gray-200">
                             <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -452,11 +454,14 @@
                             </svg>
                             Template
                         </a>
-                        <button type="submit" class="py-2.5 px-5 text-sm font-medium text-black bg-[#FFD700] rounded-lg hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-yellow-300">
+                        <button type="button" id="importPreviewBtn" class="py-2.5 px-5 text-sm font-medium text-black bg-[#FFD700] rounded-lg hover:bg-yellow-500 focus:ring-4 focus:outline-none focus:ring-yellow-300">
                             <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                             </svg>
-                            นำเข้าข้อมูล
+                            ทำการ Preview
+                        </button>
+                        <button type="button" id="importSubmitBtn" class="py-2.5 px-5 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 focus:ring-4 focus:outline-none focus:ring-green-300 hidden">
+                            นำเข้าจริง
                         </button>
                     </div>
                 </form>
@@ -465,9 +470,29 @@
     </div>
 </div>
 
+<!-- Import Preview Modal -->
+<div id="importPreviewModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+  <div class="bg-white rounded-lg max-w-3xl w-full p-4">
+    <div class="flex justify-between items-center mb-3">
+      <h3 class="font-bold">Preview จากไฟล์</h3>
+      <button type="button" onclick="closePreview()" class="text-gray-600">ปิด</button>
+    </div>
+    <div class="overflow-auto max-h-80 border">
+      <table class="min-w-full text-sm" id="importPreviewTable">
+        <thead id="importPreviewHead" class="bg-gray-100"></thead>
+        <tbody id="importPreviewBody"></tbody>
+      </table>
+    </div>
+    <div class="mt-3 flex justify-end gap-2">
+      <button type="button" onclick="cancelImportPreview()" class="px-3 py-2 bg-gray-100 rounded">ยกเลิก</button>
+      <button type="button" id="confirmImportBtn" onclick="confirmImport()" class="px-4 py-2 bg-[#FFD700] rounded">ยืนยันนำเข้า</button>
+    </div>
+  </div>
+</div>
+
 <script>
     /**
-     * handleFileSelect: แสดงชื่อไฟล์เมื่อเลือกไฟล์สำหรับ import
+     * handleFileSelect: แสดงชื่อไฟล์เมื่อเลือกไฟล์สำหรับ import (ไม่ส่งใดๆ)
      */
     function handleFileSelect(input) {
         const placeholder = document.getElementById('upload-placeholder');
@@ -479,11 +504,103 @@
             fileSelected.classList.remove('hidden');
             fileSelected.classList.add('flex');
             fileName.textContent = input.files[0].name;
+            // show preview button
+            document.getElementById('importPreviewBtn').classList.remove('hidden');
+            document.getElementById('importSubmitBtn').classList.add('hidden');
         } else {
             placeholder.classList.remove('hidden');
             fileSelected.classList.add('hidden');
             fileSelected.classList.remove('flex');
+            document.getElementById('importPreviewBtn').classList.add('hidden');
+            document.getElementById('importSubmitBtn').classList.add('hidden');
         }
+    }
+
+    // Preview flow: send file to preview endpoint, show result, store token
+    document.getElementById('importPreviewBtn').addEventListener('click', function() {
+        const input = document.getElementById('import-file-input');
+        if (!input.files.length) return alert('กรุณาเลือกไฟล์ก่อน');
+        const fd = new FormData();
+        fd.append('file', input.files[0]);
+
+        fetch("{{ route('users.import.preview') }}", {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+            body: fd
+        })
+        .then(async res => {
+            if (!res.ok) {
+                const json = await res.json().catch(()=>null);
+                throw new Error((json && json.error) ? json.error : 'ไม่สามารถอ่านไฟล์ได้');
+            }
+            return res.json();
+        })
+        .then(data => {
+            document.getElementById('import-token').value = data.token;
+            renderPreviewTable(data.headers, data.preview);
+            document.getElementById('importPreviewModal').classList.remove('hidden');
+            // show import actual button
+            document.getElementById('importSubmitBtn').classList.remove('hidden');
+        })
+        .catch(err => {
+            alert(err.message || 'เกิดข้อผิดพลาดขณะอ่านไฟล์');
+            input.value = '';
+            handleFileSelect(input);
+        });
+    });
+
+    function renderPreviewTable(headers, preview) {
+        const thead = document.getElementById('importPreviewHead');
+        const tbody = document.getElementById('importPreviewBody');
+        thead.innerHTML = '<tr>' + headers.map(h => `<th class="px-2 py-1 border text-left">${h}</th>`).join('') + '<th class="px-2 py-1 border">สถานะ</th></tr>';
+        tbody.innerHTML = preview.map(r => {
+            const cols = headers.map(h => `<td class="px-2 py-1 border">${(r.data[h] ?? '')}</td>`).join('');
+            const status = r.valid ? `<td class="px-2 py-1 border text-green-600">OK</td>` : `<td class="px-2 py-1 border text-red-600">${r.errors.join('; ')}</td>`;
+            return `<tr>${cols}${status}</tr>`;
+        }).join('');
+    }
+
+    function closePreview() {
+        document.getElementById('importPreviewModal').classList.add('hidden');
+    }
+
+    function cancelImportPreview(){
+        // clear token and file
+        document.getElementById('import-token').value = '';
+        const input = document.getElementById('import-file-input');
+        input.value = '';
+        handleFileSelect(input);
+        closePreview();
+    }
+
+    function confirmImport() {
+        const token = document.getElementById('import-token').value;
+        const input = document.getElementById('import-file-input');
+        const fd = new FormData();
+        fd.append('_token', '{{ csrf_token() }}');
+        if (token) {
+            fd.append('token', token);
+        } else if (input.files.length) {
+            fd.append('file', input.files[0]);
+        } else {
+            return alert('ไม่มีไฟล์สำหรับนำเข้า');
+        }
+
+        fetch("{{ route('users.import') }}", {
+            method: 'POST',
+            body: fd
+        })
+        .then(res => {
+            if (!res.ok) return res.text().then(t => Promise.reject(t));
+            return res;
+        })
+        .then(() => {
+            // reload to show imported users
+            window.location.href = "{{ route('users') }}";
+        })
+        .catch(err => {
+            alert('เกิดข้อผิดพลาดขณะนำเข้า');
+        });
     }
 </script>
 

@@ -10,14 +10,13 @@
     <!-- <script src="https://cdn.tailwindcss.com"></script> -->
     @stack('css')
 
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/Layout.css') }}?v={{ time() }}">
 
 
 </head>
 
-<body >
+<body>
 
     <!-- Header -->
     @include('Layouts.Partials.header')
@@ -25,9 +24,10 @@
 
 
     <!-- Main Content -->
-        <div class="pt-20"> <!-- rm class content -->
-            @yield('content')
-        </div>
+    <div class="pt-20">
+        <!-- rm class content -->
+        @yield('content')
+    </div>
 
     <script>
 

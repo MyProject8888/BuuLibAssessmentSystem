@@ -29,6 +29,7 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
     Route::middleware('role:Super Admin')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::post('/users/import/preview', [UserController::class, 'importPreview'])->name('users.import.preview');
         Route::post('/users/import', [UserController::class, 'import'])->name('users.import');
         Route::get('/users/template', [UserController::class, 'downloadTemplate'])->name('users.template');
         Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');

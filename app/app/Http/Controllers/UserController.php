@@ -7,6 +7,8 @@ use App\Models\Role;
 use App\Imports\UsersImport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Facades\Excel;
 
 class UserController extends Controller
@@ -140,41 +142,101 @@ class UserController extends Controller
         return redirect()->route('users')->with('success', 'ลบผู้ใช้สำเร็จ');
     }
 
-    public function import(Request $request)
+    public function importPreview(Request $request)
     {
         $request->validate([
-            'file' => 'required|mimes:xlsx,xls,csv|max:10240',
-        ], [
-            'file.required' => 'กรุณาเลือกไฟล์',
-            'file.mimes' => 'รองรับเฉพาะไฟล์ .xlsx, .xls, .csv เท่านั้น',
-            'file.max' => 'ขนาดไฟล์ต้องไม่เกิน 10MB',
+            'file' => 'required|file|mimes:xlsx,xls,csv|max:10240'
         ]);
 
+        $storedPath = null;
         try {
-            $import = new UsersImport();
-            Excel::import($import, $request->file('file'));
+            $file = $request->file('file');
 
-            $imported = $import->getImported();
-            $skipped = $import->getSkipped();
-            $errors = $import->getErrors();
-
-            $message = "นำเข้าข้อมูลสำเร็จ {$imported} รายการ";
-            if ($skipped > 0) {
-                $message .= ", ข้ามไป {$skipped} รายการ";
+            // read directly from PHP temp file (avoid missing-after-store issue)
+            $tmpPath = $file->getRealPath();
+            if (!$tmpPath || !is_readable($tmpPath)) {
+                throw new \RuntimeException('ไม่สามารถอ่านไฟล์ชั่วคราวได้');
             }
 
-            if (!empty($errors)) {
-                return redirect()->route('users')
-                    ->with('success', $message)
-                    ->with('import_errors', $errors);
+            // use PhpSpreadsheet to read preview from temp file
+            $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($tmpPath);
+            $reader->setReadDataOnly(true);
+            $spreadsheet = $reader->load($tmpPath);
+            $sheet = $spreadsheet->getActiveSheet();
+            $rows = $sheet->toArray(null, true, true, false);
+
+            if (empty($rows) || count($rows) <= 1) {
+                return response()->json(['error' => 'ไม่มีข้อมูลในไฟล์หรือไม่มี header'], 422);
             }
 
-            return redirect()->route('users')->with('success', $message);
+            // store a copy for later import and create token
+            $storedPath = $file->store('imports/tmp'); // returns path like imports/tmp/xxxx.xlsx
 
-        } catch (\Exception $e) {
-            return redirect()->route('users')
-                ->withErrors(['file' => 'เกิดข้อผิดพลาดในการนำเข้าไฟล์: ' . $e->getMessage()]);
+            $headers = array_map(fn($h) => trim((string)$h), $rows[0]);
+            $dataRows = array_slice($rows, 1);
+
+            $preview = [];
+            foreach ($dataRows as $index => $row) {
+                $assoc = [];
+                foreach ($headers as $i => $header) {
+                    $assoc[$header] = $row[$i] ?? null;
+                }
+
+                $v = Validator::make([
+                    'User_name' => $assoc['User_name'] ?? $assoc['user_name'] ?? null,
+                    'User_Email' => $assoc['User_Email'] ?? $assoc['user_email'] ?? null,
+                ], [
+                    'User_name' => 'required|string',
+                    'User_Email' => 'required|email',
+                ]);
+
+                $preview[] = [
+                    'row' => $index + 2,
+                    'data' => $assoc,
+                    'valid' => $v->passes(),
+                    'errors' => $v->errors()->all(),
+                ];
+            }
+
+            return response()->json([
+                'token' => basename($storedPath),
+                'headers' => $headers,
+                'preview' => $preview,
+            ]);
+        } catch (\Throwable $e) {
+            // cleanup stored copy if any
+            if (!empty($storedPath)) Storage::delete($storedPath);
+            \Log::error('Import preview error: '.$e->getMessage(), ['exception' => $e]);
+            if (config('app.debug')) {
+                return response()->json(['error' => 'ไม่สามารถอ่านไฟล์ได้: '.$e->getMessage()], 500);
+            }
+            return response()->json(['error' => 'ไม่สามารถอ่านไฟล์ได้ (server error)'], 500);
         }
+    }
+
+    public function import(Request $request)
+    {
+        // allow token (tmp file) or direct file upload
+        $request->validate([
+            'token' => 'nullable|string',
+            'file' => 'nullable|file|mimes:xlsx,xls,csv|max:10240'
+        ]);
+
+        if ($request->filled('token')) {
+            $tmpPath = 'imports/tmp/' . $request->token;
+            if (!Storage::exists($tmpPath)) {
+                return redirect()->route('users')->with('error', 'ไฟล์นำเข้าไม่พบ โปรดลองใหม่');
+            }
+            $fullPath = storage_path('app/' . $tmpPath);
+            Excel::import(new UsersImport, $fullPath);
+            Storage::delete($tmpPath);
+        } elseif ($request->hasFile('file')) {
+            Excel::import(new UsersImport, $request->file('file'));
+        } else {
+            return redirect()->route('users')->with('error', 'ไม่มีไฟล์ให้ดำเนินการ');
+        }
+
+        return redirect()->route('users')->with('success', 'นำเข้าข้อมูลเรียบร้อยแล้ว');
     }
 
     public function downloadTemplate()

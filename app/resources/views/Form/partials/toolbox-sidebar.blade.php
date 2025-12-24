@@ -23,11 +23,11 @@
                 <i data-lucide="chevron-right" class="w-4 h-4 text-gray-300 ml-auto"></i>
             </div>
             {{-- Slider --}}
-            <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
+            {{-- <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
                 draggable="true" data-type="slider">
                 <i data-lucide="sliders-horizontal" class="w-5 h-5 text-blue-600 group-hover:scale-110 transition"></i>
                 <span class="text-gray-700 font-medium">Slider</span>
-            </div>
+            </div> --}}
             {{-- Checkboxes --}}
             <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
                 draggable="true" data-type="checkbox">
@@ -64,6 +64,26 @@
                 <i data-lucide="image" class="w-5 h-5 text-blue-600 group-hover:scale-110 transition"></i>
                 <span class="text-gray-700 font-medium">Image Picker</span>
             </div>
+            
+            {{-- Ranking --}}
+            <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
+                draggable="true" data-type="ranking">
+                <i data-lucide="list-ordered" class="w-5 h-5 text-blue-600 group-hover:scale-110 transition"></i>
+                <span class="text-gray-700 font-medium">Ranking</span>
+            </div>
+           
+            {{-- Single Input --}}
+            <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
+                draggable="true" data-type="text">
+                <i data-lucide="type" class="w-5 h-5 text-blue-600 group-hover:scale-110 transition"></i>
+                <span class="text-gray-700 font-medium">Single Input</span>
+            </div>
+            {{-- Long Text --}}
+            <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
+                draggable="true" data-type="textarea">
+                <i data-lucide="align-left" class="w-5 h-5 text-blue-600 group-hover:scale-110 transition"></i>
+                <span class="text-gray-700 font-medium">Long Text</span>
+            </div>
             {{-- Display-only image --}}
             <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
                 draggable="true" data-type="image_display">
@@ -76,29 +96,11 @@
                 <i data-lucide="film" class="w-5 h-5 text-green-600 group-hover:scale-110 transition"></i>
                 <span class="text-gray-700 font-medium">YouTube (วิดีโอ)</span>
             </div>
-            {{-- Ranking --}}
-            <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
-                draggable="true" data-type="ranking">
-                <i data-lucide="list-ordered" class="w-5 h-5 text-blue-600 group-hover:scale-110 transition"></i>
-                <span class="text-gray-700 font-medium">Ranking</span>
-            </div>
-            {{-- Panel --}}
+             {{-- Panel --}}
             <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
                 draggable="true" data-type="paneldynamic">
-                <i data-lucide="layers" class="w-5 h-5 text-blue-600 group-hover:scale-110 transition"></i>
+                <i data-lucide="layers" class="w-5 h-5 text-green-600 group-hover:scale-110 transition"></i>
                 <span class="text-gray-700 font-medium">Panel (ชุดคำถามย่อย)</span>
-            </div>
-            {{-- Single Input --}}
-            <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
-                draggable="true" data-type="text">
-                <i data-lucide="type" class="w-5 h-5 text-blue-600 group-hover:scale-110 transition"></i>
-                <span class="text-gray-700 font-medium">Single Input</span>
-            </div>
-            {{-- Long Text --}}
-            <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
-                draggable="true" data-type="textarea">
-                <i data-lucide="align-left" class="w-5 h-5 text-blue-600 group-hover:scale-110 transition"></i>
-                <span class="text-gray-700 font-medium">Long Text</span>
             </div>
         </div>
     </div>

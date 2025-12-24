@@ -68,6 +68,11 @@
                 const opts = (el.options || el.choices || []).map(o => `<option>${o}</option>`).join('');
                 div.innerHTML +=
                     `<select class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500"><option value="">กรุณาเลือก...</option>${opts}</select>`;
+            } else if (el.type === 'multiselect') {
+                // render a multi-select with multiple attribute
+                const mopts = (el.options || el.choices || []).map(o => `<option>${o}</option>`).join('');
+                div.innerHTML +=
+                    `<select multiple class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">${mopts}</select>`;
             } else if (el.type === 'radio') {
                 div.innerHTML += `<div class="space-y-2">` + (el.options || el.choices || []).map(opt => `
                     <label class="flex items-center gap-3 cursor-pointer">
@@ -146,9 +151,10 @@
                     }
                 }
             } else if (el.type === 'ranking') {
-                div.innerHTML += `<div class="space-y-2 border border-gray-200 rounded p-4 bg-gray-50">` + (el
+                // add id and ranking-item class to support drag/drop in modal preview
+                div.innerHTML += `<div id="ranking-${el.id}" class="space-y-2 border border-gray-200 rounded p-4 bg-gray-50">` + (el
                     .options || []).map((opt, i) => `
-                    <div class="flex items-center gap-3 p-3 bg-white border border-gray-200 rounded shadow-sm">
+                    <div class="ranking-item flex items-center gap-3 p-3 bg-white border border-gray-200 rounded shadow-sm" draggable="true">
                         <span class="text-gray-400 font-bold w-6 text-center">${i+1}</span>
                         <span class="text-gray-700">${opt}</span>
                     </div>
@@ -201,6 +207,51 @@
             previewSubmitBtn.classList.remove('hidden');
         }
         lucide.createIcons();
+        // attach handlers for interactive components in modal preview (ranking drag/drop, etc.)
+        if (typeof attachPreviewEventListeners === 'function') attachPreviewEventListeners();
+    }
+
+    // Ranking drag/drop handlers for modal preview
+    let _previewDraggedItem = null;
+
+    function attachPreviewEventListeners() {
+        document.querySelectorAll('[id^="previewForm"], #previewForm').forEach(() => {});
+        // attach to any ranking containers inside previewForm
+        document.querySelectorAll('#previewForm [id^="ranking-"]').forEach(container => {
+            container.querySelectorAll('.ranking-item').forEach(item => {
+                item.setAttribute('draggable', 'true');
+                item.addEventListener('dragstart', previewHandleDragStart);
+                item.addEventListener('dragover', previewHandleDragOver);
+                item.addEventListener('drop', previewHandleDrop);
+                item.addEventListener('dragend', previewHandleDragEnd);
+            });
+        });
+    }
+
+    function previewHandleDragStart(e) {
+        _previewDraggedItem = this;
+        this.classList.add('dragging');
+        try { e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
+    }
+
+    function previewHandleDragOver(e) {
+        e.preventDefault();
+    }
+
+    function previewHandleDrop(e) {
+        e.preventDefault();
+        if (!_previewDraggedItem || _previewDraggedItem === this) return;
+        const parent = this.parentNode;
+        const draggedIndex = Array.from(parent.children).indexOf(_previewDraggedItem);
+        const targetIndex = Array.from(parent.children).indexOf(this);
+
+        if (draggedIndex < targetIndex) parent.insertBefore(_previewDraggedItem, this.nextSibling);
+        else parent.insertBefore(_previewDraggedItem, this);
+    }
+
+    function previewHandleDragEnd(e) {
+        if (this) this.classList.remove('dragging');
+        _previewDraggedItem = null;
     }
 
     document.getElementById('previewBtn').addEventListener('click', () => {

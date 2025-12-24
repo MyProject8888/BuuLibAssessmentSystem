@@ -48,7 +48,7 @@
             - สามารถแทนที่ด้วยตัวแปร Blade ที่มาจาก Controller (เช่น `$totalFormsCount`)
             - แต่ละการ์ดมีไอคอนและข้อความสั้น ๆ เพื่อสื่อสถานะ/เทรนด์
         --}}
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
             {{-- Total Forms --}}
             {{-- การ์ดแสดงจำนวนแบบประเมินทั้งหมด (ตัวอย่างแสดง 1,234) --}}
             <div class="bg-white rounded-lg shadow-md p-6 border border-gray-100 relative overflow-hidden">
@@ -70,7 +70,35 @@
                 </div>
             </div>
 
-            {{-- Respondents card removed as requested --}}
+            {{-- Active Forms (small card) --}}
+            <div class="bg-white rounded-lg shadow-md p-6 border border-gray-100 relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h3 class="text-gray-500 font-medium mb-1">แบบประเมินที่ใช้งาน</h3>
+                        <div class="text-3xl font-bold text-gray-800">{{ number_format($activeFormsCount ?? 0) }}</div>
+                    </div>
+                    <div class="p-3 bg-green-50 rounded-xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Inactive Forms (small card) --}}
+            <div class="bg-white rounded-lg shadow-md p-6 border border-gray-100 relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h3 class="text-gray-500 font-medium mb-1">แบบประเมินที่สิ้นสุด</h3>
+                        <div class="text-3xl font-bold text-gray-800">{{ number_format($inactiveFormsCount ?? 0) }}</div>
+                    </div>
+                    <div class="p-3 bg-gray-100 rounded-xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
 
             {{-- Notifications --}}
             {{-- การ์ดแสดงการแจ้งเตือนล่าสุด (ข้อความเตือนแสดงตัวอย่าง) --}}
@@ -107,10 +135,10 @@
             </div>
         </div>
 
-        {{-- Active Forms Table --}}
+        {{-- Active Forms Table (Top 5) --}}
         <div class="bg-white rounded-lg shadow-md border border-gray-100 p-6">
-            <h3 class="text-lg font-medium text-gray-800 mb-4">แบบประเมินที่กำลังใช้งาน</h3>
-            <div class="overflow-x-auto">
+            <h3 class="text-lg font-medium text-gray-800 mb-4">แบบประเมินที่กำลังใช้งาน (Top 5)</h3>
+            <div class="rounded-lg">
                 <table class="w-full text-sm text-gray-800 border-collapse">
                     <thead style="background-color: var(--color-primary);">
                         <tr>
@@ -122,7 +150,7 @@
                     </thead>
                     <tbody>
                         @forelse($activeForms as $form)
-                            <tr class="border-b hover:bg-gray-50">
+                            <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="window.location='{{ route('Form.subdashboard', $form->Form_id) }}'">
                                 <td class="px-6 py-3">{{ $form->Form_name ?? '-' }}</td>
                                 <td class="px-6 py-3">{{ $form->Form_start_date ? \Carbon\Carbon::parse($form->Form_start_date)->format('m/d/Y') : '-' }}</td>
                                 <td class="px-6 py-3">{{ $form->Form_end_date ? \Carbon\Carbon::parse($form->Form_end_date)->format('m/d/Y') : '-' }}</td>
@@ -137,9 +165,71 @@
                 </table>
             </div>
         </div>
+        
+        {{-- Inactive / Ended Forms (Top 5) --}}
+        <div class="bg-white rounded-lg shadow-md border border-gray-100 p-6">
+            <h3 class="text-lg font-medium text-gray-800 mb-4">แบบประเมินที่สิ้นสุด / ไม่ใช้งาน (Top 5)</h3>
+            <div class="rounded-lg">
+                <table class="w-full text-sm text-gray-800 border-collapse">
+                    <thead style="background-color: var(--color-primary);">
+                        <tr>
+                            <th class="px-6 py-3 text-left font-bold">ชื่อ แบบประเมิน</th>
+                            <th class="px-6 py-3 text-left font-bold">วันที่เริ่ม</th>
+                            <th class="px-6 py-3 text-left font-bold">วันที่สิ้นสุด</th>
+                            <th class="w-24 px-6 py-3 text-center font-bold">จำนวน</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($inactiveForms as $iform)
+                            <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="window.location='{{ route('Form.subdashboard', $iform->Form_id) }}'">
+                                <td class="px-6 py-3">{{ $iform->Form_name ?? '-' }}</td>
+                                <td class="px-6 py-3">{{ $iform->Form_start_date ? \Carbon\Carbon::parse($iform->Form_start_date)->format('m/d/Y') : '-' }}</td>
+                                <td class="px-6 py-3">{{ $iform->Form_end_date ? \Carbon\Carbon::parse($iform->Form_end_date)->format('m/d/Y') : '-' }}</td>
+                                <td class="px-6 py-3 text-center">{{ number_format($iform->Form_view_count ?? 0) }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-6 py-8 text-center text-gray-500">ไม่มีแบบประเมินที่สิ้นสุด/ไม่ใช้งาน</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
     @include('dashboard.Notify')
+    
+    {{-- Top 5 Forms by Responses --}}
+        <div class="mt-6 bg-white rounded-lg shadow-md border border-gray-100 p-6">
+        <h3 class="text-lg font-medium text-gray-800 mb-4">Top 5 แบบประเมิน (ผู้ตอบมากที่สุด)</h3>
+        <div>
+            <table class="w-full text-sm text-gray-800 border-collapse">
+                <thead style="background-color: var(--color-primary);">
+                    <tr>
+                        <th class="px-6 py-3 text-left font-bold">ชื่อ แบบประเมิน</th>
+                        <th class="px-6 py-3 text-left font-bold">จำนวนผู้ตอบ</th>
+                        <th class="px-6 py-3 text-left font-bold">วันที่เริ่ม</th>
+                        <th class="px-6 py-3 text-left font-bold">วันที่สิ้นสุด</th>
+                    </tr>
+                </thead>
+                <tbody id="topFormsBody">
+                    @forelse($topForms as $t)
+                        <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="window.location='{{ route('Form.subdashboard', $t->Form_id ?? $t->Form_id) }}'">
+                            <td class="px-6 py-3">{{ $t->Form_name ?? '-' }}</td>
+                            <td class="px-6 py-3">{{ number_format($t->responses_count ?? 0) }}</td>
+                            <td class="px-6 py-3">{{ $t->Form_start_date ? \Carbon\Carbon::parse($t->Form_start_date)->format('m/d/Y') : '-' }}</td>
+                            <td class="px-6 py-3">{{ $t->Form_end_date ? \Carbon\Carbon::parse($t->Form_end_date)->format('m/d/Y') : '-' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-6 py-8 text-center text-gray-500">ไม่มีข้อมูลแบบประเมิน</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const notifications = @json($notifications ?? []);

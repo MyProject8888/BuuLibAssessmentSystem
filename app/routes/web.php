@@ -47,6 +47,7 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
     Route::middleware('role:Super Admin,Admin')->group(function () {
         // Dashboard Routes
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard/top-forms', [DashboardController::class, 'topFormsJson'])->name('dashboard.topForms');
         Route::get('/subdashboard', [SubDashboardController::class, 'index'])->name('subdashdashboard');
 
         Route::prefix('Form')->group(function () {

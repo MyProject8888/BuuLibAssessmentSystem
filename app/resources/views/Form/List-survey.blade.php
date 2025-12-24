@@ -145,20 +145,44 @@
     <div id="surveysWrapper">
     <div class="total my-4 text-corlor-secondary flex justify-between items-center">
         @php
-            $surveysCollection = collect($surveys ?? []);
-            $total = $surveysCollection->count();
-            $activeCount = $surveysCollection->where('status', 'active')->count();
-            $pendingCount = $surveysCollection->where('status', 'pending')->count();
-            $inactiveCount = $surveysCollection->where('status', 'inactive')->count();
+            $surveysCollection = $surveys instanceof \Illuminate\Pagination\LengthAwarePaginator ? $surveys : collect($surveys ?? []);
+            
+            if (!isset($total)) {
+                $total = $surveysCollection->count();
+                $activeCount = $surveysCollection->where('status', 'active')->count();
+                $pendingCount = $surveysCollection->where('status', 'pending')->count();
+                $inactiveCount = $surveysCollection->where('status', 'inactive')->count();
+            }
 
             // (labels computed above)
         @endphp
         <div>ทั้งหมด : {{ $total }} รายการ</div>
+
+        
+
         <div class="status-grid inline-grid grid-cols-3 gap-4">
             <div><span class="dot small green"></span>ใช้งาน ({{ $activeCount }})</div>
             <div><span class="dot small orange"></span>รอดำเนินการ ({{ $pendingCount }})</div>
             <div><span class="dot small red"></span>ไม่ใช้งาน ({{ $inactiveCount }})</div>
         </div>
+        <nav aria-label="Page navigation example" class="flex items-center space-x-4">
+            @if($surveys instanceof \Illuminate\Pagination\LengthAwarePaginator)
+                {{ $surveys->appends(request()->query())->links('pagination.custom') }}
+            @endif
+            
+            <form class="w-32 mx-auto" method="GET" action="{{ url()->current() }}">
+                @foreach(request()->except(['per_page', 'page']) as $key => $value)
+                    <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                @endforeach
+                <label for="per_page" class="sr-only">Select an option</label>
+                <select id="per_page" name="per_page" class="block w-full px-3 py-2.5 bg-neutral-secondary-medium border border-default-medium text-heading text-sm leading-4 rounded-base focus:ring-brand focus:border-brand shadow-xs placeholder:text-body">
+                    <option value="12" {{ request('per_page', 12) == 12 ? 'selected' : '' }}>12 per page</option>
+                    <option value="24" {{ request('per_page') == 24 ? 'selected' : '' }}>24 per page</option>
+                    <option value="48" {{ request('per_page') == 48 ? 'selected' : '' }}>48 per page</option>
+                    <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100 per page</option>
+                </select>
+            </form>
+        </nav>
     </div>
 
     <!-- survey cards grid (dynamic) -->
@@ -251,6 +275,7 @@
             const doSearch = debounce(function(){
                 const params = new URLSearchParams(window.location.search);
                 params.set('q', input.value || '');
+                params.delete('page'); // Reset to page 1 on search
                 const url = window.location.pathname + (params.toString() ? ('?' + params.toString()) : '');
                 fetchAndReplace(url, true);
             }, 200);
@@ -269,6 +294,24 @@
                 if (href) fetchAndReplace(href, true);
                 // update search input value from new URL
                 try{ const u = new URL(href, window.location.origin); const q = u.searchParams.get('q') || ''; if (input) input.value = q; }catch(err){}
+            });
+
+            // Handle per_page select change
+            document.addEventListener('change', function(e){
+                if (e.target && e.target.id === 'per_page') {
+                    const form = e.target.form;
+                    if (!form) return;
+                    
+                    const formData = new FormData(form);
+                    const params = new URLSearchParams();
+                    for (const [key, value] of formData.entries()) {
+                        params.set(key, value);
+                    }
+                    // Ensure we reset to page 1 (which happens automatically as page param is not in form)
+                    
+                    const url = window.location.pathname + '?' + params.toString();
+                    fetchAndReplace(url, true);
+                }
             });
 
             // Share button handling: open ShareDialog partial

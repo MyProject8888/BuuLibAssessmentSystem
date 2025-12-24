@@ -19,7 +19,8 @@ class Response extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class, 'User_id', 'User_id');
+        return $this->belongsTo(User::class, 'User_id', 'User_id')
+                    ->withDefault(['User_name' => 'Guest']);
     }
 
     public function form()

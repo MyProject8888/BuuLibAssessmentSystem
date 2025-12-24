@@ -231,8 +231,30 @@ class SurveyController extends Controller
                 $query->orderBy('Form_create_at', 'desc');
             }
 
-            $forms = $query->get();
-            $surveys = $forms->map(function ($f) {
+            // Calculate stats before pagination
+            $statsQuery = $query->clone();
+            // We need to remove the order by for count query usually, but Laravel handles it.
+            // However, if we have filters applied, we want the stats to reflect the filtered set?
+            // The user interface shows "Total : X Items" and then breakdown.
+            // If I filter by "Active", the breakdown shows Active(X), Pending(0), Inactive(0).
+            // This matches the behavior of counting the result set.
+            // So we can just count the filtered query.
+            
+            // Note: If the user wants to see global counts even when filtered, we would need a fresh query.
+            // But based on previous analysis, the current implementation counts the filtered collection.
+            // So we stick to that.
+
+            $statusStats = $statsQuery->selectRaw('
+                count(*) as total,
+                sum(case when Form_status = 1 then 1 else 0 end) as active,
+                sum(case when Form_status = 2 then 1 else 0 end) as pending,
+                sum(case when Form_status != 1 and Form_status != 2 then 1 else 0 end) as inactive
+            ')->first();
+
+            $perPage = $request->input('per_page', 12);
+            $forms = $query->paginate($perPage)->withQueryString();
+
+            $surveys = $forms->through(function ($f) {
                 $user = $f->user;
                 // Blade expects either $survey->owner->name or $survey->owner_name
                 $ownerName = optional($user)->User_name ?? null;
@@ -310,7 +332,13 @@ class SurveyController extends Controller
             $surveys = collect([]);
         }
 
-        return view('Form/List-survey', ['surveys' => $surveys]);
+        return view('Form/List-survey', [
+            'surveys' => $surveys,
+            'total' => $statusStats->total ?? 0,
+            'activeCount' => $statusStats->active ?? 0,
+            'pendingCount' => $statusStats->pending ?? 0,
+            'inactiveCount' => $statusStats->inactive ?? 0
+        ]);
     }
 
     /**

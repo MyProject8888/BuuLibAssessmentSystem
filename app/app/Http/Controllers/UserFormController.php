@@ -22,6 +22,21 @@ class UserFormController extends Controller
 
         $responses = $query->get();
 
+        // เติมฟิลด์ช่วยสำหรับแสดงชื่อผู้ตอบ: ถ้าผู้ใช้ล็อกอินให้ใช้ชื่อจาก relation `user`
+        // มิฉะนั้นให้ระบุเป็น "Guest" และต่อด้วย guest_identifier ถ้ามี
+        foreach ($responses as $resp) {
+            $name = null;
+            if (!empty($resp->user) && !empty($resp->user->User_name)) {
+                $name = $resp->user->User_name;
+            } else {
+                $name = 'Guest';
+                if (!empty($resp->guest_identifier)) {
+                    $name .= ' - ' . $resp->guest_identifier;
+                }
+            }
+            $resp->display_name = $name;
+        }
+
         // นับจำนวนผู้ทำแบบประเมินที่ถูกดึงมา
         $totalUsers = $responses->count();
 

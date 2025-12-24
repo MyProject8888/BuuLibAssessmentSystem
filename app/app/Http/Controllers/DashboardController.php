@@ -55,10 +55,11 @@ class DashboardController extends Controller
             }
 
             $diffHours = $now->floatDiffInHours($end);
-
-            // กำหนดช่วงแจ้งเตือน: ก่อน 1 วัน (<=24h && >12h), ก่อน 12 ชั่วโมง (<=12h && >1h), ก่อน 1 ชั่วโมง (<=1h && >0)
             $remainingSeconds = $end->diffInSeconds($now);
-            if ($diffHours <= 24 && $diffHours > 12) {
+
+            // แจ้งเตือนก่อน 1 วัน (<=24h && >2h)
+            // แจ้งเตือนรอบสุดท้ายเมื่อเหลือไม่เกิน 2 ชั่วโมง (<=2h && >0)
+            if ($diffHours <= 24 && $diffHours > 2) {
                 $notifications[] = [
                     'form_name' => $form->Form_name,
                     'message' => $form->Form_name . ' ใกล้จะหมดเวลาทำแบบประเมินแล้ว',
@@ -66,19 +67,11 @@ class DashboardController extends Controller
                     'remaining' => $end->diffForHumans($now, true),
                     'remaining_seconds' => (int) $remainingSeconds,
                 ];
-            } elseif ($diffHours <= 12 && $diffHours > 1) {
+            } elseif ($diffHours <= 2 && $diffHours > 0) {
                 $notifications[] = [
                     'form_name' => $form->Form_name,
-                    'message' => $form->Form_name . ' ใกล้จะหมดเวลาทำแบบประเมินแล้ว',
-                    'level' => 'hours',
-                    'remaining' => $end->diffForHumans($now, true),
-                    'remaining_seconds' => (int) $remainingSeconds,
-                ];
-            } elseif ($diffHours <= 1 && $diffHours > 0) {
-                $notifications[] = [
-                    'form_name' => $form->Form_name,
-                    'message' => $form->Form_name . ' ใกล้จะหมดเวลาทำแบบประเมินแล้ว',
-                    'level' => 'hour',
+                    'message' => $form->Form_name . ' กำลังจะปิดในอีกไม่กี่ชั่วโมง (เตือนสุดท้าย)',
+                    'level' => 'final',
                     'remaining' => $end->diffForHumans($now, true),
                     'remaining_seconds' => (int) $remainingSeconds,
                 ];
@@ -97,6 +90,16 @@ class DashboardController extends Controller
         $primaryNotification = count($notifications) ? $notifications[0] : null;
         $moreNotificationsCount = max(0, count($notifications) - 1);
 
+        // ดึงรายการแบบประเมินที่กำลัง Active ตามสถานะและช่วงเวลา
+        $activeForms = \App\Models\Form::where('Form_status', 1)
+            ->where(function ($q) use ($now) {
+                $q->whereNull('Form_start_date')->orWhere('Form_start_date', '<=', $now);
+            })
+            ->where(function ($q) use ($now) {
+                $q->whereNull('Form_end_date')->orWhere('Form_end_date', '>=', $now);
+            })
+            ->get(['Form_id', 'Form_name', 'Form_start_date', 'Form_end_date', 'Form_view_count']);
+
         // ส่งตัวแปรทั้งหมดไปยัง view
         return view('dashboard.dashboard', compact(
             'user',
@@ -109,6 +112,7 @@ class DashboardController extends Controller
             'notifications',
             'primaryNotification',
             'moreNotificationsCount'
+            , 'activeForms'
         ));
     }
 }

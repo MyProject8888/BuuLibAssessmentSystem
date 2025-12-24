@@ -7,7 +7,13 @@
 --}}
 
 @section('content')
-    <div class="space-y-5">
+    <!--
+        Wrapper `.dashboard-scroll` keeps the dashboard content constrained
+        and allows internal scrolling (copying the pattern from Form/Form.blade.php):
+        - prevents very tall content from pushing chrome down
+        - enables scrollbars for notifications and charts areas
+    -->
+    <div class="space-y-5 dashboard-scroll">
         {{-- Time Period Section --}}
         {{--
             ส่วนเลือกช่วงเวลา (date pickers)
@@ -64,26 +70,7 @@
                 </div>
             </div>
 
-            {{-- Respondents --}}
-            {{-- การ์ดแสดงจำนวนผู้ตอบแบบประเมิน (ตัวอย่างแสดง 856) --}}
-            <div class="bg-white rounded-lg shadow-md p-6 border border-gray-100">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <h3 class="text-gray-500 font-medium mb-1">ผู้ตอบแบบประเมิน</h3>
-                        <div class="text-3xl font-bold text-gray-800">{{ number_format($totalRespondentsCount ?? 0) }}</div>
-                        <div class="text-green-500 text-sm mt-2 flex items-center">
-                            <!-- <span>+8% จากเดือนที่แล้ว</span> -->
-                        </div>
-                    </div>
-                    <div class="p-3 bg-blue-50 rounded-xl">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-blue-600" fill="none"
-                            viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                    </div>
-                </div>
-            </div>
+            {{-- Respondents card removed as requested --}}
 
             {{-- Notifications --}}
             {{-- การ์ดแสดงการแจ้งเตือนล่าสุด (ข้อความเตือนแสดงตัวอย่าง) --}}
@@ -92,19 +79,17 @@
                     <div>
                         <h3 class="text-gray-500 font-medium mb-1">การแจ้งเตือนล่าสุด</h3>
                         <div class="mt-3">
-                            @if(!empty($primaryNotification))
-                                <div class="flex items-start gap-3">
+                            @if(!empty($notifications) && count($notifications) > 0)
+                                <div id="notificationsRotator" class="flex items-start gap-3">
                                     <span class="inline-flex items-center justify-center bg-red-500 text-white rounded-full h-6 w-6 text-xs font-bold">!</span>
                                     <div>
-                                        <p class="text-sm text-red-500">{{ $primaryNotification['message'] }}</p>
-                                        <p class="text-xs text-gray-400">เหลืออีก {{ $primaryNotification['remaining'] }}</p>
+                                        <p id="notifMessage" class="text-sm text-red-500">{{ $notifications[0]['message'] ?? '' }}</p>
+                                        <p id="notifRemaining" class="text-xs text-gray-400">{{ $notifications[0]['remaining'] ?? '' }}</p>
                                     </div>
                                 </div>
-                                @if(!empty($moreNotificationsCount) && $moreNotificationsCount > 0)
-                                    <div class="mt-2">
-                                        <button id="openNotificationsModal" class="text-sm text-blue-600 hover:underline">ดูอีก {{ $moreNotificationsCount }} รายการ</button>
-                                    </div>
-                                @endif
+                                <div class="mt-2 text-sm text-blue-600">
+                                    กำลังแสดง <span id="notifIndex">1</span>/<span id="notifTotal">{{ count($notifications) }}</span>
+                                </div>
                             @else
                                 <div class="flex items-start gap-3">
                                     <span class="inline-flex items-center justify-center bg-green-500 text-white rounded-full h-5 w-5 text-xs font-bold">✓</span>
@@ -122,131 +107,80 @@
             </div>
         </div>
 
-        {{-- Charts Section --}}
-        {{--
-            ส่วนกราฟ: แบ่งเป็น Pie Chart และ Bar Chart
-            - ใช้ `<canvas>` เป็นจุดที่ Chart.js จะ render กราฟ
-            - ข้อมูลในกราฟถูกกำหนดเป็นค่าแบบ hard-coded ในสคริปต์ด้านล่าง
-            - หากต้องการข้อมูลจริง ให้ส่งตัวแปรจาก Controller แล้วใช้ Blade/JSON แทน
-        --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {{-- Pie Chart --}}
-            <div class="bg-white rounded-lg shadow-md p-6 border border-gray-100">
-                <h3 class="text-lg font-medium text-gray-800 mb-6">การกระจายของผลการประเมิน</h3>
-                <div class="relative h-64 w-full flex justify-center">
-                    <canvas id="pieChart"></canvas>
-                </div>
-            </div>
-
-            {{-- Bar Chart --}}
-            <div class="bg-white rounded-lg shadow-md p-6 border border-gray-100">
-                <h3 class="text-lg font-medium text-gray-800 mb-6">คะแนนเฉลี่ยตามหมวดหมู่</h3>
-                <div class="relative h-64 w-full">
-                    <canvas id="barChart"></canvas>
-                </div>
+        {{-- Active Forms Table --}}
+        <div class="bg-white rounded-lg shadow-md border border-gray-100 p-6">
+            <h3 class="text-lg font-medium text-gray-800 mb-4">แบบประเมินที่กำลังใช้งาน</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-gray-800 border-collapse">
+                    <thead style="background-color: var(--color-primary);">
+                        <tr>
+                            <th class="px-6 py-3 text-left font-bold">ชื่อ แบบประเมิน</th>
+                            <th class="px-6 py-3 text-left font-bold">วันที่เริ่ม</th>
+                            <th class="px-6 py-3 text-left font-bold">วันที่สิ้นสุด</th>
+                            <th class="w-24 px-6 py-3 text-center font-bold">จำนวน</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($activeForms as $form)
+                            <tr class="border-b hover:bg-gray-50">
+                                <td class="px-6 py-3">{{ $form->Form_name ?? '-' }}</td>
+                                <td class="px-6 py-3">{{ $form->Form_start_date ? \Carbon\Carbon::parse($form->Form_start_date)->format('m/d/Y') : '-' }}</td>
+                                <td class="px-6 py-3">{{ $form->Form_end_date ? \Carbon\Carbon::parse($form->Form_end_date)->format('m/d/Y') : '-' }}</td>
+                                <td class="px-6 py-3 text-center">{{ number_format($form->Form_view_count ?? 0) }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-6 py-8 text-center text-gray-500">ไม่มีแบบประเมินที่กำลังใช้งาน</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     @include('dashboard.Notify')
-
-    <!-- Floating scroll buttons for charts -->
-    <div class="fixed right-4 bottom-24 flex flex-col gap-2 z-40">
-        <button id="scrollUpBtn" class="bg-white p-2 rounded shadow text-gray-700">▲</button>
-        <button id="scrollDownBtn" class="bg-white p-2 rounded shadow text-gray-700">▼</button>
-    </div>
-
     <script>
-        // สคริปต์สำหรับสร้างกราฟ (Chart.js)
-        // - โหลดจาก CDN ข้างบน
-        // - แสดงผลเมื่อ DOM พร้อม (DOMContentLoaded)
-        // - ข้อมูลในตัวอย่างนี้เป็นค่า static (hard-coded) เพื่อดีโม
         document.addEventListener('DOMContentLoaded', function () {
-            // Pie Chart: แสดงการกระจายของผลการประเมิน
-            const pieEl = document.getElementById('pieChart');
-            if (pieEl && pieEl.getContext) {
-                const pieCtx = pieEl.getContext('2d');
-                new Chart(pieCtx, {
-                    type: 'pie',
-                    data: {
-                        // labels: ชื่อแต่ละช่องของพาย
-                        labels: ['ดีมาก 45%', 'ดี 35%', 'ปานกลาง 14%', 'พอใช้ 4%', 'ต้องปรับปรุง 1%'],
-                        datasets: [{
-                            // data: ค่าสัดส่วนของแต่ละกลุ่ม
-                            data: [45, 35, 14, 4, 1],
-                            backgroundColor: ['#22C55E', '#3B82F6', '#F59E0B', '#EF4444', '#7F1D1D'],
-                            borderWidth: 0
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { position: 'right', labels: { usePointStyle: true, pointStyle: 'circle' } }
-                        }
-                    }
-                });
+            const notifications = @json($notifications ?? []);
+            if (!notifications || notifications.length === 0) return;
+            const total = notifications.length;
+            let idx = 0;
+            const msgEl = document.getElementById('notifMessage');
+            const remEl = document.getElementById('notifRemaining');
+            const idxEl = document.getElementById('notifIndex');
+
+            function show(i) {
+                const n = notifications[i];
+                if (!n) return;
+                msgEl.textContent = n.message || '';
+                remEl.textContent = n.remaining ? ('เหลืออีก ' + n.remaining) : '';
+                idxEl.textContent = (i + 1);
             }
 
-            // Bar Chart: แสดงคะแนนเฉลี่ยตามหมวดหมู่
-            const barEl = document.getElementById('barChart');
-            if (barEl && barEl.getContext) {
-                const barCtx = barEl.getContext('2d');
-                new Chart(barCtx, {
-                    type: 'bar',
-                    data: {
-                        // labels: ชื่อหมวดหมู่แต่ละแท่ง
-                        labels: ['แบบประเมินความพึงพอใจหอสมุด', 'แบบประเมินสาขาขาดแคลน', 'แบบประเมินกิจกรรมสัปดาห์หอสมุด', 'แบบประเมินกิจกรรมการอบรม'],
-                        datasets: [{
-                            // data: ค่าเฉลี่ยสำหรับแต่ละหมวด (full 5)
-                            label: 'คะแนนเฉลี่ย (เต็ม 5)',
-                            data: [4.8, 4.6, 3.2, 4.2],
-                            backgroundColor: ['#10B981', '#10B981', '#EF4444', '#10B981'],
-                            borderRadius: 4,
-                            barThickness: 40
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                            y: { beginAtZero: true, max: 5, grid: { borderDash: [2, 2] } },
-                            x: { grid: { display: false } }
-                        },
-                        plugins: { legend: { display: false }, title: { display: true, text: '', font: { size: 12, weight: 'normal' }, color: '#6B7280' } }
-                    }
-                });
-            }
-
-            // Modal toggle for notifications
-            const modal = document.getElementById('notificationsModal');
-            const openBtn = document.getElementById('openNotificationsModal');
-            const closeBtn = document.getElementById('closeNotificationsModal');
-            if (openBtn) {
-                openBtn.addEventListener('click', function () {
-                    if (modal) modal.classList.remove('hidden');
-                });
-            }
-            if (closeBtn) {
-                closeBtn.addEventListener('click', function () {
-                    if (modal) modal.classList.add('hidden');
-                });
-            }
-
-            // Floating scroll buttons behaviour
-            const chartsGrid = document.querySelector('.grid.grid-cols-1.lg\:grid-cols-2');
-            const scrollUpBtn = document.getElementById('scrollUpBtn');
-            const scrollDownBtn = document.getElementById('scrollDownBtn');
-            if (scrollUpBtn && scrollDownBtn && chartsGrid) {
-                scrollUpBtn.addEventListener('click', function () {
-                    chartsGrid.scrollBy({ top: -200, behavior: 'smooth' });
-                });
-                scrollDownBtn.addEventListener('click', function () {
-                    chartsGrid.scrollBy({ top: 200, behavior: 'smooth' });
-                });
-            }
+            show(0);
+            // เปลี่ยนการแจ้งเตือนทุก 10 วินาที
+            setInterval(function () {
+                idx = (idx + 1) % total;
+                show(idx);
+            }, 10000);
         });
     </script>
-    {{-- CHANGES: ย้ายสคริปต์ Chart.js มาเป็น inline ใน view นี้แทนการใช้ @push เพื่อไม่ต้องแก้ MainLayout --}}
+    <style>
+        /* Constrain the dashboard main area and allow internal scrolling like the Form view */
+        .dashboard-scroll {
+            max-height: calc(100vh - 4rem);
+            overflow-y: auto;
+        }
+
+        /* Charts wrapper: small visible thumb when content overflows */
+        #chartsScrollWrapper { scrollbar-width: thin; }
+        #chartsScrollWrapper::-webkit-scrollbar { width: 10px; }
+        #chartsScrollWrapper::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.16); border-radius:6px; }
+
+        /* Notifications small inline scroll area */
+        #notificationsScrollBox { scrollbar-width: thin; }
+        #notificationsScrollBox::-webkit-scrollbar { width: 8px; }
+        #notificationsScrollBox::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius:6px; }
+    </style>
 @endsection

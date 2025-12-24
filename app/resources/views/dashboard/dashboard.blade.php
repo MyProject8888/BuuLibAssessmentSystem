@@ -13,7 +13,7 @@
         - prevents very tall content from pushing chrome down
         - enables scrollbars for notifications and charts areas
     -->
-    <div class="space-y-5 dashboard-scroll">
+    <div class="space-y-5">
         {{-- Time Period Section --}}
         {{--
             ส่วนเลือกช่วงเวลา (date pickers)
@@ -135,65 +135,68 @@
             </div>
         </div>
 
-        {{-- Active Forms Table (Top 5) --}}
-        <div class="bg-white rounded-lg shadow-md border border-gray-100 p-6">
-            <h3 class="text-lg font-medium text-gray-800 mb-4">แบบประเมินที่กำลังใช้งาน (Top 5)</h3>
-            <div class="rounded-lg">
-                <table class="w-full text-sm text-gray-800 border-collapse">
-                    <thead style="background-color: var(--color-primary);">
-                        <tr>
-                            <th class="px-6 py-3 text-left font-bold">ชื่อ แบบประเมิน</th>
-                            <th class="px-6 py-3 text-left font-bold">วันที่เริ่ม</th>
-                            <th class="px-6 py-3 text-left font-bold">วันที่สิ้นสุด</th>
-                            <th class="w-24 px-6 py-3 text-center font-bold">จำนวน</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($activeForms as $form)
-                            <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="window.location='{{ route('Form.subdashboard', $form->Form_id) }}'">
-                                <td class="px-6 py-3">{{ $form->Form_name ?? '-' }}</td>
-                                <td class="px-6 py-3">{{ $form->Form_start_date ? \Carbon\Carbon::parse($form->Form_start_date)->format('m/d/Y') : '-' }}</td>
-                                <td class="px-6 py-3">{{ $form->Form_end_date ? \Carbon\Carbon::parse($form->Form_end_date)->format('m/d/Y') : '-' }}</td>
-                                <td class="px-6 py-3 text-center">{{ number_format($form->Form_view_count ?? 0) }}</td>
-                            </tr>
-                        @empty
+        {{-- Active & Inactive Forms Tables (Side by Side) --}}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {{-- Active Forms Table (Top 5) --}}
+            <div class="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                <h3 class="text-lg font-medium text-gray-800 mb-3">แบบประเมินที่กำลังใช้งาน (Top 5)</h3>
+                <div class="rounded-lg overflow-auto max-h-64">
+                    <table class="w-full text-sm text-gray-800 border-collapse">
+                        <thead style="background-color: var(--color-primary);" class="sticky top-0">
                             <tr>
-                                <td colspan="4" class="px-6 py-8 text-center text-gray-500">ไม่มีแบบประเมินที่กำลังใช้งาน</td>
+                                <th class="px-4 py-2 text-left font-bold text-xs">ชื่อ แบบประเมิน</th>
+                                <th class="px-4 py-2 text-left font-bold text-xs">วันที่เริ่ม</th>
+                                <th class="px-4 py-2 text-left font-bold text-xs">วันที่สิ้นสุด</th>
+                                <th class="w-16 px-4 py-2 text-center font-bold text-xs">จำนวน</th>
                             </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @forelse($activeForms as $form)
+                                <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="window.location='{{ route('Form.subdashboard', $form->Form_id) }}'">
+                                    <td class="px-4 py-2 text-xs">{{ $form->Form_name ?? '-' }}</td>
+                                    <td class="px-4 py-2 text-xs">{{ $form->Form_start_date ? \Carbon\Carbon::parse($form->Form_start_date)->format('m/d/Y') : '-' }}</td>
+                                    <td class="px-4 py-2 text-xs">{{ $form->Form_end_date ? \Carbon\Carbon::parse($form->Form_end_date)->format('m/d/Y') : '-' }}</td>
+                                    <td class="px-4 py-2 text-center text-xs">{{ number_format($form->Form_view_count ?? 0) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="px-4 py-6 text-center text-gray-500 text-xs">ไม่มีแบบประเมินที่กำลังใช้งาน</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
-        
-        {{-- Inactive / Ended Forms (Top 5) --}}
-        <div class="bg-white rounded-lg shadow-md border border-gray-100 p-6">
-            <h3 class="text-lg font-medium text-gray-800 mb-4">แบบประเมินที่สิ้นสุด / ไม่ใช้งาน (Top 5)</h3>
-            <div class="rounded-lg">
-                <table class="w-full text-sm text-gray-800 border-collapse">
-                    <thead style="background-color: var(--color-primary);">
-                        <tr>
-                            <th class="px-6 py-3 text-left font-bold">ชื่อ แบบประเมิน</th>
-                            <th class="px-6 py-3 text-left font-bold">วันที่เริ่ม</th>
-                            <th class="px-6 py-3 text-left font-bold">วันที่สิ้นสุด</th>
-                            <th class="w-24 px-6 py-3 text-center font-bold">จำนวน</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($inactiveForms as $iform)
-                            <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="window.location='{{ route('Form.subdashboard', $iform->Form_id) }}'">
-                                <td class="px-6 py-3">{{ $iform->Form_name ?? '-' }}</td>
-                                <td class="px-6 py-3">{{ $iform->Form_start_date ? \Carbon\Carbon::parse($iform->Form_start_date)->format('m/d/Y') : '-' }}</td>
-                                <td class="px-6 py-3">{{ $iform->Form_end_date ? \Carbon\Carbon::parse($iform->Form_end_date)->format('m/d/Y') : '-' }}</td>
-                                <td class="px-6 py-3 text-center">{{ number_format($iform->Form_view_count ?? 0) }}</td>
-                            </tr>
-                        @empty
+            
+            {{-- Inactive / Ended Forms (Top 5) --}}
+            <div class="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+                <h3 class="text-lg font-medium text-gray-800 mb-3">แบบประเมินที่สิ้นสุด / ไม่ใช้งาน (Top 5)</h3>
+                <div class="rounded-lg overflow-auto max-h-64">
+                    <table class="w-full text-sm text-gray-800 border-collapse">
+                        <thead style="background-color: var(--color-primary);" class="sticky top-0">
                             <tr>
-                                <td colspan="4" class="px-6 py-8 text-center text-gray-500">ไม่มีแบบประเมินที่สิ้นสุด/ไม่ใช้งาน</td>
+                                <th class="px-4 py-2 text-left font-bold text-xs">ชื่อ แบบประเมิน</th>
+                                <th class="px-4 py-2 text-left font-bold text-xs">วันที่เริ่ม</th>
+                                <th class="px-4 py-2 text-left font-bold text-xs">วันที่สิ้นสุด</th>
+                                <th class="w-16 px-4 py-2 text-center font-bold text-xs">จำนวน</th>
                             </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @forelse($inactiveForms as $iform)
+                                <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="window.location='{{ route('Form.subdashboard', $iform->Form_id) }}'">
+                                    <td class="px-4 py-2 text-xs">{{ $iform->Form_name ?? '-' }}</td>
+                                    <td class="px-4 py-2 text-xs">{{ $iform->Form_start_date ? \Carbon\Carbon::parse($iform->Form_start_date)->format('m/d/Y') : '-' }}</td>
+                                    <td class="px-4 py-2 text-xs">{{ $iform->Form_end_date ? \Carbon\Carbon::parse($iform->Form_end_date)->format('m/d/Y') : '-' }}</td>
+                                    <td class="px-4 py-2 text-center text-xs">{{ number_format($iform->Form_view_count ?? 0) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="px-4 py-6 text-center text-gray-500 text-xs">ไม่มีแบบประเมินที่สิ้นสุด/ไม่ใช้งาน</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
@@ -257,20 +260,20 @@
         });
     </script>
     <style>
-        /* Constrain the dashboard main area and allow internal scrolling like the Form view */
-        .dashboard-scroll {
-            max-height: calc(100vh - 4rem);
-            overflow-y: auto;
+        /* Table scroll areas */
+        .overflow-auto {
+            scrollbar-width: thin;
         }
-
-        /* Charts wrapper: small visible thumb when content overflows */
-        #chartsScrollWrapper { scrollbar-width: thin; }
-        #chartsScrollWrapper::-webkit-scrollbar { width: 10px; }
-        #chartsScrollWrapper::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.16); border-radius:6px; }
-
-        /* Notifications small inline scroll area */
-        #notificationsScrollBox { scrollbar-width: thin; }
-        #notificationsScrollBox::-webkit-scrollbar { width: 8px; }
-        #notificationsScrollBox::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius:6px; }
+        .overflow-auto::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .overflow-auto::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.2);
+            border-radius: 6px;
+        }
+        .overflow-auto::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+        }
     </style>
 @endsection

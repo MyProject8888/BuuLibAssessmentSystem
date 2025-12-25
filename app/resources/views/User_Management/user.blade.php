@@ -39,164 +39,93 @@
 
 </style>
 
-<div class="mx-4 sm:mx-6 md:mx-8 my-4 flex flex-col gap-4">
+<div class="mx-4 sm:mx-6 md:mx-8 my-1 flex flex-col gap-1">
 
     <!-- Filter Section: กล่องค้นหา + ปุ่มตัวกรอง (role, status, user type, import, add) -->
-    <div class=" p-2 sm:p-2">
-        <div class="toolbar">
-            <!-- Search container: ฟอร์ม GET สำหรับการค้นหา (ส่งเป็น query string) -->
-            <div class="search-container">
-                <form action="{{ route('users') }}" method="GET" class="relative w-full">
-                    <!-- search icon -->
-                    <div class="search-icon-wrapper">
-                        <svg class="search-icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none"
-                            viewBox="0 0 20 20">
-                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
-                        </svg>
-                    </div>
+    <div class="p-4">
+           <div class="rounded-lg shadow-md p-4 flex flex-col md:flex-row items-center gap-4"
+               style="background-color: var(--color-third); border-radius: 0.5rem;">
+            <form action="{{ route('users') }}" method="GET" class="w-full md:w-2/3">
+                <div class="relative">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" name="search" value="{{ request('search') }}" class="w-full h-12 pl-11 pr-4 rounded-full text-sm bg-white placeholder-gray-400 focus:outline-none" placeholder="ค้นหาชื่อหรืออีเมล">
 
-                    <!-- Hidden inputs เก็บ filter ปัจจุบัน เพื่อส่งร่วมกับการค้นหา -->
                     <input type="hidden" name="role_id" value="{{ request('role_id') }}">
                     <input type="hidden" name="status" value="{{ request('status') }}">
                     <input type="hidden" name="user_type" value="{{ request('user_type') }}">
+                </div>
+            </form>
 
-                    <!-- Search input: ผู้ใช้พิมพ์แล้วส่ง form หรือ AJAX keyup -->
-                    <input type="text" name="search" value="{{ request('search') }}"
-                        class="search-input text-xs sm:text-sm" placeholder="ค้นหาชื่อหรืออีเมล">
-                </form>
-            </div>
+            <div class="flex items-center gap-2 w-full md:w-1/3 justify-end">
+                <div class="hidden sm:flex items-center gap-2">
+                    <div class="relative">
+                        <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="btn-primary text-xs px-3 py-2 rounded">
+                            <span class="truncate mr-2">{{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }}</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 inline-block"></i>
+                        </button>
+                        <div id="roleDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 absolute mt-2">
+                            <ul class="py-2 text-sm text-gray-700" aria-labelledby="dropdownDefaultButton">
+                                <li>
+                                    <a href="{{ route('users', ['search' => request('search'), 'status' => request('status'), 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">ทั้งหมด</a>
+                                </li>
+                                @foreach($roles as $role)
+                                <li>
+                                    <a href="{{ route('users', ['role_id' => $role->Role_id, 'search' => request('search'), 'status' => request('status'), 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">{{ $role->Role_name }}</a>
+                                </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
 
-            <!-- Toolbar actions: ปุ่ม dropdown และ action buttons -->
-            <div class="toolbar-actions grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
-                <!-- Role dropdown: เปลี่ยนกรองตาม role -->
-                <div class="relative col-span-2 sm:col-span-1">
-                    <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown"
-                        class="btn-primary w-full sm:w-auto flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose"
-                        style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
-                        <span class="truncate mr-2">{{ request('role_id') ? $roles->firstWhere('Role_id',
-                            request('role_id'))->Role_name : 'ทั้งหมด' }}</span>
-                        <svg class="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
-                            fill="none" viewBox="0 0 10 6">
-                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="m1 1 4 4 4-4" />
-                        </svg>
-                    </button>
+                    <div class="relative">
+                        <button id="statusDropdownButton" data-dropdown-toggle="statusDropdown" class="btn-primary text-xs px-3 py-2 rounded">
+                            <span class="truncate mr-2">
+                                @if(request('status') == '1')
+                                เปิดใช้งาน
+                                @elseif(request('status') == '0')
+                                ปิดใช้งาน
+                                @else
+                                ทุกสถานะ
+                                @endif
+                            </span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 inline-block"></i>
+                        </button>
+                        <div id="statusDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 absolute mt-2">
+                            <ul class="py-2 text-sm text-gray-700">
+                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">ทุกสถานะ</a></li>
+                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => '1', 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">เปิดใช้งาน</a></li>
+                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => '0', 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">ปิดใช้งาน</a></li>
+                            </ul>
+                        </div>
+                    </div>
 
-                    <!-- Role dropdown menu: ลิงก์จะส่งค่า query ที่เหมาะสมกลับไปยัง route users -->
-                    <div id="roleDropdown"
-                        class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-lg w-44 absolute mt-2">
-                        <ul class="py-2 text-sm text-gray-700" aria-labelledby="dropdownDefaultButton">
-                            <li>
-                                <a href="{{ route('users', ['search' => request('search'), 'status' => request('status'), 'user_type' => request('user_type')]) }}"
-                                    class="block px-4 py-2 hover:bg-gray-100">ทั้งหมด</a>
-                            </li>
-                            @foreach($roles as $role)
-                            <li>
-                                <a href="{{ route('users', [
-                                'role_id' => $role->Role_id,
-                                'search' => request('search'),
-                                'status' => request('status'),
-                                'user_type' => request('user_type')
-                            ]) }}" class="block px-4 py-2 hover:bg-gray-100">{{ $role->Role_name }}</a>
-                            </li>
-                            @endforeach
-                        </ul>
+                    <div class="relative">
+                        <button id="userTypeDropdownButton" data-dropdown-toggle="userTypeDropdown" class="btn-primary text-xs px-3 py-2 rounded">
+                            <span class="truncate mr-2">
+                                @if(request('user_type') == 'internal')
+                                บุคคลภายใน
+                                @elseif(request('user_type') == 'external')
+                                บุคคลภายนอก
+                                @else
+                                บัญชีทั้งหมด
+                                @endif
+                            </span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 inline-block"></i>
+                        </button>
+                        <div id="userTypeDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 absolute mt-2">
+                            <ul class="py-2 text-sm text-gray-700">
+                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status')]) }}" class="block px-4 py-2 hover:bg-gray-100">บัญชีทั้งหมด</a></li>
+                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status'), 'user_type' => 'internal']) }}" class="block px-4 py-2 hover:bg-gray-100">บุคคลภายใน</a></li>
+                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status'), 'user_type' => 'external']) }}" class="block px-4 py-2 hover:bg-gray-100">บุคคลภายนอก</a></li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Status dropdown: กรองตามสถานะการใช้งาน -->
-                <div class="relative col-span-2 sm:col-span-1">
-                    <button id="statusDropdownButton" data-dropdown-toggle="statusDropdown"
-                        class="btn-primary w-full sm:w-auto flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose"
-                        style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
-                        <span class="truncate mr-2">
-                            @if(request('status') == '1')
-                            เปิดใช้งาน
-                            @elseif(request('status') == '0')
-                            ปิดใช้งาน
-                            @else
-                            ทุกสถานะ
-                            @endif
-                        </span>
-                        <svg class="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
-                            fill="none" viewBox="0 0 10 6">
-                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="m1 1 4 4 4-4" />
-                        </svg>
-                    </button>
-
-                    <!-- Status dropdown menu -->
-                    <div id="statusDropdown"
-                        class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-lg w-44 absolute mt-2">
-                        <ul class="py-2 text-sm text-gray-700">
-                            <li>
-                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'user_type' => request('user_type')]) }}"
-                                    class="block px-4 py-2 hover:bg-gray-100">ทุกสถานะ</a>
-                            </li>
-                            <li>
-                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => '1', 'user_type' => request('user_type')]) }}"
-                                    class="block px-4 py-2 hover:bg-gray-100">เปิดใช้งาน</a>
-                            </li>
-                            <li>
-                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => '0', 'user_type' => request('user_type')]) }}"
-                                    class="block px-4 py-2 hover:bg-gray-100">ปิดใช้งาน</a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- User type dropdown: กรองประเภทบัญชี -->
-                <div class="relative col-span-2 sm:col-span-1">
-                    <button id="userTypeDropdownButton" data-dropdown-toggle="userTypeDropdown"
-                        class="btn-primary w-full sm:w-auto flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose"
-                        style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
-                        <span class="truncate mr-2">
-                            @if(request('user_type') == 'internal')
-                            บุคคลภายใน
-                            @elseif(request('user_type') == 'external')
-                            บุคคลภายนอก
-                            @else
-                            บัญชีทั้งหมด
-                            @endif
-                        </span>
-                        <svg class="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
-                            fill="none" viewBox="0 0 10 6">
-                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="m1 1 4 4 4-4" />
-                        </svg>
-                    </button>
-
-                    <!-- User type dropdown menu -->
-                    <div id="userTypeDropdown"
-                        class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-lg w-44 absolute mt-2">
-                        <ul class="py-2 text-sm text-gray-700">
-                            <li>
-                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status')]) }}"
-                                    class="block px-4 py-2 hover:bg-gray-100">บัญชีทั้งหมด</a>
-                            </li>
-                            <li>
-                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status'), 'user_type' => 'internal']) }}"
-                                    class="block px-4 py-2 hover:bg-gray-100">บุคคลภายใน</a>
-                            </li>
-                            <li>
-                                <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status'), 'user_type' => 'external']) }}"
-                                    class="block px-4 py-2 hover:bg-gray-100">บุคคลภายนอก</a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Import & Create buttons -->
-                <button onclick="showImportModal()"
-                    class="btn-primary col-span-1 sm:col-span-1 flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose whitespace-nowrap"
-                    style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
-                    <i data-lucide="upload" class="w-4 h-4 mr-1"></i>
-                    Import
+                <button onclick="showImportModal()" class="btn-primary text-xs px-3 py-2 rounded flex items-center">
+                    <i data-lucide="upload" class="w-4 h-4 mr-1"></i>Import
                 </button>
-                <button data-modal-target="createUserModal" data-modal-toggle="createUserModal"
-                    class="btn-primary col-span-1 sm:col-span-1 flex justify-center items-center text-xs sm:text-sm px-3 sm:px-4 leading-loose whitespace-nowrap"
-                    style="padding-top: 0.35rem; padding-bottom: 0.35rem;">
+                <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary text-xs px-3 py-2 rounded">
                     + เพิ่มผู้ใช้ใหม่
                 </button>
             </div>
@@ -204,10 +133,11 @@
     </div>
 
     <!-- Table Section: แสดงตารางผู้ใช้ -->
-    <div class=" p-3 sm:p-4 flex-1 flex flex-col">
-        <!-- Table wrapper: ให้ scroll ได้ทั้งแนวตั้งและแนวนอน -->
-        <div class="overflow-x-auto overflow-y-auto flex-1" style="max-height: calc(100vh - 320px); min-height: 300px;">
-            <table class="w-full text-sm text-left text-gray-700">
+    <div class="p-3 sm:p-4 flex-1 flex flex-col">
+        <div class="bg-white rounded-lg shadow overflow-hidden w-full">
+            <!-- Table wrapper: ให้ scroll ได้ทั้งแนวตั้งและแนวนอน -->
+            <div class="overflow-x-auto overflow-y-auto" style="max-height: calc(100vh - 350px); min-height: 300px;">
+                <table class="w-full text-sm text-left text-gray-700">
                 <!-- Table header: หัวคอลัมน์ คงตำแหน่งด้วย sticky -->
                 <thead class="text-xs text-gray-700 uppercase bg-[#FFD700] sticky top-0 z-10">
                     <tr>
@@ -366,11 +296,7 @@
             <button type="button"
                 class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center"
                 data-modal-hide="createUserModal">
-                <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none"
-                    viewBox="0 0 14 14">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
-                </svg>
+                <i data-lucide="x" class="w-3 h-3" aria-hidden="true"></i>
                 <span class="sr-only">Close modal</span>
             </button>
 
@@ -447,11 +373,7 @@
             <button type="button"
                 class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center"
                 data-modal-hide="editUserModal">
-                <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none"
-                    viewBox="0 0 14 14">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
-                </svg>
+                <i data-lucide="x" class="w-3 h-3" aria-hidden="true"></i>
                 <span class="sr-only">Close modal</span>
             </button>
 
@@ -986,7 +908,8 @@
 
         // แสดง loading state
         confirmBtn.disabled = true;
-        confirmBtn.innerHTML = '<svg class="animate-spin h-4 w-4 inline mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>กำลังนำเข้า...';
+        confirmBtn.innerHTML = '<i data-lucide="loader" class="animate-spin h-4 w-4 inline mr-2"></i>กำลังนำเข้า...';
+        if (window.lucide && typeof lucide.replace === 'function') lucide.replace();
 
         const fd = new FormData();
         fd.append('_token', '{{ csrf_token() }}');

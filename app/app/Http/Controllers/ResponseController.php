@@ -13,6 +13,12 @@ class ResponseController extends Controller
 
         // 1. ลอง Query ดูเองเลย (ถ้าไม่เจอให้ Fail)
         // วิธีนี้ชัวร์กว่า Auto Binding ในกรณีที่ Model config ไม่ถูก
+        // dd($request->ip());
+        /*$param = http_build_query([
+            'ref_enrollment_id' => $enrollment->enrollment_id, // ส่ง ID นี้ไปอ้างอิง
+            // อาจจะส่ง hash เพื่อความปลอดภัยด้วยก็ได้
+        ]);*/
+        // อบรมดึง $url = "https://dekjummum.buu.in.th:8320/form/view/{$targetFormId}?{$param}";
         $form = Form::where('Form_uuid', $uuid)->first();
 
         // 2. เช็คว่าเจอไหม
@@ -23,7 +29,7 @@ class ResponseController extends Controller
         }
 
         // 3. รับค่า ref_enrollment_id (เหมือนเดิม)
-        $refId = $request->query('ref_enrollment_id');
+        $refId = $request->query('enrollment');
 
         // 4. ส่งไปหน้า View
         return view('welcome', compact('form', 'refId'));

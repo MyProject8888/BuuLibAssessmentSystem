@@ -80,7 +80,7 @@ class SurveyController extends Controller
         $nowLocal = Carbon::now('Asia/Bangkok');
         $closedByLimit = ($limit > 0) && ($participantsCount >= $limit);
         $closedByTime = false;
-            if (!empty($form->Form_end_date)) {
+        if (!empty($form->Form_end_date)) {
             try {
                 // DB now stores local Asia/Bangkok datetimes (no timezone offset).
                 $rawEnd = $form->getAttributes()['Form_end_date'] ?? $form->Form_end_date;
@@ -132,9 +132,8 @@ class SurveyController extends Controller
 
     public function create()
     {
-    
+
         return view('Form/Create-survey');
-  
     }
 
     public function accept(\Illuminate\Http\Request $request, $uuid = null)
@@ -173,30 +172,34 @@ class SurveyController extends Controller
             }
         }
         if ($form) {
-            try { $this->ensureFormStatusUpToDate($form); } catch (\Exception $e) { Log::warning('Failed to refresh form status in accept(): '.$e->getMessage()); }
-                // If form is closed (not active) decide whether to show success ('accept')
-                // or the 'disabled' alert. Show 'accept' only when the current user/session
-                // has actually just submitted (or the authenticated user has a response).
-                if (((int)($form->Form_status ?? 0) !== 1)) {
+            try {
+                $this->ensureFormStatusUpToDate($form);
+            } catch (\Exception $e) {
+                Log::warning('Failed to refresh form status in accept(): ' . $e->getMessage());
+            }
+            // If form is closed (not active) decide whether to show success ('accept')
+            // or the 'disabled' alert. Show 'accept' only when the current user/session
+            // has actually just submitted (or the authenticated user has a response).
+            if (((int)($form->Form_status ?? 0) !== 1)) {
+                $hasSubmitted = false;
+                try {
+                    if (Auth::check()) {
+                        $hasSubmitted = ResponseModel::where('Form_id', $form->Form_id)
+                            ->where('User_id', Auth::user()->User_id)
+                            ->exists();
+                    } else {
+                        $last = $request->session()->get('last_submitted_form');
+                        $hasSubmitted = ($last && $last == $form->Form_id);
+                    }
+                } catch (\Exception $e) {
                     $hasSubmitted = false;
-                    try {
-                        if (Auth::check()) {
-                            $hasSubmitted = ResponseModel::where('Form_id', $form->Form_id)
-                                ->where('User_id', Auth::user()->User_id)
-                                ->exists();
-                        } else {
-                            $last = $request->session()->get('last_submitted_form');
-                            $hasSubmitted = ($last && $last == $form->Form_id);
-                        }
-                    } catch (\Exception $e) {
-                        $hasSubmitted = false;
-                    }
+                }
 
-                    if ($hasSubmitted) {
-                        return view('Form.AlertPage.Alert', ['variant' => 'accept']);
-                    }
+                if ($hasSubmitted) {
+                    return view('Form.AlertPage.Alert', ['variant' => 'accept']);
+                }
 
-                    return view('Form.AlertPage.Alert', ['variant' => 'disabled']);
+                return view('Form.AlertPage.Alert', ['variant' => 'disabled']);
             }
         }
 
@@ -204,7 +207,7 @@ class SurveyController extends Controller
         // should be sent to rolealert (instead of overview)
         $formUuid = $form ? $form->Form_uuid : $uuid;
         try {
-            $assignedRoles = $form ? $form->roles->pluck('Role_id')->map(fn($v)=>intval($v))->toArray() : [];
+            $assignedRoles = $form ? $form->roles->pluck('Role_id')->map(fn($v) => intval($v))->toArray() : [];
         } catch (\Exception $e) {
             $assignedRoles = [];
         }
@@ -219,25 +222,25 @@ class SurveyController extends Controller
         }
 
         // If user is authenticated, allow view only when they have a response for this form
-            if (Auth::check()) {
-                $userId = Auth::user()->User_id;
-                $completed = ResponseModel::where('Form_id', $form->Form_id)
-                    ->where('User_id', $userId)
-                    ->exists();
-                if (!$completed) {
-                    return redirect()->route('rolealert', ['uuid' => $formUuid]);
-                }
-            } else {
-                // For guests allow only when session indicates they just submitted this form
-                $last = $request->session()->get('last_submitted_form');
-                if (!$last || $last != $form->Form_id) {
-                    return redirect()->route('rolealert', ['uuid' => $formUuid]);
-                }
+        if (Auth::check()) {
+            $userId = Auth::user()->User_id;
+            $completed = ResponseModel::where('Form_id', $form->Form_id)
+                ->where('User_id', $userId)
+                ->exists();
+            if (!$completed) {
+                return redirect()->route('rolealert', ['uuid' => $formUuid]);
             }
+        } else {
+            // For guests allow only when session indicates they just submitted this form
+            $last = $request->session()->get('last_submitted_form');
+            if (!$last || $last != $form->Form_id) {
+                return redirect()->route('rolealert', ['uuid' => $formUuid]);
+            }
+        }
 
         return view('Form.AlertPage.Alert', ['variant' => 'accept']);
     }
-   
+
 
     public function list(\Illuminate\Http\Request $request)
     {
@@ -314,73 +317,73 @@ class SurveyController extends Controller
                 $ownerName = optional($user)->User_name ?? null;
                 $ownerObj = $ownerName ? (object) ['name' => $ownerName] : null;
 
-                    // อัปเดตสถานะฟอร์มหากถึงวันหมดอายุหรือครบขีดจำกัดผู้ตอบ
-                    // คืออะไร: เรียกเมธอดตรวจสอบสถานะ และนำข้อมูลจำนวนผู้ร่วม/ขีดจำกัดมาใช้
-                    // ทำไม: เพื่อให้ข้อมูลที่แสดง (สถานะ/จำนวนผู้ร่วม) เป็นปัจจุบัน
-                    $meta = $this->ensureFormStatusUpToDate($f);
-                    $participantsCount = $meta['participantsCount'] ?? ($f->Form_view_count ?? 0);
-                    $limitVal = $meta['limit'] ?? ($f->Form_limit ?? 0);
+                // อัปเดตสถานะฟอร์มหากถึงวันหมดอายุหรือครบขีดจำกัดผู้ตอบ
+                // คืออะไร: เรียกเมธอดตรวจสอบสถานะ และนำข้อมูลจำนวนผู้ร่วม/ขีดจำกัดมาใช้
+                // ทำไม: เพื่อให้ข้อมูลที่แสดง (สถานะ/จำนวนผู้ร่วม) เป็นปัจจุบัน
+                $meta = $this->ensureFormStatusUpToDate($f);
+                $participantsCount = $meta['participantsCount'] ?? ($f->Form_view_count ?? 0);
+                $limitVal = $meta['limit'] ?? ($f->Form_limit ?? 0);
 
-                    // Map numeric Form_status to semantic status strings used by blade
-                    $status = 'inactive';
-                    if (isset($f->Form_status)) {
-                        // 1 = active, 2 = draft/pending, anything else = inactive
-                        if ((int) $f->Form_status === 1) $status = 'active';
-                        elseif ((int) $f->Form_status === 2) $status = 'pending';
-                        else $status = 'inactive';
+                // Map numeric Form_status to semantic status strings used by blade
+                $status = 'inactive';
+                if (isset($f->Form_status)) {
+                    // 1 = active, 2 = draft/pending, anything else = inactive
+                    if ((int) $f->Form_status === 1) $status = 'active';
+                    elseif ((int) $f->Form_status === 2) $status = 'pending';
+                    else $status = 'inactive';
+                }
+
+                // Prepare display dates in Thailand timezone
+                $displayStart = null;
+                if (!empty($f->Form_start_date)) {
+                    try {
+                        $raw = $f->getAttributes()['Form_start_date'] ?? $f->Form_start_date;
+                        $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                        $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
+                        $displayStart = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
+                    } catch (\Exception $e) {
+                        $displayStart = $f->Form_start_date;
                     }
+                }
 
-                    // Prepare display dates in Thailand timezone
-                    $displayStart = null;
-                    if (!empty($f->Form_start_date)) {
-                        try {
-                            $raw = $f->getAttributes()['Form_start_date'] ?? $f->Form_start_date;
-                            $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
-                            $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
-                            $displayStart = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
-                        } catch (\Exception $e) {
-                            $displayStart = $f->Form_start_date;
-                        }
+                $displayCreated = null;
+                if (!empty($f->Form_create_at)) {
+                    try {
+                        $raw = $f->getAttributes()['Form_create_at'] ?? $f->Form_create_at;
+                        $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                        $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
+                        $displayCreated = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
+                    } catch (\Exception $e) {
+                        $displayCreated = $f->Form_create_at;
                     }
+                }
 
-                    $displayCreated = null;
-                    if (!empty($f->Form_create_at)) {
-                        try {
-                            $raw = $f->getAttributes()['Form_create_at'] ?? $f->Form_create_at;
-                            $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
-                            $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
-                            $displayCreated = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
-                        } catch (\Exception $e) {
-                            $displayCreated = $f->Form_create_at;
-                        }
+                $displayEnd = null;
+                if (!empty($f->Form_end_date)) {
+                    try {
+                        $raw = $f->getAttributes()['Form_end_date'] ?? $f->Form_end_date;
+                        $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                        $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
+                        $displayEnd = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
+                    } catch (\Exception $e) {
+                        $displayEnd = $f->Form_end_date;
                     }
+                }
 
-                    $displayEnd = null;
-                    if (!empty($f->Form_end_date)) {
-                        try {
-                            $raw = $f->getAttributes()['Form_end_date'] ?? $f->Form_end_date;
-                            $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
-                            $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
-                            $displayEnd = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
-                        } catch (\Exception $e) {
-                            $displayEnd = $f->Form_end_date;
-                        }
-                    }
-
-                    $arr = [
-                        'id' => $f->Form_id,
-                        'Form_uuid' => $f->Form_uuid,
-                        'title' => $f->Form_name,
-                        'status' => $status,
-                        // Prefer explicit start_date, fall back to created_at
-                        'start_date' => $displayStart ?? $displayCreated ?? '-',
-                        'created_at' => $displayCreated ?? '-',
-                        'end_date' => $displayEnd ?? '-',
-                        'participants_count' => $participantsCount,
-                        'limit' => $limitVal,
-                        'owner' => $ownerObj,
-                        'owner_name' => $ownerName,
-                    ];
+                $arr = [
+                    'id' => $f->Form_id,
+                    'Form_uuid' => $f->Form_uuid,
+                    'title' => $f->Form_name,
+                    'status' => $status,
+                    // Prefer explicit start_date, fall back to created_at
+                    'start_date' => $displayStart ?? $displayCreated ?? '-',
+                    'created_at' => $displayCreated ?? '-',
+                    'end_date' => $displayEnd ?? '-',
+                    'participants_count' => $participantsCount,
+                    'limit' => $limitVal,
+                    'owner' => $ownerObj,
+                    'owner_name' => $ownerName,
+                ];
                 return (object) $arr;
             });
         } catch (\Exception $e) {
@@ -707,7 +710,11 @@ class SurveyController extends Controller
         // ทำไม: ป้องกันการบันทึกคำตอบเมื่อฟอร์มถูกปิดระหว่างที่ผู้ใช้กรอก
         try {
             if ($form) {
-                try { $this->ensureFormStatusUpToDate($form); } catch (\Exception $e) { Log::warning('Failed to refresh form status in submit(): '.$e->getMessage()); }
+                try {
+                    $this->ensureFormStatusUpToDate($form);
+                } catch (\Exception $e) {
+                    Log::warning('Failed to refresh form status in submit(): ' . $e->getMessage());
+                }
                 if (((int)($form->Form_status ?? 0) !== 1)) {
                     $acceptUrl = route('accept', ['uuid' => $uuid]);
                     return response()->json([

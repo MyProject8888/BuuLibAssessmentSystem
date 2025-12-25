@@ -1,71 +1,185 @@
 <?php
+/**
+ * =============================================================================
+ * DashboardController.php
+ * =============================================================================
+ * 
+ * Controller สำหรับจัดการหน้า Dashboard หลักของระบบ
+ * ทำหน้าที่ดึงข้อมูลสถิติต่างๆ มาแสดงผลในรูปแบบ Card และตาราง
+ * 
+ * หน้าที่หลัก:
+ * - แสดงจำนวนแบบประเมินแยกตามสถานะ (ใช้งาน, รอดำเนินการ, สิ้นสุด, ทั้งหมด)
+ * - แสดงการแจ้งเตือนสำหรับแบบประเมินที่ใกล้หมดเวลา
+ * - แสดง Top 5 แบบประเมินที่มีผู้ตอบมากที่สุด
+ * - แสดงตารางแบบประเมินที่กำลังใช้งานและที่สิ้นสุด
+ * 
+ * Dependencies:
+ * - App\Models\User     : Model ผู้ใช้งาน
+ * - App\Models\Form     : Model แบบประเมิน
+ * - App\Models\Response : Model การตอบแบบประเมิน
+ * - Carbon\Carbon       : Library จัดการวันที่/เวลา
+ * - Illuminate\Support\Facades\DB   : Query Builder สำหรับ JOIN และ GROUP BY
+ * - Illuminate\Support\Facades\Auth : ดึงข้อมูลผู้ใช้ที่ล็อกอิน
+ * 
+ * =============================================================================
+ */
 
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;  // ใช้สำหรับดึงข้อมูลผู้ใช้ที่ล็อกอินอยู่
+use Carbon\Carbon;                     // Library จัดการวันที่/เวลา (เช่น เปรียบเทียบ, format)
+use Illuminate\Support\Facades\DB;     // Query Builder สำหรับ raw SQL, JOIN, GROUP BY
 
 class DashboardController extends Controller
 {
     /**
-     * Show the application dashboard.
-     *
-     * เตรียมข้อมูลสรุปสถิติที่ใช้แสดงบนหน้า Dashboard แล้วส่งไปยัง view
-     * - ดึงผู้ใช้ที่ล็อกอิน
-     * - นับจำนวนผู้ใช้ทั้งหมด
-     * - นับแบบฟอร์มทั้งหมด และแบบฟอร์มที่สถานะเป็น active (สมมติค่า 1 = active)
-     * - นับการตอบทั้งหมด
-     * - ส่งตัวแปรทั้งหมดไปยัง view `dashboard.dashboard`
+     * ==========================================================================
+     * index() - แสดงหน้า Dashboard หลัก
+     * ==========================================================================
+     * 
+     * Method นี้ทำหน้าที่:
+     * 1. ดึงข้อมูลสถิติจาก Database
+     * 2. คำนวณจำนวนแบบประเมินแต่ละประเภท
+     * 3. สร้างการแจ้งเตือนสำหรับแบบประเมินที่ใกล้หมดเวลา
+     * 4. ส่งข้อมูลทั้งหมดไปยัง View
+     * 
+     * @return \Illuminate\View\View - หน้า dashboard.dashboard
      */
     public function index()
     {
-        // ผู้ใช้ที่กำลังล็อกอิน (ถ้าใช้ข้อมูลผู้ใช้ใน view)
+        // =====================================================================
+        // ส่วนที่ 1: ดึงข้อมูลผู้ใช้และสถิติพื้นฐาน
+        // =====================================================================
+        
+        /**
+         * ดึงข้อมูลผู้ใช้ที่กำลังล็อกอินอยู่
+         * - ใช้ Auth::user() เพื่อดึงข้อมูลจาก session
+         * - สามารถนำไปใช้แสดงชื่อผู้ใช้หรือ role ใน view
+         */
         $user = Auth::user();
 
-        // นับจำนวนผู้ใช้ทั้งหมดในระบบ
+        /**
+         * นับจำนวนผู้ใช้ทั้งหมดในระบบ
+         * - ใช้ Eloquent count() เพื่อนับจำนวน record ในตาราง User
+         */
         $usersCount = \App\Models\User::count();
 
-        // นับแบบฟอร์มที่สถานะ active (สมมติคอลัมน์ชื่อ `Form_status` และค่า 1 = active)
-        // หากโครงสร้างจริงแตกต่าง ต้องปรับเงื่อนไขที่นี่
+        // =====================================================================
+        // ส่วนที่ 2: นับจำนวนแบบประเมินแยกตามสถานะ
+        // =====================================================================
+        
+        /**
+         * นับแบบประเมินที่สถานะ Active (กำลังใช้งาน)
+         * - Form_status = 1 หมายถึง แบบประเมินที่เปิดใช้งาน
+         * - ไม่ได้ตรวจสอบวันที่เริ่ม/สิ้นสุด (นับเฉพาะตามสถานะ)
+         */
         $activeFormsCount = \App\Models\Form::where('Form_status', 1)->count();
 
-        // นับจำนวนแบบฟอร์มทั้งหมด
+        /**
+         * นับจำนวนแบบประเมินทั้งหมดในระบบ
+         * - นับทุก record ไม่ว่าจะสถานะใด
+         */
         $totalFormsCount = \App\Models\Form::count();
 
-        // นับจำนวนการตอบแบบประเมินทั้งหมด
+        /**
+         * กำหนดเวลาปัจจุบัน
+         * - ใช้ Carbon::now() เพื่อดึงวันที่/เวลาปัจจุบัน
+         * - นำไปใช้เปรียบเทียบกับ Form_start_date และ Form_end_date
+         */
+        $now = Carbon::now();
+        
+        /**
+         * นับแบบประเมินที่รอดำเนินการ (Pending)
+         * คือแบบประเมินที่:
+         * - Form_status = 1 (เปิดใช้งาน)
+         * - มี Form_start_date (วันเริ่มต้น)
+         * - Form_start_date > now (ยังไม่ถึงวันเริ่มต้น)
+         * 
+         * ตัวอย่าง: สร้างแบบประเมินวันนี้ แต่ตั้งให้เริ่มใช้งานวันพรุ่งนี้
+         */
+        $pendingFormsCount = \App\Models\Form::where('Form_status', 1)
+            ->whereNotNull('Form_start_date')  // ต้องมีวันเริ่มต้น
+            ->where('Form_start_date', '>', $now)  // วันเริ่มต้นยังมาไม่ถึง
+            ->count();
+
+        // =====================================================================
+        // ส่วนที่ 3: นับจำนวนการตอบแบบประเมิน
+        // =====================================================================
+        
+        /**
+         * นับจำนวนการตอบแบบประเมินทั้งหมด
+         * - นับทุก record ในตาราง Response
+         */
         $totalResponsesCount = \App\Models\Response::count();
 
-        // นับจำนวนผู้ที่ได้ตอบแบบประเมิน (unique respondents)
+        /**
+         * นับจำนวนผู้ที่ได้ตอบแบบประเมิน (Unique Respondents)
+         * - ใช้ distinct() เพื่อไม่นับซ้ำ User_id เดียวกัน
+         * - ผู้ใช้คนเดียวกันตอบหลายแบบประเมิน จะนับเป็น 1 คน
+         */
         $totalRespondentsCount = \App\Models\Response::distinct('User_id')->count('User_id');
 
-        // สร้างรายการแจ้งเตือนสำหรับฟอร์มที่ใกล้จะหมดเวลา
+        // =====================================================================
+        // ส่วนที่ 4: สร้างการแจ้งเตือนสำหรับแบบประเมินที่ใกล้หมดเวลา
+        // =====================================================================
+        
+        /**
+         * Array สำหรับเก็บรายการแจ้งเตือน
+         * แต่ละ item จะมีข้อมูล:
+         * - form_name: ชื่อแบบประเมิน
+         * - message: ข้อความแจ้งเตือน
+         * - level: ระดับความเร่งด่วน ('day' หรือ 'final')
+         * - remaining: เวลาที่เหลือในรูปแบบอ่านง่าย (เช่น "2 ชั่วโมง")
+         * - remaining_seconds: เวลาที่เหลือในหน่วยวินาที (ใช้สำหรับเรียงลำดับ)
+         */
         $notifications = [];
-        $now = Carbon::now();
 
+        /**
+         * ดึงแบบประเมินที่มีวันสิ้นสุด (Form_end_date)
+         * - ใช้ whereNotNull เพื่อกรองเฉพาะที่มีค่า Form_end_date
+         */
         $formsWithEnd = \App\Models\Form::whereNotNull('Form_end_date')->get();
+        
+        /**
+         * วนลูปตรวจสอบแต่ละแบบประเมิน
+         * เพื่อสร้างการแจ้งเตือนตามเงื่อนไขเวลาที่เหลือ
+         */
         foreach ($formsWithEnd as $form) {
+            // ข้ามถ้าไม่มี Form_end_date
             if (!$form->Form_end_date) {
                 continue;
             }
+            
+            // แปลง Form_end_date เป็น Carbon object
             $end = Carbon::parse($form->Form_end_date);
-            // หากหมดเวลาแล้ว ให้ข้าม
+            
+            // ถ้าหมดเวลาแล้ว (end <= now) ให้ข้าม ไม่ต้องแจ้งเตือน
             if ($end->lessThanOrEqualTo($now)) {
                 continue;
             }
 
-            $diffHours = $now->floatDiffInHours($end);
-            $remainingSeconds = $end->diffInSeconds($now);
+            // คำนวณเวลาที่เหลือ
+            $diffHours = $now->floatDiffInHours($end);  // ส่วนต่างเป็นชั่วโมง (ทศนิยม)
+            $remainingSeconds = $end->diffInSeconds($now);  // ส่วนต่างเป็นวินาที
 
-            // แจ้งเตือนก่อน 1 วัน (<=24h && >2h)
-            // แจ้งเตือนรอบสุดท้ายเมื่อเหลือไม่เกิน 2 ชั่วโมง (<=2h && >0)
+            /**
+             * เงื่อนไขการแจ้งเตือน:
+             * 
+             * 1. Level 'day' (แจ้งเตือนก่อน 1 วัน):
+             *    - เหลือเวลา <= 24 ชั่วโมง และ > 2 ชั่วโมง
+             *    - แสดงข้อความ "ใกล้จะหมดเวลาทำแบบประเมินแล้ว"
+             * 
+             * 2. Level 'final' (แจ้งเตือนรอบสุดท้าย):
+             *    - เหลือเวลา <= 2 ชั่วโมง และ > 0
+             *    - แสดงข้อความ "กำลังจะปิดในอีกไม่กี่ชั่วโมง (เตือนสุดท้าย)"
+             */
             if ($diffHours <= 24 && $diffHours > 2) {
                 $notifications[] = [
                     'form_name' => $form->Form_name,
                     'message' => $form->Form_name . ' ใกล้จะหมดเวลาทำแบบประเมินแล้ว',
                     'level' => 'day',
-                    'remaining' => $end->diffForHumans($now, true),
+                    'remaining' => $end->diffForHumans($now, true),  // เช่น "5 hours"
                     'remaining_seconds' => (int) $remainingSeconds,
                 ];
             } elseif ($diffHours <= 2 && $diffHours > 0) {
@@ -79,32 +193,62 @@ class DashboardController extends Controller
             }
         }
 
-        // จำนวนแจ้งเตือนทั้งหมด
+        /**
+         * นับจำนวนแจ้งเตือนทั้งหมด
+         */
         $pendingReviewsCount = count($notifications);
 
-        // เรียง notifications ตามเวลาที่เหลือน้อยที่สุด (urgent first)
+        /**
+         * เรียงลำดับ notifications ตามเวลาที่เหลือน้อยที่สุดก่อน (Urgent First)
+         * - ใช้ usort() กับ spaceship operator (<=>)
+         * - remaining_seconds น้อย = เร่งด่วนกว่า = แสดงก่อน
+         */
         usort($notifications, function ($a, $b) {
             return $a['remaining_seconds'] <=> $b['remaining_seconds'];
         });
 
-        // เลือกแจ้งเตือนหลัก (ใกล้หมดเวลามากที่สุด) และนับรายการที่เหลือ
+        /**
+         * เลือกการแจ้งเตือนหลัก (แจ้งเตือนที่ใกล้หมดเวลามากที่สุด)
+         * และนับจำนวนแจ้งเตือนที่เหลือ
+         */
         $primaryNotification = count($notifications) ? $notifications[0] : null;
         $moreNotificationsCount = max(0, count($notifications) - 1);
 
-        // ดึงรายการแบบประเมินที่กำลัง Active ตามสถานะและช่วงเวลา
+        // =====================================================================
+        // ส่วนที่ 5: ดึงรายการแบบประเมินสำหรับแสดงในตาราง
+        // =====================================================================
+        
+        /**
+         * ดึงรายการแบบประเมินที่กำลัง Active (Top 5)
+         * 
+         * เงื่อนไข:
+         * 1. Form_status = 1 (เปิดใช้งาน)
+         * 2. ถึงวันเริ่มต้นแล้ว (Form_start_date <= now หรือ null)
+         * 3. ยังไม่ถึงวันสิ้นสุด (Form_end_date >= now หรือ null)
+         * 
+         * เรียงลำดับ: ตาม Form_view_count (จำนวนการเข้าชม) มากไปน้อย
+         */
         $activeForms = \App\Models\Form::where('Form_status', 1)
             ->where(function ($q) use ($now) {
+                // วันเริ่มต้นเป็น null หรือ <= ปัจจุบัน
                 $q->whereNull('Form_start_date')->orWhere('Form_start_date', '<=', $now);
             })
             ->where(function ($q) use ($now) {
+                // วันสิ้นสุดเป็น null หรือ >= ปัจจุบัน
                 $q->whereNull('Form_end_date')->orWhere('Form_end_date', '>=', $now);
             })
-            ->orderByDesc('Form_view_count')
-            ->take(5)
+            ->orderByDesc('Form_view_count')  // เรียงตามยอดเข้าชมมากไปน้อย
+            ->take(5)  // จำกัด 5 รายการ
             ->get(['Form_id', 'Form_name', 'Form_start_date', 'Form_end_date', 'Form_view_count']);
 
-        // ดึงรายการแบบประเมินที่สิ้นสุดหรือไม่ใช้งาน (inactive)
-        // เงื่อนไข: Form_status != 1 OR มี Form_end_date ที่น้อยกว่าเวลาปัจจุบัน
+        /**
+         * ดึงรายการแบบประเมินที่สิ้นสุดหรือไม่ใช้งาน (Inactive) (Top 5)
+         * 
+         * เงื่อนไข:
+         * 1. Form_status != 1 (ปิดใช้งาน)
+         * หรือ
+         * 2. มี Form_end_date และ < now (หมดเวลาแล้ว)
+         */
         $inactiveForms = \App\Models\Form::where(function($q) use ($now) {
                 $q->where('Form_status', '!=', 1)
                   ->orWhere(function($q2) use ($now) {
@@ -115,7 +259,10 @@ class DashboardController extends Controller
             ->take(5)
             ->get(['Form_id', 'Form_name', 'Form_start_date', 'Form_end_date', 'Form_view_count']);
 
-        // นับจำนวนแบบประเมินที่ไม่ใช้งาน (นับทั้งหมด ไม่ใช่แค่ 5)
+        /**
+         * นับจำนวนแบบประเมินที่ไม่ใช้งานทั้งหมด (ไม่จำกัด 5)
+         * ใช้เงื่อนไขเดียวกับ $inactiveForms แต่ใช้ count() แทน get()
+         */
         $inactiveFormsCount = \App\Models\Form::where(function($q) use ($now) {
                 $q->where('Form_status', '!=', 1)
                   ->orWhere(function($q2) use ($now) {
@@ -123,17 +270,65 @@ class DashboardController extends Controller
                   });
             })->count();
 
-        // ดึง Top 5 แบบประเมินโดยนับจำนวน Response (ผู้ตอบ) เรียงจากมากไปน้อย
+        // =====================================================================
+        // ส่วนที่ 6: ดึง Top 5 แบบประเมินที่มีผู้ตอบมากที่สุด
+        // =====================================================================
+        
+        /**
+         * ดึง Top 5 แบบประเมินโดยนับจำนวน Response (ผู้ตอบ)
+         * 
+         * การทำงาน:
+         * 1. LEFT JOIN ตาราง Form กับ Response
+         *    - ใช้ LEFT JOIN เพื่อรวมแบบประเมินที่ยังไม่มีผู้ตอบด้วย
+         * 2. COUNT จำนวน Response_id ของแต่ละ Form
+         * 3. GROUP BY ตาม Form_id และข้อมูลอื่นๆ ของ Form
+         * 4. เรียงลำดับตาม responses_count มากไปน้อย
+         * 5. จำกัด 5 รายการ
+         * 
+         * หมายเหตุ:
+         * - ใช้ DB::raw() สำหรับ COUNT() เพราะเป็น SQL function
+         */
         $topForms = \App\Models\Form::leftJoin('Response', 'Form.Form_id', '=', 'Response.Form_id')
-            ->select('Form.Form_id', 'Form.Form_name', 'Form.Form_start_date', 'Form.Form_end_date', DB::raw('COUNT(Response.Response_id) as responses_count'))
+            ->select(
+                'Form.Form_id', 
+                'Form.Form_name', 
+                'Form.Form_start_date', 
+                'Form.Form_end_date', 
+                DB::raw('COUNT(Response.Response_id) as responses_count')
+            )
             ->groupBy('Form.Form_id', 'Form.Form_name', 'Form.Form_start_date', 'Form.Form_end_date')
             ->orderByDesc('responses_count')
             ->take(5)
             ->get();
 
-        // ฟังก์ชันช่วยดึง top-forms แบบ JSON จะถูกเรียกจาก AJAX polling
+            // ดึงแบบประเมินทั้งหมด (สำหรับตารางแบบ default)
+            $allForms = \App\Models\Form::orderByDesc('Form_view_count')
+                ->get(['Form_id', 'Form_name', 'Form_start_date', 'Form_end_date', 'Form_view_count', 'Form_status']);
 
-        // ส่งตัวแปรทั้งหมดไปยัง view
+        // =====================================================================
+        // ส่วนที่ 7: ส่งข้อมูลไปยัง View
+        // =====================================================================
+        
+        /**
+         * ส่งตัวแปรทั้งหมดไปยัง view 'dashboard.dashboard'
+         * 
+         * ตัวแปรที่ส่งไป:
+         * - $user                   : ข้อมูลผู้ใช้ที่ล็อกอิน
+         * - $usersCount             : จำนวนผู้ใช้ทั้งหมด
+         * - $activeFormsCount       : จำนวนแบบประเมินที่ใช้งาน
+         * - $totalFormsCount        : จำนวนแบบประเมินทั้งหมด
+         * - $totalResponsesCount    : จำนวนการตอบทั้งหมด
+         * - $pendingReviewsCount    : จำนวนแจ้งเตือน
+         * - $pendingFormsCount      : จำนวนแบบประเมินที่รอดำเนินการ
+         * - $totalRespondentsCount  : จำนวนผู้ตอบ (unique)
+         * - $notifications          : รายการแจ้งเตือนทั้งหมด
+         * - $primaryNotification    : แจ้งเตือนหลัก
+         * - $moreNotificationsCount : จำนวนแจ้งเตือนที่เหลือ
+         * - $activeForms            : รายการแบบประเมินที่ใช้งาน (Top 5)
+         * - $topForms               : รายการแบบประเมินที่มีผู้ตอบมากที่สุด (Top 5)
+         * - $inactiveForms          : รายการแบบประเมินที่สิ้นสุด (Top 5)
+         * - $inactiveFormsCount     : จำนวนแบบประเมินที่สิ้นสุดทั้งหมด
+         */
         return view('dashboard.dashboard', compact(
             'user',
             'usersCount',
@@ -141,6 +336,9 @@ class DashboardController extends Controller
             'totalFormsCount',
             'totalResponsesCount',
             'pendingReviewsCount',
+            'pendingFormsCount',
+            'now',
+            'allForms',
             'totalRespondentsCount',
             'notifications',
             'primaryNotification',
@@ -150,12 +348,30 @@ class DashboardController extends Controller
     }
 
     /**
-     * Return top 5 forms (by response count) as JSON for polling.
+     * ==========================================================================
+     * topFormsJson() - ดึง Top 5 แบบประเมินในรูปแบบ JSON
+     * ==========================================================================
+     * 
+     * Method นี้ใช้สำหรับ AJAX Polling
+     * เพื่อให้หน้าเว็บสามารถอัพเดทข้อมูล Top 5 แบบประเมินแบบ Real-time
+     * โดยไม่ต้อง refresh หน้า
+     * 
+     * การทำงาน:
+     * 1. ใช้ Query เดียวกับ $topForms ใน index()
+     * 2. Return เป็น JSON response
+     * 
+     * @return \Illuminate\Http\JsonResponse - JSON array ของ top 5 forms
      */
     public function topFormsJson()
     {
         $topForms = \App\Models\Form::leftJoin('Response', 'Form.Form_id', '=', 'Response.Form_id')
-            ->select('Form.Form_id', 'Form.Form_name', 'Form.Form_start_date', 'Form.Form_end_date', DB::raw('COUNT(Response.Response_id) as responses_count'))
+            ->select(
+                'Form.Form_id', 
+                'Form.Form_name', 
+                'Form.Form_start_date', 
+                'Form.Form_end_date', 
+                DB::raw('COUNT(Response.Response_id) as responses_count')
+            )
             ->groupBy('Form.Form_id', 'Form.Form_name', 'Form.Form_start_date', 'Form.Form_end_date')
             ->orderByDesc('responses_count')
             ->take(5)

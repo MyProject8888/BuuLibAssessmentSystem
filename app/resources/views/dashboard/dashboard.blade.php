@@ -146,9 +146,9 @@
         {{-- Forms Table (Default: all forms). Click cards above to filter this table. --}}
         <div class="bg-white rounded-lg shadow-md border border-gray-100 p-4">
             <h3 class="text-lg font-medium text-gray-800 mb-3">รายการแบบประเมิน</h3>
-            <div class="rounded-lg overflow-auto" style="max-height:60vh;">
+            <div class="table-scroll rounded-lg" style="max-height:400px; overflow-y:scroll; overflow-x:auto;">
                 <table id="formsTable" class="w-full text-sm text-gray-800 border-collapse">
-                    <thead style="background-color: var(--color-primary);" class="sticky top-0">
+                    <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
                         <tr>
                             <th class="px-4 py-2 text-left font-bold text-xs">ชื่อ แบบประเมิน</th>
                             <th class="px-4 py-2 text-left font-bold text-xs">สถานะ</th>
@@ -182,59 +182,15 @@
                                 <td class="px-4 py-2 text-xs">{{ $end ? $end->format('m/d/Y') : '-' }}</td>
                                 <td class="px-4 py-2 text-center text-xs">{{ number_format($f->Form_view_count ?? 0) }}</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($inactiveForms as $iform)
-                                <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="window.location='{{ route('Form.subdashboard', $iform->Form_id) }}'">
-                                    <td class="px-4 py-2 text-xs">{{ $iform->Form_name ?? '-' }}</td>
-                                    <td class="px-4 py-2 text-xs">{{ $iform->Form_start_date ? \Carbon\Carbon::parse($iform->Form_start_date)->format('m/d/Y') : '-' }}</td>
-                                    <td class="px-4 py-2 text-xs">{{ $iform->Form_end_date ? \Carbon\Carbon::parse($iform->Form_end_date)->format('m/d/Y') : '-' }}</td>
-                                    <td class="px-4 py-2 text-center text-xs">{{ number_format($iform->Form_view_count ?? 0) }}</td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="px-4 py-6 text-center text-gray-500 text-xs">ไม่มีแบบประเมินที่สิ้นสุด/ไม่ใช้งาน</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 
     @include('dashboard.Notify')
     
-    {{-- Top 5 Forms by Responses --}}
-        <div class="mt-6 bg-white rounded-lg shadow-md border border-gray-100 p-6">
-        <h3 class="text-lg font-medium text-gray-800 mb-4">Top 5 แบบประเมิน (ผู้ตอบมากที่สุด)</h3>
-        <div>
-            <table class="w-full text-sm text-gray-800 border-collapse">
-                <thead style="background-color: var(--color-primary);">
-                    <tr>
-                        <th class="px-6 py-3 text-left font-bold">ชื่อ แบบประเมิน</th>
-                        <th class="px-6 py-3 text-left font-bold">จำนวนผู้ตอบ</th>
-                        <th class="px-6 py-3 text-left font-bold">วันที่เริ่ม</th>
-                        <th class="px-6 py-3 text-left font-bold">วันที่สิ้นสุด</th>
-                    </tr>
-                </thead>
-                <tbody id="topFormsBody">
-                    @forelse($topForms as $t)
-                        <tr class="border-b hover:bg-gray-50 cursor-pointer" onclick="window.location='{{ route('Form.subdashboard', $t->Form_id ?? $t->Form_id) }}'">
-                            <td class="px-6 py-3">{{ $t->Form_name ?? '-' }}</td>
-                            <td class="px-6 py-3">{{ number_format($t->responses_count ?? 0) }}</td>
-                            <td class="px-6 py-3">{{ $t->Form_start_date ? \Carbon\Carbon::parse($t->Form_start_date)->format('m/d/Y') : '-' }}</td>
-                            <td class="px-6 py-3">{{ $t->Form_end_date ? \Carbon\Carbon::parse($t->Form_end_date)->format('m/d/Y') : '-' }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="4" class="px-6 py-8 text-center text-gray-500">ไม่มีข้อมูลแบบประเมิน</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const notifications = @json($notifications ?? []);
@@ -314,19 +270,24 @@
     </script>
     <style>
         /* Table scroll areas */
-        .overflow-auto {
+        .table-scroll {
             scrollbar-width: thin;
+            scrollbar-color: #888 #f1f1f1;
         }
-        .overflow-auto::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+        .table-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
         }
-        .overflow-auto::-webkit-scrollbar-thumb {
-            background: rgba(0,0,0,0.2);
-            border-radius: 6px;
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
         }
-        .overflow-auto::-webkit-scrollbar-track {
-            background: rgba(0,0,0,0.05);
+        .table-scroll::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        .table-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
         }
     </style>
 @endsection

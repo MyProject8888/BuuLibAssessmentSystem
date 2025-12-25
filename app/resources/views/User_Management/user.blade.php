@@ -408,13 +408,13 @@
 </div>
 
 <!-- Import User Modal Backdrop -->
-<div id="importUserBackdrop" class="hidden fixed inset-0" style="z-index: 9998; background-color: rgba(17, 24, 39, 0.5);"></div>
+<div id="importUserBackdrop" class="hidden fixed inset-0 cursor-pointer" style="z-index: 9998; background-color: rgba(17, 24, 39, 0.5);" onclick="hideImportModal()"></div>
 
 <!-- Import User Modal (file upload) -->
-<div id="importUserModal" tabindex="-1" aria-hidden="true" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4" style="z-index: 9999;">
-    <div class="relative w-full max-w-xs sm:max-w-sm md:max-w-md mx-auto">
+<div id="importUserModal" tabindex="-1" aria-hidden="true" class="fixed inset-0 hidden w-full overflow-x-hidden overflow-y-auto flex items-start justify-center pt-16 sm:pt-24 md:pt-32 px-2 sm:px-4 pointer-events-none" style="z-index: 9999;">
+    <div class="relative w-full max-w-xs sm:max-w-sm md:max-w-md mx-auto pointer-events-auto" onclick="event.stopPropagation()">
         <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
-            <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center" onclick="hideImportModal()">
+            <button type="button" class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center z-10" onclick="hideImportModal()">
                 <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
                 </svg>
@@ -625,18 +625,32 @@
     }
 
     function hideImportModal() {
+        console.log('hideImportModal called');
         // ปิด Import modal และ backdrop
         const importModal = document.getElementById('importUserModal');
         const importBackdrop = document.getElementById('importUserBackdrop');
+        
         if (importModal) {
             importModal.classList.add('hidden');
             importModal.setAttribute('aria-hidden', 'true');
+            console.log('importModal hidden');
         }
         if (importBackdrop) {
             importBackdrop.classList.add('hidden');
+            console.log('importBackdrop hidden');
         }
+        
+        // Force reset body styles ทันที
+        document.body.classList.remove('overflow-hidden', 'modal-open');
+        document.body.style.cssText = '';
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+        document.body.style.pointerEvents = '';
+        
         // ลบ backdrop อื่นๆ ถ้ามี
         removeAllBackdrops();
+        
+        console.log('hideImportModal completed');
     }
     
     /**

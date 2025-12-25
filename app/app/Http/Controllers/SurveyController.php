@@ -17,6 +17,51 @@ use Carbon\Carbon;
 
 class SurveyController extends Controller
 {
+    // ตัวแปรระดับคลาสที่ใช้เก็บค่าที่เรียกใช้ซ้ำในแต่ละคำขอ (request)
+    // ช่วยให้ไม่ต้องประกาศตัวแปรเดียวกันซ้ำในหลายเมธอด
+    protected $currentForm = null;   // โหลด Model ของฟอร์ม (ถ้ามี)
+    protected $currentUuid = null;   // uuid ของฟอร์ม (จาก route/query/param)
+    protected $currentFormId = null; // Form_id ที่เก็บใน session (last_submitted_form)
+    protected $currentUserId = null; // User_id ของผู้ใช้ที่ล็อกอิน (ถ้ามี)
+    protected $nowLocal = null;      // เวลา ณ ประเทศไทย (Asia/Bangkok)
+
+    /**
+     * initRequestContext
+     * คำอธิบายสั้น ๆ (ไทย):
+     * - เตรียมค่าที่มักจะใช้ร่วมกันในคำขอ เช่น uuid, form id, user id และเวลา
+     * - โหลด `Form` ให้ถ้าเจอ uuid หรือ session เพื่อเรียกใช้ซ้ำในเมธอดต่าง ๆ
+     * ใช้เมื่อเริ่มต้นเมธอดที่ต้องการสถานะร่วมของคำขอ
+     */
+    private function initRequestContext(\Illuminate\Http\Request $request, $uuid = null)
+    {
+        // หาที่มา uuid ตามลำดับ: พาราม (param) -> route -> query
+        $this->currentUuid = $uuid ?: $request->route('uuid') ?? $request->query('uuid') ?? null;
+
+        // ดึง Form_id ล่าสุดจาก session (ใช้เมื่อ guest ส่งฟอร์มแล้วจะเก็บไว้เพื่อตรวจสอบ)
+        $this->currentFormId = $request->session()->get('last_submitted_form') ?? null;
+
+        // กำหนด user id หากผู้ใช้ล็อกอิน (null ถ้า guest)
+        $this->currentUserId = Auth::check() ? Auth::user()->User_id : null;
+
+        // เวลาในเขตประเทศไทย เก็บไว้เป็นค่าเดียวสำหรับคำขอนี้
+        $this->nowLocal = Carbon::now('Asia/Bangkok');
+
+        // พยายามโหลดแบบฟอร์มจาก uuid หรือ session form id (ถ้ามี)
+        try {
+            if ($this->currentUuid) {
+                $this->currentForm = Form::where('Form_uuid', $this->currentUuid)->first();
+            } elseif ($this->currentFormId) {
+                $this->currentForm = Form::find($this->currentFormId);
+            } else {
+                $this->currentForm = null;
+            }
+        } catch (\Exception $e) {
+            // ถ้าเกิดข้อผิดพลาด ให้ตั้งเป็น null และให้เมธอดเรียกใช้งานต่อได้
+            $this->currentForm = null;
+        }
+
+        return $this;
+    }
     /**
      * Ensure stored form status reflects current time/limit conditions.
      * Returns an array with participantsCount and limit and flags.
@@ -92,31 +137,41 @@ class SurveyController extends Controller
   
     }
 
-    public function accept(\Illuminate\Http\Request $request, $formId = null)
+    public function accept(\Illuminate\Http\Request $request, $uuid = null)
     {
-        // Allow either a path parameter, named route parameter, query or session value for the form id
-        $routeId = $request->route('id') ?? $request->route('formId') ?? null;
-        $formId = $formId ?: $routeId ?: $request->query('form') ?: $request->session()->get('last_submitted_form');
+        // เรียก helper เตรียมค่าร่วมของคำขอ (uuid, form id, user id, เวลา และ form ที่โหลดไว้)
+        $this->initRequestContext($request, $uuid);
+
+        // Local aliases for compatibility with existing code
+        $uuid = $this->currentUuid;
+        $formId = $this->currentFormId;
 
         // Log incoming routing/params to help debug unexpected redirects
         try {
             Log::info('accept() called', [
-                'param_formId' => $formId,
-                'route_id' => $routeId,
-                'query_form' => $request->query('form'),
-                'session_last_submitted' => $request->session()->get('last_submitted_form'),
+                'param_uuid' => $uuid,
+                'route_uuid' => $request->route('uuid'),
+                'query_uuid' => $request->query('uuid'),
+                'session_last_submitted' => $formId,
             ]);
         } catch (\Exception $e) {
             // ignore logging failures
         }
 
-        // If we still don't have a form id, show role alert guidance instead of overview
-        if (!$formId) {
+        // If we still don't have a uuid or formId, show role alert guidance instead of overview
+        if (!$uuid && !$formId) {
             return redirect()->route('rolealert');
         }
 
-        // Load form and refresh status (in case end time/limit closed it)
-        $form = Form::find($formId);
+        // Load form by uuid or by formId from session (use preloaded if available)
+        $form = $this->currentForm;
+        if (!$form) {
+            if ($uuid) {
+                $form = Form::where('Form_uuid', $uuid)->first();
+            } else {
+                $form = Form::find($formId);
+            }
+        }
         if ($form) {
             try { $this->ensureFormStatusUpToDate($form); } catch (\Exception $e) { Log::warning('Failed to refresh form status in accept(): '.$e->getMessage()); }
                 // If form is closed (not active) decide whether to show success ('accept')
@@ -147,6 +202,7 @@ class SurveyController extends Controller
 
         // Role restriction for accept page: if form has assigned roles, users without matching role
         // should be sent to rolealert (instead of overview)
+        $formUuid = $form ? $form->Form_uuid : $uuid;
         try {
             $assignedRoles = $form ? $form->roles->pluck('Role_id')->map(fn($v)=>intval($v))->toArray() : [];
         } catch (\Exception $e) {
@@ -154,28 +210,28 @@ class SurveyController extends Controller
         }
         if (!empty($assignedRoles)) {
             if (!Auth::check()) {
-                return redirect()->route('rolealert', ['formId' => $formId]);
+                return redirect()->route('rolealert', ['uuid' => $formUuid]);
             }
             $userRoleId = intval(Auth::user()->Role_id ?? 0);
             if ($userRoleId === 0 || !in_array($userRoleId, $assignedRoles, true)) {
-                return redirect()->route('rolealert', ['formId' => $formId]);
+                return redirect()->route('rolealert', ['uuid' => $formUuid]);
             }
         }
 
         // If user is authenticated, allow view only when they have a response for this form
             if (Auth::check()) {
                 $userId = Auth::user()->User_id;
-                $completed = ResponseModel::where('Form_id', $formId)
+                $completed = ResponseModel::where('Form_id', $form->Form_id)
                     ->where('User_id', $userId)
                     ->exists();
                 if (!$completed) {
-                    return redirect()->route('rolealert', ['formId' => $formId]);
+                    return redirect()->route('rolealert', ['uuid' => $formUuid]);
                 }
             } else {
                 // For guests allow only when session indicates they just submitted this form
                 $last = $request->session()->get('last_submitted_form');
-                if (!$last || $last != $formId) {
-                    return redirect()->route('rolealert', ['formId' => $formId]);
+                if (!$last || $last != $form->Form_id) {
+                    return redirect()->route('rolealert', ['uuid' => $formUuid]);
                 }
             }
 
@@ -185,6 +241,8 @@ class SurveyController extends Controller
 
     public function list(\Illuminate\Http\Request $request)
     {
+        // เรียก helper เพื่อเตรียมค่าร่วมก่อนทำงานกับรายการฟอร์ม
+        $this->initRequestContext($request);
         // โหลดรายการฟอร์มจากฐานข้อมูล และเตรียมข้อมูลให้ตรงกับที่ view ต้องการ
         // คืออะไร: ดึงฟอร์มพร้อมความสัมพันธ์ (เช่น ผู้สร้าง) แล้วจัดรูปแบบฟิลด์
         // ทำไม: เพื่อให้หน้าจอ (Blade) ได้ข้อมูลที่เรียบง่ายและพร้อมแสดงผล
@@ -311,6 +369,7 @@ class SurveyController extends Controller
 
                     $arr = [
                         'id' => $f->Form_id,
+                        'Form_uuid' => $f->Form_uuid,
                         'title' => $f->Form_name,
                         'status' => $status,
                         // Prefer explicit start_date, fall back to created_at
@@ -346,6 +405,8 @@ class SurveyController extends Controller
      */
     public function store(Request $request)
     {
+        // เตรียมค่าร่วมก่อนบันทึกฟอร์ม
+        $this->initRequestContext($request);
         $payload = $request->json()->all();
 
         $title = $payload['title'] ?? ($request->input('title') ?? 'Untitled Survey');
@@ -437,10 +498,8 @@ class SurveyController extends Controller
             ], 422);
         }
 
-        // ใช้ผู้ใช้ที่ล็อกอินเป็นผู้สร้าง หากไม่มีผู้ใช้ให้ตั้งเป็นค่าเริ่มต้น (1)
-        // คืออะไร: กำหนด `User_id` สำหรับฟอร์มเมื่อบันทึก
-        // ทำไม: บางระบบอาจต้องการบันทึกผู้สร้าง หากไม่มีผู้ใช้จริง (เช่นเรียกจาก API) ให้ใช้ id 1 เป็นค่า fallback
-        $userId = Auth::check() ? Auth::user()->User_id : 1;
+        // Use request-scoped user id when available, fallback to 1
+        $userId = $this->currentUserId ?: 1;
 
         // ตั้งค่าเริ่มต้นที่เหมาะสมสำหรับคอลัมน์ที่จำเป็น
         // คืออะไร: แปลงสถานะจากสตริงที่ frontend ส่ง ('active'/'draft') เป็นค่าตัวเลขที่เก็บใน DB
@@ -459,11 +518,11 @@ class SurveyController extends Controller
                 $dt = Carbon::parse($payload['startDate'])->timezone('Asia/Bangkok');
                 $startDate = $dt->format('Y-m-d H:i:s');
             } catch (\Exception $e) {
-                $startDate = Carbon::now('Asia/Bangkok')->format('Y-m-d H:i:s');
+                $startDate = $this->nowLocal->format('Y-m-d H:i:s');
             }
         } else {
             // default to current Thailand time
-            $startDate = Carbon::now('Asia/Bangkok')->format('Y-m-d H:i:s');
+            $startDate = $this->nowLocal->format('Y-m-d H:i:s');
         }
 
         $endDate = null;
@@ -532,8 +591,8 @@ class SurveyController extends Controller
             Log::warning('Failed to sync form roles: ' . $e->getMessage());
         }
 
-        $url = route('Form.users', $form->Form_id);
-        return response()->json(['id' => $form->Form_id, 'url' => $url], 201);
+        $url = route('Form.take', $form->Form_uuid);
+        return response()->json(['id' => $form->Form_id, 'uuid' => $form->Form_uuid, 'url' => $url], 201);
     }
 
     /**
@@ -541,12 +600,11 @@ class SurveyController extends Controller
      * คืออะไร: โหลด JSON โครงสร้างจาก `Form_json` ถ้ามี แล้วส่งไปยัง view สำหรับการกรอก
      * ทำไม: เพื่อแยกหน้าดีไซน์กับหน้ากรอกออกจากกัน และให้หน้า take ใช้งานข้อมูลที่เก็บไว้
      */
-    public function take($id)
+    public function take($uuid)
     {
-        $form = Form::find($id);
-        if (!$form) {
-            abort(404);
-        }
+        // เตรียมค่าร่วมสำหรับคำขอแบบ take (โหลด form ตาม uuid ไว้ล่วงหน้า)
+        $this->initRequestContext(request(), $uuid);
+        $form = $this->currentForm ?: Form::where('Form_uuid', $uuid)->firstOrFail();
 
         // ตรวจสอบให้แน่ใจว่าสถานะฟอร์มเป็นปัจจุบัน (อาจเปลี่ยนได้เมื่อถึงวันสิ้นสุดหรือครบขีดจำกัด)
         // คืออะไร: รีเฟรชสถานะจาก DB โดยเรียกเมธอดช่วย เพื่อป้องกันการอนุญาตเข้าถึงฟอร์มที่ปิดไปแล้ว
@@ -562,7 +620,7 @@ class SurveyController extends Controller
         // คืออะไร: เช็กสถานะใน DB แล้ว redirect ไปยังหน้าแสดงผลที่เหมาะสม
         // ทำไม: เพื่อแยกการแสดงผลสำหรับผู้ที่ส่งแล้วกับผู้ที่เข้ามาโดยทั่วไป
         if (((int)($form->Form_status ?? 0) !== 1)) {
-            return redirect()->route('accept', ['formId' => $id]);
+            return redirect()->route('accept', ['uuid' => $uuid]);
         }
 
         // If the current user already submitted this form, redirect to the Accept page
@@ -578,21 +636,21 @@ class SurveyController extends Controller
             }
             if (!empty($assignedRoles)) {
                 if (!Auth::check()) {
-                    Log::info('Survey access blocked: unauthenticated user for form with role restrictions', ['form' => $id, 'assigned' => $assignedRoles]);
-                    return redirect()->route('rolealert', ['formId' => $id]);
+                    Log::info('Survey access blocked: unauthenticated user for form with role restrictions', ['form' => $form->Form_id, 'assigned' => $assignedRoles]);
+                    return redirect()->route('rolealert', ['uuid' => $uuid]);
                 }
                 $userRoleId = intval(Auth::user()->Role_id ?? 0);
                 if ($userRoleId === 0 || !in_array($userRoleId, $assignedRoles, true)) {
-                    Log::info('Survey access blocked: user role not permitted', ['form' => $id, 'assigned' => $assignedRoles, 'user_role' => $userRoleId]);
-                    return redirect()->route('rolealert', ['formId' => $id]);
+                    Log::info('Survey access blocked: user role not permitted', ['form' => $form->Form_id, 'assigned' => $assignedRoles, 'user_role' => $userRoleId]);
+                    return redirect()->route('rolealert', ['uuid' => $uuid]);
                 }
             }
 
             if (Auth::check()) {
                 $userId = Auth::user()->User_id;
-                $already = ResponseModel::where('Form_id', $id)->where('User_id', $userId)->exists();
+                $already = ResponseModel::where('Form_id', $form->Form_id)->where('User_id', $userId)->exists();
                 if ($already) {
-                    return redirect()->route('accept', ['formId' => $id]);
+                    return redirect()->route('accept', ['uuid' => $uuid]);
                 }
             } else {
                 // Guests are allowed to take the survey multiple times — do not redirect based on session.
@@ -625,8 +683,11 @@ class SurveyController extends Controller
      * คืออะไร: ยอมรับ JSON หรือฟอร์มที่มีคำตอบหลายค่า แล้วบันทึกลงตาราง Response/Answer
      * ทำไม: แยกการบันทึกผลคำตอบให้อยู่ในธุรกรรม และให้ frontend ได้ URL เพื่อนำผู้ใช้ไปหน้ารับรอง
      */
-    public function submit(Request $request, $id)
+    public function submit(Request $request, $uuid)
     {
+        // เตรียมค่าร่วมก่อนบันทึกคำตอบ (submit)
+        $this->initRequestContext($request, $uuid);
+        $form = $this->currentForm ?: Form::where('Form_uuid', $uuid)->first();
         $payload = $request->json()->all() ?: $request->all();
         $answers = $payload['answers'] ?? $payload['responses'] ?? [];
 
@@ -645,11 +706,10 @@ class SurveyController extends Controller
         // คืออะไร: โหลดฟอร์มจาก DB แล้วรีเฟรชสถานะอีกครั้งก่อนอนุญาตให้บันทึกคำตอบ
         // ทำไม: ป้องกันการบันทึกคำตอบเมื่อฟอร์มถูกปิดระหว่างที่ผู้ใช้กรอก
         try {
-            $form = Form::find($id);
             if ($form) {
                 try { $this->ensureFormStatusUpToDate($form); } catch (\Exception $e) { Log::warning('Failed to refresh form status in submit(): '.$e->getMessage()); }
                 if (((int)($form->Form_status ?? 0) !== 1)) {
-                    $acceptUrl = route('accept', ['formId' => $id]);
+                    $acceptUrl = route('accept', ['uuid' => $uuid]);
                     return response()->json([
                         'success' => false,
                         'message' => 'แบบประเมินนี้ปิดไม่รับคำตอบแล้ว',
@@ -667,7 +727,7 @@ class SurveyController extends Controller
 
             $response = ResponseModel::create([
                 'User_id' => $userId,
-                'Form_id' => $id,
+                'Form_id' => $form->Form_id,
                 'Time' => now(),
                 'guest_identifier' => $guestIdentifier ?? null,
             ]);
@@ -723,7 +783,6 @@ class SurveyController extends Controller
 
             // หลังจากบันทึกคำตอบ ให้ประเมินสถานะฟอร์มอีกครั้ง (อาจปิดเมื่อถึงขีดจำกัด)
             try {
-                $form = Form::find($id);
                 if ($form) {
                     $this->ensureFormStatusUpToDate($form);
                 }
@@ -732,12 +791,12 @@ class SurveyController extends Controller
             }
 
             // เก็บ id แบบฟอร์มล่าสุดที่ส่งลงใน session เพื่อให้หน้า accept ตรวจสอบได้ (สำหรับ guest)
-            session(['last_submitted_form' => $id]);
+            session(['last_submitted_form' => $form->Form_id]);
 
             // ส่งผลลัพธ์กลับเป็น JSON เสมอ พร้อม URL สำหรับ redirect
             // คืออะไร: ให้ทั้ง AJAX และ non-AJAX สามารถไปยังหน้า accept ได้โดยรับค่า JSON
             // ทำไม: บ้างไคลเอนต์ต้องการ JSON response มากกว่า HTML redirect
-            $acceptUrl = route('accept', ['formId' => $id]);
+            $acceptUrl = route('accept', ['uuid' => $uuid]);
             return response()->json([
                 'success' => true,
                 'response_id' => $response->Response_id,
@@ -754,14 +813,11 @@ class SurveyController extends Controller
      * แสดงหน้าการแจ้งเตือนสิทธิ์ เมื่อผู้ใช้ไม่มีสิทธิ์เข้าถึงฟอร์ม
      * คืออะไร: หน้าจอที่บอกเหตุผลว่าทำไมไม่สามารถเข้าถึงฟอร์มได้ (เช่น บทบาทไม่ตรง)
      */
-    public function rolealert($formId = null)
+    public function rolealert($uuid = null)
     {
-        $form = null;
-        try {
-            if ($formId) $form = Form::find($formId);
-        } catch (\Exception $e) {
-            $form = null;
-        }
+        // เตรียมค่าร่วมสำหรับหน้าแจ้งเตือนสิทธิ์ (role alert)
+        $this->initRequestContext(request(), $uuid);
+        $form = $this->currentForm;
 
         return view('Form.AlertPage.Alert', ['variant' => 'role', 'form' => $form]);
     }

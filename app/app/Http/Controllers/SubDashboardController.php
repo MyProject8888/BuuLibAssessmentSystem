@@ -13,12 +13,15 @@ class SubDashboardController extends Controller
 	 * แสดงหน้า Subdashboard (BUU LIB)
 	 * ส่งข้อมูล mock data ไปยัง view
 	 */
-	public function index($formId = null)
+	public function index($uuid = null)
 	{
-		// ถ้ามี formId ให้โหลดข้อมูลฟอร์มจริงมาใช้ในการแสดงผล
+		// ถ้ามี uuid ให้โหลดข้อมูลฟอร์มจริงมาใช้ในการแสดงผล
 		$form = null;
-		if ($formId) {
-			$form = Form::find($formId);
+		$formId = null;
+		$formUuid = $uuid;
+		if ($uuid) {
+			$form = Form::where('Form_uuid', $uuid)->first();
+			$formId = $form ? $form->Form_id : null;
 		}
 
 		// ถ้ามีฟอร์ม ให้ดึงค่าจาก DB แทนใช้ mock
@@ -70,6 +73,7 @@ class SubDashboardController extends Controller
 			'respondents',
 			'answers',
 			'formId',
+			'formUuid',
 			'form'
 		));
 	}

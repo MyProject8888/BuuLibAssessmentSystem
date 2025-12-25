@@ -1,15 +1,20 @@
-<!DOCTYPE html>
-<html lang="en">
+@extends('Layouts.MainLayout')
+@section('title', 'testform')
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Document</title>
-</head>
+@section('content')
+<form action="#" method="POST">
+    @csrf
 
-<body>
-    <h1>Hello docker </h1>
-</body>
+    <input type="text" name="ref_enrollment_token" value="{{ $refId }}">
+    @foreach($form as $item)
+    <h1>{{ $item->Form_name }}</h1>
+    <h1></h1>
+    @endforeach
 
-</html>
+
+    <label>คำถาม 1...</label>
+    <input type="text" name="answer1">
+
+    <button type="submit">ส่งแบบประเมิน</button>
+</form>
+@endsection

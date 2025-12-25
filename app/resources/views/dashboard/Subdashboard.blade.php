@@ -45,12 +45,12 @@
                     <a href="{{ route('Form.list') }}"
                         class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 transition-colors inline-block"
                         style="background-color: var(--color-primary);">กลับ</a>
-                    <a href="{{ isset($formId) ? route('Form.users', $formId) : route('user.form') }}"
+                    <a href="{{ isset($formUuid) ? route('Form.users', $formUuid) : route('user.form') }}"
                         class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors inline-flex"
                         style="background-color: var(--color-primary);"><span
                             class="material-icons mr-1">person</span> ผู้ทำ</a>
                     @if($canEdit)
-                        <a href="{{ url('/Form/' . ($form->Form_id ?? '') . '/edit') }}"
+                        <a href="{{ url('/Form/' . ($form->Form_uuid ?? '') . '/edit') }}"
                             class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"
                             style="background-color: var(--color-primary);"><span class="material-icons mr-1">edit</span> แก้ไข</a>
                     @else

@@ -2,11 +2,12 @@
 @section('title', 'ภาพรวม')
 
 @section('content')
+<!-- filter -->
 <div class="mb-4 mt-4">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-blue-900 p-2 rounded-lg">
-
         <div class="search-container w-full sm:w-auto sm:flex-1 sm:max-w-md">
             <div class="relative w-full">
+                <!-- search -->
                 <form onsubmit="return false;">
                     <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                         <svg class="w-4 h-4 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
@@ -19,11 +20,10 @@
         </div>
 
         <div class="flex flex-wrap gap-2 w-full sm:w-auto items-center justify-end">
-
             <div class="relative flex-1 sm:flex-none min-w-32.5">
                 <input type="date" id="dateFilter" value="{{ request('date') }}" name="date" class="w-full bg-[#FFD700] text-black text-sm rounded-lg border-none focus:ring-yellow-300 shadow-sm px-3 hover:bg-yellow-500 transition cursor-pointer h-10 text-center">
             </div>
-
+            <!-- ปุ่มกด dropdown -->
             <div class="relative flex-1 sm:flex-none">
                 <button id="dropdownDefaultButton" data-dropdown-toggle="Dropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 text-center inline-flex items-center justify-between w-full cursor-pointer min-w-27.5 h-10" type="button">
                     <span class="truncate mr-2" id="dropdownText">
@@ -37,7 +37,7 @@
                         <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4" />
                     </svg>
                 </button>
-
+                <!-- dropdown -->
                 <div id="Dropdown" class="z-50 hidden bg-white rounded-lg shadow-lg w-44 absolute right-0 mt-2 border border-gray-100">
                     <ul class="py-2 text-sm text-gray-700">
                         <li>
@@ -65,6 +65,7 @@
     </div>
 </div>
 
+<!-- table -->
 <div id="tableOverview">
     <div class="overflow-x-auto overflow-y-auto rounded-lg max-h-96 md:max-h-125">
         <table class="w-full text-sm text-gray-800">
@@ -106,7 +107,7 @@
                             ทำแล้ว
                         </span>
                         @else
-                        <a href="{{route('Form.take', $item->Form_id)}}" class="inline-block w-full sm:w-auto">
+                        <a href="{{route('Form.take', $item->Form_uuid)}}" class="inline-block w-full sm:w-auto">
                             <span class="block bg-red-100 text-red-800 text-sm font-medium px-4 py-2 rounded-full border border-red-400 hover:bg-red-200 text-center">
                                 ยังไม่ได้ทำ
                             </span>

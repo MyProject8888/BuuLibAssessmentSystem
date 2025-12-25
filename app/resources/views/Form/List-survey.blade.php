@@ -2,7 +2,7 @@
 
 @section('title', 'แบบสำรวจ')
 @push('css')
-    <link rel="stylesheet" href="{{ asset('css/list-survey.css') }}?v={{ time() }}">
+<link rel="stylesheet" href="{{ asset('css/list-survey.css') }}?v={{ time() }}">
 @endpush
 <script src="https://unpkg.com/lucide@latest"></script>
 <title>รายการ</title>
@@ -13,152 +13,126 @@
 
 @section('content')
 
-    <div class="fillter items-center gap-3 w-full md:w-auto inline-block">
-        <div class="relative ">
-            <form method="GET" action="{{ route('Form.list') }}">
-                <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
-                    <svg class="w-4 h-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
-                        fill="none" viewBox="0 0 20 20">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
-                    </svg>
-                    <span class="sr-only">Search icon</span>
-                </div>
-                <input type="text" name="q" id="search"
-                    value="{{ request()->get('q','') }}"
-                    class="block w-full p-2 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500  dark:border-gray-600 dark:placeholder-gray-400 dark:text-black dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                    placeholder="Search...">
-                {{-- Preserve current filters/sort when searching --}}
-                @foreach(request()->except('q') as $k => $v)
-                    @if(is_string($v) || is_numeric($v))
-                        <input type="hidden" name="{{ $k }}" value="{{ $v }}">
-                    @endif
-                @endforeach
-            </form>
-        </div>
-
-        @php
-            // Compute button labels and dot class based on current request params
-            $statusParamTop = request()->get('status');
-            if ($statusParamTop === 'active') { $statusLabel = 'ใช้งาน'; $statusDotClass = 'dot small green'; }
-            elseif ($statusParamTop === 'pending') { $statusLabel = 'รอดำเนินการ'; $statusDotClass = 'dot small orange'; }
-            elseif ($statusParamTop === 'inactive') { $statusLabel = 'ปิดใช้งาน'; $statusDotClass = 'dot small red'; }
-            else { $statusLabel = 'สถานะ'; $statusDotClass = 'dot small'; }
-
-            $filterParamTop = request()->get('filter');
-            $sortParamTop = request()->get('sort');
-            if ($filterParamTop === 'mine') $sortLabel = 'ของฉัน';
-            elseif ($sortParamTop === 'participants') $sortLabel = 'จำนวนผู้มีส่วนร่วม';
-            elseif ($sortParamTop === 'newest') $sortLabel = 'ล่าสุด';
-            else $sortLabel = 'ลำดับ';
-        @endphp
-
-
-        <div class="yellobtn flex justify-end" id="filterSection">
-
-            <button id="dropdownStatusButton" data-dropdown-toggle="dropdownStatus" data-dropdown-delay="500"
-                class="inline-flex items-center justify-center text-black bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none"
-                type="button">
-                @if($statusParamTop)
-                    <span class="{{ $statusDotClass }} me-2"></span>
-                @endif
-                {{ $statusLabel }}
-                <svg class="w-4 h-4 ms-1.5 -me-0.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24"
-                    height="24" fill="none" viewBox="0 0 24 24">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="m19 9-7 7-7-7" />
+<div class="fillter items-center gap-3 w-full md:w-auto inline-block">
+    <div class="relative ">
+        <form method="GET" action="{{ route('Form.list') }}">
+            <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
+                <svg class="w-4 h-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
                 </svg>
-            </button>
-
-            <!-- Dropdown menu -->
-            <div id="dropdownStatus"
-                class="z-10 hidden bg-neutral-primary-medium border border-default-medium rounded-base shadow-lg w-44">
-                <ul class="p-2 text-sm text-body font-medium" aria-labelledby="dropdownStatusButton">
-                    <li>
-                        <a href="{{ request()->url() . (count(request()->except('status')) ? ('?' . http_build_query(request()->except('status'))) : '') }}"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ทั้งหมด</a>
-                    </li>
-                    <li>
-                        <a href="{{ request()->fullUrlWithQuery(['status'=>'active']) }}"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span
-                                class="dot small green"></span>ใช้งาน</a>
-                    </li>
-                    <li>
-                        <a href="{{ request()->fullUrlWithQuery(['status'=>'pending']) }}"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span
-                                class="dot small orange"></span>รอดำเนินการ</a>
-                    </li>
-                    <li>
-                        <a href="{{ request()->fullUrlWithQuery(['status'=>'inactive']) }}"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span
-                                class="dot small red"></span>ปิดใช้งาน</a>
-                    </li>
-
-                </ul>
+                <span class="sr-only">Search icon</span>
             </div>
-
-
-            <button id="dropdownDelayButton" data-dropdown-toggle="dropdownDelay" data-dropdown-delay="500"
-                class="inline-flex items-center justify-center text-black bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none"
-                type="button">
-                {{ $sortLabel }}
-                <svg class="w-4 h-4 ms-1.5 -me-0.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24"
-                    height="24" fill="none" viewBox="0 0 24 24">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="m19 9-7 7-7-7" />
-                </svg>
-            </button>
-
-            <!-- Dropdown menu -->
-            <div id="dropdownDelay"
-                class="z-10 hidden bg-neutral-primary-medium border border-default-medium rounded-base shadow-lg w-44">
-                <ul class="p-2 text-sm text-body font-medium" aria-labelledby="dropdownDelayButton">
-                    <li>
-                        <a href="{{ request()->url() . (count(request()->except('sort','filter')) ? ('?' . http_build_query(request()->except('sort','filter'))) : '') }}"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ทั้งหมด</a>
-                    </li>
-                    <li>
-                        <a href="{{ request()->fullUrlWithQuery(['sort'=>'newest']) }}"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ล่าสุด</a>
-                    </li>
-                    <li>
-                        <a href="{{ request()->fullUrlWithQuery(['filter'=>'mine']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ของฉัน</a>
-                    </li>
-                    <li>
-                        <a href="{{ request()->fullUrlWithQuery(['sort'=>'participants']) }}"
-                            class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">จำนวนผู้มีส่วนร่วม</a>
-                    </li>
-                </ul>
-            </div>
-
-
-            <button type="button" id="createBtn" onclick="location.href='{{ route('Form.create') }}'"
-                class="px-6 py-1.5   flex items-center gap-2 cursor-pointer">
-                <i data-lucide="circle-plus" class="w-4 h-4"></i> <span class="btn-text">สร้างแบบประเมิน</span>
-            </button>
-        </div>
+            <input type="text" name="q" id="search" value="{{ request()->get('q','') }}" class="block w-full p-2 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500  dark:border-gray-600 dark:placeholder-gray-400 dark:text-black dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="Search...">
+            {{-- Preserve current filters/sort when searching --}}
+            @foreach(request()->except('q') as $k => $v)
+            @if(is_string($v) || is_numeric($v))
+            <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+            @endif
+            @endforeach
+        </form>
     </div>
 
+    @php
+    // Compute button labels and dot class based on current request params
+    $statusParamTop = request()->get('status');
+    if ($statusParamTop === 'active') { $statusLabel = 'ใช้งาน'; $statusDotClass = 'dot small green'; }
+    elseif ($statusParamTop === 'pending') { $statusLabel = 'รอดำเนินการ'; $statusDotClass = 'dot small orange'; }
+    elseif ($statusParamTop === 'inactive') { $statusLabel = 'ปิดใช้งาน'; $statusDotClass = 'dot small red'; }
+    else { $statusLabel = 'สถานะ'; $statusDotClass = 'dot small'; }
+
+    $filterParamTop = request()->get('filter');
+    $sortParamTop = request()->get('sort');
+    if ($filterParamTop === 'mine') $sortLabel = 'ของฉัน';
+    elseif ($sortParamTop === 'participants') $sortLabel = 'จำนวนผู้มีส่วนร่วม';
+    elseif ($sortParamTop === 'newest') $sortLabel = 'ล่าสุด';
+    else $sortLabel = 'ลำดับ';
+    @endphp
+
+
+    <div class="yellobtn flex justify-end" id="filterSection">
+
+        <button id="dropdownStatusButton" data-dropdown-toggle="dropdownStatus" data-dropdown-delay="500" class="inline-flex items-center justify-center text-black bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none" type="button">
+            @if($statusParamTop)
+            <span class="{{ $statusDotClass }} me-2"></span>
+            @endif
+            {{ $statusLabel }}
+            <svg class="w-4 h-4 ms-1.5 -me-0.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
+                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7" />
+            </svg>
+        </button>
+
+        <!-- Dropdown menu -->
+        <div id="dropdownStatus" class="z-10 hidden bg-neutral-primary-medium border border-default-medium rounded-base shadow-lg w-44">
+            <ul class="p-2 text-sm text-body font-medium" aria-labelledby="dropdownStatusButton">
+                <li>
+                    <a href="{{ request()->url() . (count(request()->except('status')) ? ('?' . http_build_query(request()->except('status'))) : '') }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ทั้งหมด</a>
+                </li>
+                <li>
+                    <a href="{{ request()->fullUrlWithQuery(['status'=>'active']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span class="dot small green"></span>ใช้งาน</a>
+                </li>
+                <li>
+                    <a href="{{ request()->fullUrlWithQuery(['status'=>'pending']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span class="dot small orange"></span>รอดำเนินการ</a>
+                </li>
+                <li>
+                    <a href="{{ request()->fullUrlWithQuery(['status'=>'inactive']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span class="dot small red"></span>ปิดใช้งาน</a>
+                </li>
+
+            </ul>
+        </div>
+
+
+        <button id="dropdownDelayButton" data-dropdown-toggle="dropdownDelay" data-dropdown-delay="500" class="inline-flex items-center justify-center text-black bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none" type="button">
+            {{ $sortLabel }}
+            <svg class="w-4 h-4 ms-1.5 -me-0.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
+                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7" />
+            </svg>
+        </button>
+
+        <!-- Dropdown menu -->
+        <div id="dropdownDelay" class="z-10 hidden bg-neutral-primary-medium border border-default-medium rounded-base shadow-lg w-44">
+            <ul class="p-2 text-sm text-body font-medium" aria-labelledby="dropdownDelayButton">
+                <li>
+                    <a href="{{ request()->url() . (count(request()->except('sort','filter')) ? ('?' . http_build_query(request()->except('sort','filter'))) : '') }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ทั้งหมด</a>
+                </li>
+                <li>
+                    <a href="{{ request()->fullUrlWithQuery(['sort'=>'newest']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ล่าสุด</a>
+                </li>
+                <li>
+                    <a href="{{ request()->fullUrlWithQuery(['filter'=>'mine']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ของฉัน</a>
+                </li>
+                <li>
+                    <a href="{{ request()->fullUrlWithQuery(['sort'=>'participants']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">จำนวนผู้มีส่วนร่วม</a>
+                </li>
+            </ul>
+        </div>
+
+
+        <button type="button" id="createBtn" onclick="location.href='{{ route('Form.create') }}'" class="px-6 py-1.5   flex items-center gap-2 cursor-pointer">
+            <i data-lucide="circle-plus" class="w-4 h-4"></i> <span class="btn-text">สร้างแบบประเมิน</span>
+        </button>
+    </div>
+</div>
 
 
 
-    <div id="surveysWrapper">
+
+<div id="surveysWrapper">
     <div class="total my-4 text-corlor-secondary flex justify-between items-center">
         @php
-            $surveysCollection = $surveys instanceof \Illuminate\Pagination\LengthAwarePaginator ? $surveys : collect($surveys ?? []);
-            
-            if (!isset($total)) {
-                $total = $surveysCollection->count();
-                $activeCount = $surveysCollection->where('status', 'active')->count();
-                $pendingCount = $surveysCollection->where('status', 'pending')->count();
-                $inactiveCount = $surveysCollection->where('status', 'inactive')->count();
-            }
+        $surveysCollection = $surveys instanceof \Illuminate\Pagination\LengthAwarePaginator ? $surveys : collect($surveys ?? []);
 
-            // (labels computed above)
+        if (!isset($total)) {
+        $total = $surveysCollection->count();
+        $activeCount = $surveysCollection->where('status', 'active')->count();
+        $pendingCount = $surveysCollection->where('status', 'pending')->count();
+        $inactiveCount = $surveysCollection->where('status', 'inactive')->count();
+        }
+
+        // (labels computed above)
         @endphp
         <div>ทั้งหมด : {{ $total }} รายการ</div>
 
-        
+
 
         <div class="status-grid inline-grid grid-cols-3 gap-4">
             <div><span class="dot small green"></span>ใช้งาน ({{ $activeCount }})</div>
@@ -167,12 +141,12 @@
         </div>
         <nav aria-label="Page navigation example" class="flex items-center space-x-4">
             @if($surveys instanceof \Illuminate\Pagination\LengthAwarePaginator)
-                {{ $surveys->appends(request()->query())->onEachSide(1)->links('pagination.custom') }}
+            {{ $surveys->appends(request()->query())->onEachSide(1)->links('pagination.custom') }}
             @endif
-            
+
             <form class="w-32 mx-auto" method="GET" action="{{ url()->current() }}">
                 @foreach(request()->except(['per_page', 'page']) as $key => $value)
-                    <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                 @endforeach
                 <label for="per_page" class="sr-only">Select an option</label>
                 <select id="per_page" name="per_page" class="block w-full px-3 py-2.5 bg-neutral-secondary-medium border border-default-medium text-heading text-sm leading-4 rounded-base focus:ring-brand focus:border-brand shadow-xs placeholder:text-body">
@@ -188,143 +162,167 @@
     <!-- survey cards grid (dynamic) -->
     <div class="survey-grid ">
         @if($surveysCollection->isEmpty())
-            <div class="empty-state p-6 bg-white rounded-base border border-default">ยังไม่มีแบบสำรวจ</div>
+        <div class="empty-state p-6 bg-white rounded-base border border-default">ยังไม่มีแบบสำรวจ</div>
         @else
-            @foreach($surveysCollection as $survey)
-                @php
-                    $status = $survey->status ?? ($survey['status'] ?? 'pending');
-                    $class = $status === 'active' ? 'status-green' : ($status === 'inactive' ? 'status-red' : 'status-orange');
-                    $name = $survey->title ?? $survey->name ?? 'ไม่ระบุชื่อ';
-                    $start = $survey->start_date ?? $survey->startDate ?? $survey->created_at ?? $survey->createdAt ?? '-';
-                    $end = $survey->end_date ?? $survey->endDate ?? '-';
-                    $participants = $survey->participants_count ?? $survey->participants ?? $survey->participantsCount ?? '-';
-                    $limit = $survey->limit ?? $survey->Form_limit ?? '-';
-                    $owner = optional($survey->owner)->name ?? $survey->owner_name ?? $survey->created_by ?? '-';
-                @endphp
-                <div class="survey-card {{ $class }}">
-                    <a href="{{ route('Form.subdashboard', $survey->id) }}" class="card-link block text-inherit no-underline">
-                        <div class="status-dot" title="{{ $status }}"></div>
-                        <h4 class="card-title">{{ $name }}</h4>
-                        <div class="card-content">
-                            <div class="card-row">
-                                <div class="label">เปิดเมื่อ</div>
-                                <div class="value">{{ $start }}</div>
-                            </div>
-                            <div class="card-row">
-                                <div class="label">หมดเวลา</div>
-                                <div class="value">{{ $end }}</div>
-                            </div>
-                            <div class="card-row">
-                                <div class="label">จำนวนผู้ร่วม / จำกัด</div>
-                                <div class="value">{{ $participants }} / {{ $limit }}</div>
-                            </div>
-                            <div class="card-row">
-                                <div class="label">สร้างโดย</div>
-                                <div class="value">{{ $owner }}</div>
-                            </div>
-                        </div>
-                    </a>
-                    <button class="share-btn" data-url="{{ url('/Form/' . $survey->id) }}" aria-label="share"><i data-lucide="share-2"></i></button>
-                    <a href="{{ url('/Form/' . $survey->id) }}" class="view-btn"><i data-lucide="eye" class="w-4 h-4"></i> ดู</a>
+        @foreach($surveysCollection as $survey)
+        @php
+        $status = $survey->status ?? ($survey['status'] ?? 'pending');
+        $class = $status === 'active' ? 'status-green' : ($status === 'inactive' ? 'status-red' : 'status-orange');
+        $name = $survey->title ?? $survey->name ?? 'ไม่ระบุชื่อ';
+        $start = $survey->start_date ?? $survey->startDate ?? $survey->created_at ?? $survey->createdAt ?? '-';
+        $end = $survey->end_date ?? $survey->endDate ?? '-';
+        $participants = $survey->participants_count ?? $survey->participants ?? $survey->participantsCount ?? '-';
+        $limit = $survey->limit ?? $survey->Form_limit ?? '-';
+        $owner = optional($survey->owner)->name ?? $survey->owner_name ?? $survey->created_by ?? '-';
+        @endphp
+        <div class="survey-card {{ $class }}">
+            <a href="{{ route('Form.subdashboard', $survey->id) }}" class="card-link block text-inherit no-underline">
+                <div class="status-dot" title="{{ $status }}"></div>
+                <h4 class="card-title">{{ $name }}</h4>
+                <div class="card-content">
+                    <div class="card-row">
+                        <div class="label">เปิดเมื่อ</div>
+                        <div class="value">{{ $start }}</div>
+                    </div>
+                    <div class="card-row">
+                        <div class="label">หมดเวลา</div>
+                        <div class="value">{{ $end }}</div>
+                    </div>
+                    <div class="card-row">
+                        <div class="label">จำนวนผู้ร่วม / จำกัด</div>
+                        <div class="value">{{ $participants }} / {{ $limit }}</div>
+                    </div>
+                    <div class="card-row">
+                        <div class="label">สร้างโดย</div>
+                        <div class="value">{{ $owner }}</div>
+                    </div>
                 </div>
-            @endforeach
+            </a>
+            <button class="share-btn" data-url="{{ url('/Form/' . $survey->Form_uuid) }}" aria-label="share"><i data-lucide="share-2"></i></button>
+            <a href="{{ url('/Form/' . $survey->Form_uuid) }}" class="view-btn"><i data-lucide="eye" class="w-4 h-4"></i> ดู</a>
+        </div>
+        @endforeach
         @endif
     </div>
 
-    </div>
+</div>
 
 
 
 
 
 
-    <script>
-        lucide.createIcons();
+<script>
+    lucide.createIcons();
 
-        (function(){
-            const input = document.getElementById('search');
-            const wrapperId = 'surveysWrapper';
-            const debounce = (fn,wait)=>{let t; return (...a)=>{clearTimeout(t); t=setTimeout(()=>fn(...a), wait);}};
-
-            async function fetchAndReplace(url, replaceUrl=true){
-                try{
-                    const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-                    if (!res.ok) return;
-                    const txt = await res.text();
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(txt, 'text/html');
-                    const newWrap = doc.getElementById(wrapperId);
-                    const oldWrap = document.getElementById(wrapperId);
-                    if (newWrap && oldWrap) {
-                        oldWrap.innerHTML = newWrap.innerHTML;
-                    }
-
-                    const newFilters = doc.getElementById('filterSection');
-                    const oldFilters = document.getElementById('filterSection');
-                    if (newFilters && oldFilters) {
-                        oldFilters.innerHTML = newFilters.innerHTML;
-                        if (typeof initFlowbite === 'function') initFlowbite();
-                    }
-                    
-                    lucide.createIcons();
-
-                    if (replaceUrl) history.replaceState(null, '', url);
-                } catch (e) { console.error('AJAX fetch failed', e); }
+    (function() {
+        const input = document.getElementById('search');
+        const wrapperId = 'surveysWrapper';
+        const debounce = (fn, wait) => {
+            let t;
+            return (...a) => {
+                clearTimeout(t);
+                t = setTimeout(() => fn(...a), wait);
             }
+        };
 
-            const doSearch = debounce(function(){
-                const params = new URLSearchParams(window.location.search);
-                params.set('q', input.value || '');
-                params.delete('page'); // Reset to page 1 on search
-                const url = window.location.pathname + (params.toString() ? ('?' + params.toString()) : '');
+        async function fetchAndReplace(url, replaceUrl = true) {
+            try {
+                const res = await fetch(url, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                if (!res.ok) return;
+                const txt = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(txt, 'text/html');
+                const newWrap = doc.getElementById(wrapperId);
+                const oldWrap = document.getElementById(wrapperId);
+                if (newWrap && oldWrap) {
+                    oldWrap.innerHTML = newWrap.innerHTML;
+                }
+
+                const newFilters = doc.getElementById('filterSection');
+                const oldFilters = document.getElementById('filterSection');
+                if (newFilters && oldFilters) {
+                    oldFilters.innerHTML = newFilters.innerHTML;
+                    if (typeof initFlowbite === 'function') initFlowbite();
+                }
+
+                lucide.createIcons();
+
+                if (replaceUrl) history.replaceState(null, '', url);
+            } catch (e) {
+                console.error('AJAX fetch failed', e);
+            }
+        }
+
+        const doSearch = debounce(function() {
+            const params = new URLSearchParams(window.location.search);
+            params.set('q', input.value || '');
+            params.delete('page'); // Reset to page 1 on search
+            const url = window.location.pathname + (params.toString() ? ('?' + params.toString()) : '');
+            fetchAndReplace(url, true);
+        }, 200);
+
+        if (input) {
+            input.addEventListener('input', doSearch);
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const params = new URLSearchParams(window.location.search);
+                    params.set('q', input.value || '');
+                    fetchAndReplace(window.location.pathname + (params.toString() ? ('?' + params.toString()) : ''), true);
+                }
+            });
+        }
+
+        // Intercept dropdown links with class 'ajax-filter'
+        document.addEventListener('click', function(e) {
+            const a = e.target.closest && e.target.closest('a.ajax-filter');
+            if (!a) return;
+            e.preventDefault();
+            const href = a.getAttribute('href');
+            if (href) fetchAndReplace(href, true);
+            // update search input value from new URL
+            try {
+                const u = new URL(href, window.location.origin);
+                const q = u.searchParams.get('q') || '';
+                if (input) input.value = q;
+            } catch (err) {}
+        });
+
+        // Handle per_page select change
+        document.addEventListener('change', function(e) {
+            if (e.target && e.target.id === 'per_page') {
+                const form = e.target.form;
+                if (!form) return;
+
+                const formData = new FormData(form);
+                const params = new URLSearchParams();
+                for (const [key, value] of formData.entries()) {
+                    params.set(key, value);
+                }
+                // Ensure we reset to page 1 (which happens automatically as page param is not in form)
+
+                const url = window.location.pathname + '?' + params.toString();
                 fetchAndReplace(url, true);
-            }, 200);
-
-            if (input) {
-                input.addEventListener('input', doSearch);
-                input.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); const params = new URLSearchParams(window.location.search); params.set('q', input.value || ''); fetchAndReplace(window.location.pathname + (params.toString()?('?'+params.toString()):''), true); } });
             }
+        });
 
-            // Intercept dropdown links with class 'ajax-filter'
-            document.addEventListener('click', function(e){
-                const a = e.target.closest && e.target.closest('a.ajax-filter');
-                if (!a) return;
-                e.preventDefault();
-                const href = a.getAttribute('href');
-                if (href) fetchAndReplace(href, true);
-                // update search input value from new URL
-                try{ const u = new URL(href, window.location.origin); const q = u.searchParams.get('q') || ''; if (input) input.value = q; }catch(err){}
-            });
+        // Share button handling: open ShareDialog partial
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest && e.target.closest('button.share-btn');
+            if (!btn) return;
+            const url = btn.getAttribute('data-url');
+            if (url && window.showShareDialog) {
+                window.showShareDialog(url);
+            }
+        });
+    })();
 
-            // Handle per_page select change
-            document.addEventListener('change', function(e){
-                if (e.target && e.target.id === 'per_page') {
-                    const form = e.target.form;
-                    if (!form) return;
-                    
-                    const formData = new FormData(form);
-                    const params = new URLSearchParams();
-                    for (const [key, value] of formData.entries()) {
-                        params.set(key, value);
-                    }
-                    // Ensure we reset to page 1 (which happens automatically as page param is not in form)
-                    
-                    const url = window.location.pathname + '?' + params.toString();
-                    fetchAndReplace(url, true);
-                }
-            });
-
-            // Share button handling: open ShareDialog partial
-            document.addEventListener('click', function(e){
-                const btn = e.target.closest && e.target.closest('button.share-btn');
-                if (!btn) return;
-                const url = btn.getAttribute('data-url');
-                if (url && window.showShareDialog) {
-                    window.showShareDialog(url);
-                }
-            });
-        })();
-    </script>
+</script>
 
 @include('Form.share.ShareDialog')
 

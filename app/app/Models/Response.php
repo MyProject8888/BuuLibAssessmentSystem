@@ -11,7 +11,7 @@ class Response extends Model
     public $timestamps = false;
 
     // Allow storing transient guest identifier for anonymous submissions
-    protected $fillable = ['User_id', 'Form_id', 'Time', 'guest_identifier'];
+    protected $fillable = ['User_id', 'Form_id', 'Time', 'guest_identifier', 'ip_address', 'enroll'];
 
     protected $casts = [
         'Time' => 'datetime',
@@ -20,7 +20,7 @@ class Response extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'User_id', 'User_id')
-                    ->withDefault(['User_name' => 'Guest']);
+            ->withDefault(['User_name' => 'Guest']);
     }
 
     public function form()

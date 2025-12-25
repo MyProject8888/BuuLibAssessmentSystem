@@ -9,6 +9,7 @@ use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OverviewController;
+use App\Http\Controllers\ResponseController;
 use App\Http\Controllers\SubDashboardController;
 use App\Http\Controllers\UserFormController;
 
@@ -61,7 +62,7 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         });
 
         // Route to show subdashboard for a specific form (analytics page)
-        Route::get('/Form/{id}/subdashboard', [SubDashboardController::class, 'index'])->name('Form.subdashboard');
+        Route::get('/Form/{uuid}/subdashboard', [SubDashboardController::class, 'index'])->name('Form.subdashboard');
     });
 });
 
@@ -69,16 +70,17 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
 // Some older frontend bundles post to /save-survey (no /Form prefix).
 // Provide a simple compatibility route so those clients do not get 404s.
 Route::post('/save-survey', [SurveyController::class, 'store']);
-Route::get('/accept/{formId?}', [SurveyController::class, 'accept'])->name('accept');
-Route::get('/alert/{formId?}', [SurveyController::class, 'rolealert'])->name('rolealert');
+Route::get('/accept/{uuid?}', [SurveyController::class, 'accept'])->name('accept');
+Route::get('/alert/{uuid?}', [SurveyController::class, 'rolealert'])->name('rolealert');
 
 // Public routes for taking and submitting forms (allow guests when form has no role restriction)
-Route::get('/Form/{id}', [SurveyController::class, 'take'])->name('Form.take');
-Route::post('/Form/{id}/submit', [SurveyController::class, 'submit'])->name('Form.submit');
-
-// Backwards-compatible Accept URL used by some frontends: /Form/{id}/accept
-Route::get('/Form/{id}/accept', [SurveyController::class, 'accept']);
-
+Route::get('/Form/{uuid}', [SurveyController::class, 'take'])->name('Form.take');
+Route::post('/Form/{uuid}/submit', [SurveyController::class, 'submit'])->name('Form.submit');
+Route::get('/Form/{uuid}/accept', [SurveyController::class, 'accept'])->name('Form.accept');
+// เปลี่ยนจาก id เป็น uuid
+Route::get('/form/take/{uuid}', [SurveyController::class, 'take'])->name('take');
+Route::post('/form/submit/{uuid}', [SurveyController::class, 'submit'])->name('submit');
+Route::get('/form/accept/{uuid}', [SurveyController::class, 'accept'])->name('accept');
 
 // Route to redirect to Google's OAuth page
 Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
@@ -88,4 +90,13 @@ Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->
 
 Route::get('/userform', [UserFormController::class, 'index'])->name('user.form');
 // Route to display responses for a specific form (clicking a form should go here)
-Route::get('/Form/{id}/users', [UserFormController::class, 'index'])->name('Form.users');
+Route::get('/Form/{uuid}/users', [UserFormController::class, 'index'])->name('Form.users');
+
+Route::get('/training', function () {
+    return redirect()->away('http://dekjummum.buu.in.th:8310/historyenrollment');
+});
+
+
+//test
+Route::get('/assessment/{uuid}', [ResponseController::class, 'show'])->name('assessment.show');
+Route::post('/assessment/{uuid}/submit', [ResponseController::class, 'store'])->name('assessment.submit');

@@ -2,108 +2,107 @@
 
 namespace Database\Seeders;
 
-// 1. เพิ่มบรรทัด use เพื่อเรียกใช้ Model
-use App\Models\User;
-use App\Models\Role;
-use App\Models\Form;
-use App\Models\Question;
-use App\Models\Choice;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // --- Roles ---
-        $roles = collect(['Super Admin', 'Admin', 'User'])
-            ->mapWithKeys(fn($name) => [
-                $name => Role::firstOrCreate(['Role_name' => $name])
-            ]);
-
-        // --- Users (mock) ---
-        $users = [
-            [
-                'User_name' => 'admin01',
-                'User_Email' => 'admin01@example.com',
-                'User_password' => Hash::make('password123'),
-                'User_type' => 'internal',
-                'Role_id' => $roles['Super Admin']->Role_id,
-                'User_status' => '1',
-            ],
-            [
-                'User_name' => 'manager01',
-                'User_Email' => 'manager01@example.com',
-                'User_password' => Hash::make('password123'),
-                'User_type' => 'internal',
-                'Role_id' => $roles['Admin']->Role_id,
-                'User_status' => '1',
-            ],
-            [
-                'User_name' => 'user01',
-                'User_Email' => 'user01@example.com',
-                'User_password' => Hash::make('password123'),
-                'User_type' => 'external',
-                'Role_id' => $roles['User']->Role_id,
-                'User_status' => '1',
-            ],
-             [
-                'User_name' => 'Chanom114',
-                'User_Email' => '65160149@go.buu.ac.th',
-                'User_password' => Hash::make('12345678'),
-                'User_type' => 'internal',
-                'Role_id' => $roles['Super Admin']->Role_id,
-                'User_status' => '1',
-            ],
-        ];
-
-        foreach ($users as $userData) {
-            User::firstOrCreate(
-                ['User_Email' => $userData['User_Email']],
-                $userData
-            );
-        }
-
-        // pick creator
-        $creatorId = User::where('User_Email', 'admin01@example.com')->value('User_id') ?? User::first()->User_id;
-
-        // --- Sample Form with Questions ---
-        $form = Form::firstOrCreate(
-            ['Form_name' => 'แบบประเมินความพึงพอใจระบบ'],
-            [
-                'Form_status' => 1,
-                'Form_limit' => 500,
-                'Form_start_date' => Carbon::now()->subDay(),
-                'Form_end_date' => Carbon::now()->addDays(30),
-                'Form_create_at' => Carbon::now(),
-                'User_id' => $creatorId,
-                'Form_view_count' => 0,
-                'Form_json' => null,
-            ]
-        );
-
-        // attach roles that can access form
-        $form->roles()->syncWithoutDetaching([
-            $roles['Super Admin']->Role_id,
-            $roles['Admin']->Role_id,
-            $roles['User']->Role_id,
+        // Mock Roles
+        DB::table('Role')->insert([
+            ['Role_id' => 1, 'Role_name' => 'Super Admin'],
+            ['Role_id' => 2, 'Role_name' => 'Admin'],
+            ['Role_id' => 3, 'Role_name' => 'User'],
         ]);
 
-        // questions + choices (idempotent)
-        // $q1 = Question::firstOrCreate(
-        //     ['Form_id' => $form->Form_id, 'Question_text' => 'โดยรวมพึงพอใจต่อระบบหรือไม่?'],
-        //     ['Question_type' => 'radio', 'Question_required' => '1']
-        // );
-        // Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'พึงพอใจมาก', 'Value' => '5']);
-        // Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'พึงพอใจ', 'Value' => '4']);
-        // Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'ปานกลาง', 'Value' => '3']);
-        // Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'น้อย', 'Value' => '2']);
-        // Choice::firstOrCreate(['Question_id' => $q1->Question_id, 'Choice_text' => 'น้อยมาก', 'Value' => '1']);
+        // Mock Users
+        DB::table('User')->insert([
+            [
+                'User_id' => 1,
+                'User_name' => 'chanom114',
+                'User_Email' => 'chanom114@example.com',
+                'User_password' => bcrypt('password'),
+                'User_type' => 'internal',
+                'Role_id' => 1,
+                'User_status' => '1',
+                'User_created_at' => Carbon::now(),
+            ],
+            [
+                'User_id' => 2,
+                'User_name' => 'ball123',
+                'User_Email' => 'ball123@example.com',
+                'User_password' => bcrypt('password'),
+                'User_type' => 'internal',
+                'Role_id' => 1,
+                'User_status' => '1',
+                'User_created_at' => Carbon::now(),
+            ],
+            [
+                'User_id' => 3,
+                'User_name' => 'nutz',
+                'User_Email' => 'nutz@example.com',
+                'User_password' => bcrypt('password'),
+                'User_type' => 'external',
+                'Role_id' => 1,
+                'User_status' => '1',
+                'User_created_at' => Carbon::now(),
+            ],
+            [
+                'User_id' => 4,
+                'User_name' => 'bright',
+                'User_Email' => 'bright@example.com',
+                'User_password' => bcrypt('password'),
+                'User_type' => 'external',
+                'Role_id' => 1,
+                'User_status' => '1',
+                'User_created_at' => Carbon::now(),
+            ],
+        ]);
 
-        // $q2 = Question::firstOrCreate(
-        //     ['Form_id' => $form->Form_id, 'Question_text' => 'ข้อเสนอแนะเพิ่มเติม'],
-        //     ['Question_type' => 'text', 'Question_required' => '0']
-        // );
+        // Mock Forms (3 อัน)
+        DB::table('Form')->insert([
+            [
+                'Form_id' => 1,
+                'Form_uuid' => Str::random(16),
+                'Form_name' => 'Customer Satisfaction',
+                'Form_status' => 1,
+                'Form_limit' => 100,
+                'Form_start_date' => Carbon::now(),
+                'Form_end_date' => Carbon::now()->addDays(30),
+                'Form_create_at' => Carbon::now(),
+                'User_id' => 1,
+                'Form_view_count' => 0,
+                'Form_json' => json_encode(['title' => 'CSAT', 'pages' => []]),
+            ],
+            [
+                'Form_id' => 2,
+                'Form_uuid' => Str::random(16),
+                'Form_name' => 'Employee Feedback',
+                'Form_status' => 1,
+                'Form_limit' => 0,
+                'Form_start_date' => Carbon::now(),
+                'Form_end_date' => null,
+                'Form_create_at' => Carbon::now(),
+                'User_id' => 2,
+                'Form_view_count' => 0,
+                'Form_json' => json_encode(['title' => 'Feedback', 'pages' => []]),
+            ],
+            [
+                'Form_id' => 3,
+                'Form_uuid' => Str::random(16),
+                'Form_name' => 'Event Registration',
+                'Form_status' => 2, // draft
+                'Form_limit' => 500,
+                'Form_start_date' => Carbon::now(),
+                'Form_end_date' => Carbon::now()->addDays(7),
+                'Form_create_at' => Carbon::now(),
+                'User_id' => 3,
+                'Form_view_count' => 0,
+                'Form_json' => json_encode(['title' => 'Event', 'pages' => []]),
+            ],
+        ]);
     }
 }

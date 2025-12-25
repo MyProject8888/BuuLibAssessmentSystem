@@ -638,9 +638,9 @@
         // Build payload expected by the controller: array of { question_id, answer }
         const payloadAnswers = Object.keys(answers).map(k => ({ question_id: k, answer: answers[k] }));
 
-        // Get form id from server-rendered `formModel` when available
-        const formId = {{ isset($formModel) ? ($formModel->Form_id) : 'null' }};
-        if (!formId) {
+        // Get form uuid from server-rendered `formModel` when available
+        const formUuid = '{{ isset($formModel) ? ($formModel->Form_uuid) : '' }}';
+        if (!formUuid) {
             alert('ไม่พบไอดีแบบสำรวจบนเซิร์ฟเวอร์ — ไม่สามารถส่งข้อมูลได้ (ทดสอบในโหมดตัวอย่าง)');
             return;
         }
@@ -649,7 +649,7 @@
         const csrfMeta = document.querySelector('meta[name="csrf-token"]');
         const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : null;
 
-        fetch(`/Form/${formId}/submit`, {
+        fetch(`/Form/${formUuid}/submit`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -663,7 +663,7 @@
                 const data = await res.json();
                 alert('ขอบคุณสำหรับการตอบแบบสอบถาม!\nID การตอบ: ' + (data.response_id || '-'));
                 // Redirect to accept page for this form
-                window.location.href = `/Form/${formId}/accept`;
+                window.location.href = `/Form/${formUuid}/accept`;
             } else if (res.status === 419) {
                 alert('SESSION / CSRF หมดอายุ — กรุณารีเฟรชหน้าแล้วลองอีกครั้ง');
             } else if (res.status === 302) {

@@ -49,35 +49,35 @@ class SurveyController extends Controller
     // คืออะไร: ตัวแปรเหล่านี้เก็บข้อมูลที่ใช้ร่วมกันในทุกเมธอดของคำขอเดียวกัน
     // ทำไม: ลดการเขียนโค้ดซ้ำ และทำให้การส่งผ่านข้อมูลระหว่างเมธอดง่ายขึ้น
     //       เมื่อเรียก initRequestContext() ครั้งเดียว ตัวแปรเหล่านี้จะพร้อมใช้งาน
-    
+
     /**
      * @var Form|null $currentForm
      * เก็บอ็อบเจ็กต์ของแบบฟอร์มที่กำลังทำงานด้วย
      * ประโยชน์: ไม่ต้อง query ฐานข้อมูลซ้ำหลายครั้งในคำขอเดียวกัน
      */
     protected $currentForm = null;
-    
+
     /**
      * @var string|null $currentUuid
      * เก็บ UUID (รหัสเฉพาะ) ของแบบฟอร์ม เช่น "abc123def456"
      * ประโยชน์: ใช้อ้างอิงแบบฟอร์มในลิงก์ (URL) แทนการใช้ ID ตัวเลข เพื่อความปลอดภัย
      */
     protected $currentUuid = null;
-    
+
     /**
      * @var int|null $currentFormId
      * เก็บ Form_id (หมายเลข) ของแบบฟอร์มที่ผู้ใช้ส่งล่าสุด (มาจาก session)
      * ประโยชน์: ช่วยจำว่าผู้ใช้ที่ไม่ได้ล็อกอิน (guest) เพิ่งส่งฟอร์มไหนไป
      */
     protected $currentFormId = null;
-    
+
     /**
      * @var int|null $currentUserId
      * เก็บ User_id ของผู้ใช้ที่ล็อกอินอยู่ (null ถ้าเป็น guest)
      * ประโยชน์: รู้ว่าใครกำลังใช้งานระบบ เพื่อบันทึกประวัติและตรวจสอบสิทธิ์
      */
     protected $currentUserId = null;
-    
+
     /**
      * @var Carbon $nowLocal
      * เก็บเวลาปัจจุบันในเขตเวลาประเทศไทย (Asia/Bangkok)
@@ -812,6 +812,7 @@ class SurveyController extends Controller
                 'Form_id' => $form->Form_id,
                 'Time' => now(),
                 'guest_identifier' => $guestIdentifier ?? null,
+                'ip_address' => $request->ip(),
             ]);
 
             foreach ($answers as $ans) {

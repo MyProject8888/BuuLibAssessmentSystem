@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Imports\UsersImport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Facades\Excel;
@@ -281,7 +282,7 @@ class UserController extends Controller
             if (!empty($storedFullPath) && file_exists($storedFullPath)) {
                 unlink($storedFullPath);
             }
-            \Log::error('Import preview error: '.$e->getMessage(), ['exception' => $e]);
+            Log::error('Import preview error: '.$e->getMessage(), ['exception' => $e]);
             if (config('app.debug')) {
                 return response()->json(['error' => 'ไม่สามารถอ่านไฟล์ได้: '.$e->getMessage()], 500);
             }
@@ -303,7 +304,7 @@ class UserController extends Controller
             if ($request->filled('token')) {
                 $fullPath = storage_path('app/imports/tmp/' . $request->token);
                 if (!file_exists($fullPath)) {
-                    \Log::error('Import file not found: ' . $fullPath);
+                    Log::error('Import file not found: ' . $fullPath);
                     return redirect()->route('users')->with('error', 'ไฟล์นำเข้าไม่พบ โปรดลองใหม่');
                 }
                 Excel::import($import, $fullPath);
@@ -364,7 +365,7 @@ class UserController extends Controller
             }
             return redirect()->route('users')->with('success', "นำเข้าข้อมูลเรียบร้อยแล้ว ($importedCount รายการ)");
         } catch (\Illuminate\Database\QueryException $e) {
-            \Log::error('Import DB error: ' . $e->getMessage(), ['exception' => $e]);
+            Log::error('Import DB error: ' . $e->getMessage(), ['exception' => $e]);
             
             // ตรวจสอบว่าเป็น duplicate entry error หรือไม่
             if ($e->errorInfo[1] == 1062) {
@@ -390,7 +391,7 @@ class UserController extends Controller
             }
             return redirect()->route('users')->with('error', 'เกิดข้อผิดพลาดขณะนำเข้าข้อมูล กรุณาลองใหม่อีกครั้ง');
         } catch (\Throwable $e) {
-            \Log::error('Import error: ' . $e->getMessage(), ['exception' => $e]);
+            Log::error('Import error: ' . $e->getMessage(), ['exception' => $e]);
             if ($request->expectsJson()) {
                 return response()->json(['error' => 'เกิดข้อผิดพลาดขณะนำเข้า กรุณาลองใหม่อีกครั้ง'], 500);
             }

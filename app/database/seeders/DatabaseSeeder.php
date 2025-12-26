@@ -18,13 +18,20 @@ class DatabaseSeeder extends Seeder
             ['Role_id' => 3, 'Role_name' => 'User'],
         ]);
 
+        DB::table('Form_Status')->insert([
+            ['id ' => 0, 'Status_name' => 'inactive'],
+            ['id ' => 1, 'Status_name' => 'active'],
+            ['id ' => 2, 'Status_name' => 'pending'],
+            ['id ' => 3, 'Status_name' => 'draft'],
+        ]);
+
         // Mock Users
         DB::table('User')->insert([
             [
                 'User_id' => 1,
                 'User_name' => 'chanom114',
                 'User_Email' => 'chanom114@example.com',
-                'User_password' => bcrypt('password'),
+                'User_password' => bcrypt('12345678'),
                 'User_type' => 'internal',
                 'Role_id' => 1,
                 'User_status' => '1',
@@ -55,6 +62,16 @@ class DatabaseSeeder extends Seeder
                 'User_name' => 'bright',
                 'User_Email' => 'bright@example.com',
                 'User_password' => bcrypt('password'),
+                'User_type' => 'external',
+                'Role_id' => 1,
+                'User_status' => '1',
+                'User_created_at' => Carbon::now(),
+            ],
+            [
+                'User_id' => 5,
+                'User_name' => 'bam123',
+                'User_Email' => 'bam123@example.com',
+                'User_password' => bcrypt('12345678'),
                 'User_type' => 'external',
                 'Role_id' => 1,
                 'User_status' => '1',

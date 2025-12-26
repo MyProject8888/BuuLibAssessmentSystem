@@ -1,29 +1,89 @@
 <?php
 
+// ประกาศพื้นที่ชื่อ (Namespace) เพื่อจัดกลุ่มคลาสนี้ไว้ใน App\Http\Controllers
+// ทำไม: ป้องกันชื่อคลาสซ้ำกัน และจัดระเบียบโครงสร้างโค้ดให้เป็นหมวดหมู่
 namespace App\Http\Controllers;
 
+// นำเข้าคลาสต่างๆ ที่จะใช้งานในคอนโทรลเลอร์นี้
+// Request: รับข้อมูลจากผู้ใช้ (form data, query parameters, JSON)
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use App\Models\Form;
-use App\Models\Answer;
-use App\Models\Role;
-use App\Models\Response as ResponseModel;
-use App\Models\User;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
-use Carbon\Carbon;
 
+// DB: ใช้สำหรับการทำงานกับฐานข้อมูลแบบ Transaction (beginTransaction, commit, rollback)
+use Illuminate\Support\Facades\DB;
+
+// Model ต่างๆ: เป็นตัวแทนของตารางในฐานข้อมูล ใช้สำหรับดึงและบันทึกข้อมูล
+use App\Models\Form;      // ตาราง Form: เก็บข้อมูลแบบฟอร์ม/แบบประเมิน
+use App\Models\Answer;    // ตาราง Answer: เก็บคำตอบของแต่ละคำถาม
+use App\Models\Role;      // ตาราง Role: เก็บข้อมูลบทบาทผู้ใช้ (เช่น นักศึกษา, อาจารย์)
+use App\Models\Response as ResponseModel; // ตาราง Response: เก็บการตอบกลับแต่ละครั้ง (แต่ละชุดคำตอบ)
+use App\Models\User;      // ตาราง User: เก็บข้อมูลผู้ใช้
+
+// Facades ต่างๆ: เป็นตัวช่วยเข้าถึงฟีเจอร์ของ Laravel แบบง่าย
+use Illuminate\Support\Facades\Auth;  // Auth: จัดการเรื่องการล็อกอิน/ตรวจสอบผู้ใช้
+use Illuminate\Support\Facades\Log;   // Log: บันทึกข้อความลงไฟล์ log เพื่อติดตามปัญหา
+use Illuminate\Support\Facades\Hash;  // Hash: เข้ารหัสรหัสผ่าน (ไม่ได้ใช้ในไฟล์นี้แต่นำเข้าไว้)
+use Illuminate\Support\Str;            // Str: ฟังก์ชันช่วยเหลือเกี่ยวกับสตริง (เช่น random())
+use Carbon\Carbon;                      // Carbon: จัดการวันที่และเวลาแบบละเอียด (timezone, format)
+
+/**
+ * SurveyController - คอนโทรลเลอร์หลักสำหรับจัดการแบบฟอร์ม/แบบประเมิน
+ * 
+ * คืออะไร: คลาสนี้ทำหน้าที่เป็นสมองในการควบคุมการทำงานของระบบแบบฟอร์ม
+ *          รับคำสั่งจากผู้ใช้ผ่าน HTTP Request แล้วประมวลผลและส่งข้อมูลกลับไป
+ * 
+ * ทำไม: แยกโค้ดที่จัดการ business logic ออกจาก view (หน้าแสดงผล) 
+ *       ทำให้โค้ดเป็นระเบียบและบำรุงรักษางได้ง่าย (MVC Pattern)
+ * 
+ * หน้าที่หลัก:
+ * - สร้างแบบฟอร์มใหม่ (create, store)
+ * - แสดงรายการแบบฟอร์ม (list)
+ * - แสดงหน้ากรอกแบบฟอร์ม (take)
+ * - รับคำตอบและบันทึก (submit)
+ * - แสดงหน้าแจ้งเตือนต่างๆ (accept, rolealert)
+ */
 class SurveyController extends Controller
 {
-    // ตัวแปรระดับคลาสที่ใช้เก็บค่าที่เรียกใช้ซ้ำในแต่ละคำขอ (request)
-    // ช่วยให้ไม่ต้องประกาศตัวแปรเดียวกันซ้ำในหลายเมธอด
-    protected $currentForm = null;   // โหลด Model ของฟอร์ม (ถ้ามี)
-    protected $currentUuid = null;   // uuid ของฟอร์ม (จาก route/query/param)
-    protected $currentFormId = null; // Form_id ที่เก็บใน session (last_submitted_form)
-    protected $currentUserId = null; // User_id ของผู้ใช้ที่ล็อกอิน (ถ้ามี)
-    protected $nowLocal = null;      // เวลา ณ ประเทศไทย (Asia/Bangkok)
+    // ========================================
+    // ตัวแปรระดับคลาส (Protected Properties)
+    // ========================================
+    // คืออะไร: ตัวแปรเหล่านี้เก็บข้อมูลที่ใช้ร่วมกันในทุกเมธอดของคำขอเดียวกัน
+    // ทำไม: ลดการเขียนโค้ดซ้ำ และทำให้การส่งผ่านข้อมูลระหว่างเมธอดง่ายขึ้น
+    //       เมื่อเรียก initRequestContext() ครั้งเดียว ตัวแปรเหล่านี้จะพร้อมใช้งาน
+    
+    /**
+     * @var Form|null $currentForm
+     * เก็บอ็อบเจ็กต์ของแบบฟอร์มที่กำลังทำงานด้วย
+     * ประโยชน์: ไม่ต้อง query ฐานข้อมูลซ้ำหลายครั้งในคำขอเดียวกัน
+     */
+    protected $currentForm = null;
+    
+    /**
+     * @var string|null $currentUuid
+     * เก็บ UUID (รหัสเฉพาะ) ของแบบฟอร์ม เช่น "abc123def456"
+     * ประโยชน์: ใช้อ้างอิงแบบฟอร์มในลิงก์ (URL) แทนการใช้ ID ตัวเลข เพื่อความปลอดภัย
+     */
+    protected $currentUuid = null;
+    
+    /**
+     * @var int|null $currentFormId
+     * เก็บ Form_id (หมายเลข) ของแบบฟอร์มที่ผู้ใช้ส่งล่าสุด (มาจาก session)
+     * ประโยชน์: ช่วยจำว่าผู้ใช้ที่ไม่ได้ล็อกอิน (guest) เพิ่งส่งฟอร์มไหนไป
+     */
+    protected $currentFormId = null;
+    
+    /**
+     * @var int|null $currentUserId
+     * เก็บ User_id ของผู้ใช้ที่ล็อกอินอยู่ (null ถ้าเป็น guest)
+     * ประโยชน์: รู้ว่าใครกำลังใช้งานระบบ เพื่อบันทึกประวัติและตรวจสอบสิทธิ์
+     */
+    protected $currentUserId = null;
+    
+    /**
+     * @var Carbon $nowLocal
+     * เก็บเวลาปัจจุบันในเขตเวลาประเทศไทย (Asia/Bangkok)
+     * ประโยชน์: ใช้เป็นมาตรฐานเวลาเดียวกันทั้งคำขอ ไม่ต้องเรียก now() หลายครั้ง
+     *          และแน่ใจว่าเวลาที่บันทึกตรงกับเขตเวลาที่ผู้ใช้เห็น (ไม่ใช่เวลา UTC หรือเวลาเซิร์ฟเวอร์)
+     */
 
     /**
      * initRequestContext
@@ -63,8 +123,16 @@ class SurveyController extends Controller
         return $this;
     }
     /**
-     * Ensure stored form status reflects current time/limit conditions.
-     * Returns an array with participantsCount and limit and flags.
+     * ensureFormStatusUpToDate - อัปเดตสถานะของแบบฟอร์มให้เป็นปัจจุบัน
+     *
+     * คืออะไร: ตรวจสอบและอัปเดตสถานะฟอร์มอัตโนมัติตามเงื่อนไข เช่น ถึงวันสิ้นสุด
+     *          หรือครบขีดจำกัดผู้ตอบ หรือถึงวันเริ่มต้น
+     *
+     * ทำไม: เพื่อให้สถานะในฐานข้อมูลสอดคล้องกับเงื่อนไขเวลาและจำนวนผู้ตอบ
+     *       ไม่ต้องให้ผู้สร้างฟอร์มมาดำเนินการด้วยตนเอง
+     *
+     * คืนค่า: array ที่มีข้อมูลสถิติ เช่น จำนวนผู้ตอบ (participantsCount), ขีดจำกัด (limit)
+     * และธงบอกว่าสถานะถูกปิดเพราะอะไร (closedByLimit, closedByTime)
      */
     private function ensureFormStatusUpToDate($form)
     {
@@ -76,13 +144,16 @@ class SurveyController extends Controller
 
         $limit = intval($form->Form_limit ?? 0);
 
-        // Use local Thailand time for comparisons since DB will store local datetimes
+        // ใช้เวลาในเขตประเทศไทยเป็นมาตรฐานสำหรับการเปรียบเทียบ
+        // เพราะข้อมูลวันที่ใน DB เก็บเป็นเวลาท้องถิ่น (Asia/Bangkok)
         $nowLocal = Carbon::now('Asia/Bangkok');
+        // ปิดเพราะครบขีดจำกัดหรือไม่ (true = ปิดเพราะครบจำนวน)
         $closedByLimit = ($limit > 0) && ($participantsCount >= $limit);
+        // ปิดเพราะเลยวันสิ้นสุดหรือไม่ (จะกำหนดค่าต่อไป)
         $closedByTime = false;
         if (!empty($form->Form_end_date)) {
             try {
-                // DB now stores local Asia/Bangkok datetimes (no timezone offset).
+                // ข้อมูลวันที่ที่เก็บในฐานข้อมูลเป็นเวลาท้องถิ่นของ Asia/Bangkok
                 $rawEnd = $form->getAttributes()['Form_end_date'] ?? $form->Form_end_date;
                 $end = Carbon::parse($rawEnd, 'Asia/Bangkok')->timezone('Asia/Bangkok');
                 $closedByTime = $end->lte($nowLocal);
@@ -91,34 +162,34 @@ class SurveyController extends Controller
             }
         }
 
-        // Check whether the form's start date has arrived (auto-activate)
+        // ตรวจสอบวันเริ่มต้นของฟอร์ม (เพื่อเปิดอัตโนมัติเมื่อถึงเวลา)
         $openedByStart = false;
         if (!empty($form->Form_start_date)) {
             try {
                 $rawStart = $form->getAttributes()['Form_start_date'] ?? $form->Form_start_date;
                 $start = Carbon::parse($rawStart, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                // ถ้าวันเริ่มต้น <= เวลาปัจจุบัน แปลว่าถึงเวลาเปิดแล้ว
                 $openedByStart = $start->lte($nowLocal);
             } catch (\Exception $e) {
                 $openedByStart = false;
             }
         }
 
-        // Persist state changes: auto-activate when start reached (unless already closed),
-        // or auto-close when limit/end reached (only if currently active).
+        // บันทึกการเปลี่ยนแปลงสถานะลงฐานข้อมูล (เปิดอัตโนมัติ / ปิดอัตโนมัติ)
         try {
-            // Auto-activate: if start time reached, and not already closed by end/limit,
-            // and current status is not active, mark as active (1).
+            // เปิดฟอร์มอัตโนมัติเมื่อถึงเวลาที่กำหนด และยังไม่ปิดเพราะเหตุอื่น
             if ($openedByStart && !($closedByLimit || $closedByTime) && ((int)($form->Form_status ?? 0) !== 1)) {
-                $form->Form_status = 1; // mark as active
+                $form->Form_status = 1; // 1 = active (เปิดรับคำตอบ)
                 $form->save();
             }
 
-            // Auto-close: if closed by limit or time and currently active, mark inactive.
+            // ปิดฟอร์มอัตโนมัติเมื่อครบขีดจำกัดหรือเลยวันสิ้นสุด และฟอร์มกำลังเปิดอยู่
             if (($closedByLimit || $closedByTime) && ((int)($form->Form_status ?? 0) === 1)) {
-                $form->Form_status = 0; // mark as inactive
+                $form->Form_status = 0; // 0 = inactive (ปิดรับคำตอบ)
                 $form->save();
             }
         } catch (\Exception $e) {
+            // ถ้าบันทึกไม่สำเร็จ ให้บันทึก log เท่านั้น แต่ไม่หยุดการทำงานของระบบ
             Log::warning('Failed to update form status for closure/activation: ' . $e->getMessage());
         }
 
@@ -141,11 +212,12 @@ class SurveyController extends Controller
         // เรียก helper เตรียมค่าร่วมของคำขอ (uuid, form id, user id, เวลา และ form ที่โหลดไว้)
         $this->initRequestContext($request, $uuid);
 
-        // Local aliases for compatibility with existing code
+        // สร้างตัวแปรท้องถิ่นจาก property ของคลาสเพื่อความสะดวก
+        // ทำไม: ทำให้โค้ดอ่านง่ายขึ้นและยังคงเข้ากับโค้ดเดิมที่อาจใช้ตัวแปรเหล่านี้
         $uuid = $this->currentUuid;
         $formId = $this->currentFormId;
 
-        // Log incoming routing/params to help debug unexpected redirects
+        // บันทึกข้อมูลเบื้องต้นลง log เพื่อตรวจสอบการเรียกใช้งาน (ช่วย debug ได้)
         try {
             Log::info('accept() called', [
                 'param_uuid' => $uuid,
@@ -154,15 +226,16 @@ class SurveyController extends Controller
                 'session_last_submitted' => $formId,
             ]);
         } catch (\Exception $e) {
-            // ignore logging failures
+            // ถ้าบันทึก log ไม่สำเร็จ ไม่ให้กระทบการทำงานหลักของฟังก์ชัน
         }
 
-        // If we still don't have a uuid or formId, show role alert guidance instead of overview
+        // ถ้าไม่พบทั้ง UUID และ Form ID แปลว่าไม่รู้ว่าจะอ้างอิงฟอร์มใด
+        // ดังนั้นให้ redirect ไปยังหน้าแจ้งเตือนสิทธิ์ (หรือคำแนะนำ) แทน
         if (!$uuid && !$formId) {
             return redirect()->route('rolealert');
         }
 
-        // Load form by uuid or by formId from session (use preloaded if available)
+        // ดึงข้อมูลฟอร์มโดยใช้ UUID หรือ Form ID ที่เก็บใน session (ถ้ามี)
         $form = $this->currentForm;
         if (!$form) {
             if ($uuid) {
@@ -177,9 +250,9 @@ class SurveyController extends Controller
             } catch (\Exception $e) {
                 Log::warning('Failed to refresh form status in accept(): ' . $e->getMessage());
             }
-            // If form is closed (not active) decide whether to show success ('accept')
-            // or the 'disabled' alert. Show 'accept' only when the current user/session
-            // has actually just submitted (or the authenticated user has a response).
+            // กรณีฟอร์มปิด (สถานะไม่ใช่ active) ให้ตัดสินใจจะแสดงหน้าอะไร
+            // - แสดง 'accept' เมื่อผู้ใช้/session นี้เพิ่งส่งฟอร์มนี้จริงๆ
+            // - แสดง 'disabled' เมื่อฟอร์มถูกปิดและผู้ใช้ไม่ได้เพิ่งส่ง
             if (((int)($form->Form_status ?? 0) !== 1)) {
                 $hasSubmitted = false;
                 try {
@@ -203,8 +276,9 @@ class SurveyController extends Controller
             }
         }
 
-        // Role restriction for accept page: if form has assigned roles, users without matching role
-        // should be sent to rolealert (instead of overview)
+        // ตรวจสอบการจำกัดตามบทบาท (Role) สำหรับหน้า accept
+        // คืออะไร: ถ้าฟอร์มถูกกำหนดให้เฉพาะบทบาทบางบทบาท คนที่ไม่ได้มีบทบาทตรงกัน
+        //           จะถูกส่งไปยังหน้าแจ้งสิทธิ์ (rolealert) แทนที่จะเห็นหน้า overview/accept
         $formUuid = $form ? $form->Form_uuid : $uuid;
         try {
             $assignedRoles = $form ? $form->roles->pluck('Role_id')->map(fn($v) => intval($v))->toArray() : [];
@@ -221,7 +295,7 @@ class SurveyController extends Controller
             }
         }
 
-        // If user is authenticated, allow view only when they have a response for this form
+        // ถ้าผู้ใช้ล็อกอิน: อนุญาตให้ดูหน้า accept ได้ก็ต่อเมื่อผู้ใช้คนนั้นมีคำตอบสำหรับฟอร์มนี้
         if (Auth::check()) {
             $userId = Auth::user()->User_id;
             $completed = ResponseModel::where('Form_id', $form->Form_id)
@@ -231,7 +305,7 @@ class SurveyController extends Controller
                 return redirect()->route('rolealert', ['uuid' => $formUuid]);
             }
         } else {
-            // For guests allow only when session indicates they just submitted this form
+            // สำหรับผู้เยี่ยมชม (guest): อนุญาตให้ดูหน้า accept ได้เมื่อ session บอกว่าพึ่งส่งฟอร์มนี้
             $last = $request->session()->get('last_submitted_form');
             if (!$last || $last != $form->Form_id) {
                 return redirect()->route('rolealert', ['uuid' => $formUuid]);
@@ -258,7 +332,7 @@ class SurveyController extends Controller
                 $query->where('User_id', \Illuminate\Support\Facades\Auth::user()->User_id);
             }
 
-            // Status filter (semantic values: active, pending, inactive)
+            // ตัวกรองสถานะ (ค่าเชิงความหมาย: active = เปิด, pending = ร่าง/รอ, inactive = ปิด)
             $statusFilter = $request->query('status');
             if ($statusFilter) {
                 $sf = strtolower($statusFilter);
@@ -313,7 +387,7 @@ class SurveyController extends Controller
             // แปลงแต่ละ Model เป็นวัตถุเรียบง่ายที่หน้า view จะใช้งาน (title, dates, counts ฯลฯ)
             $surveys = $forms->through(function ($f) {
                 $user = $f->user;
-                // Blade expects either $survey->owner->name or $survey->owner_name
+                // Blade (view) คาดหวังว่าจะหา owner เป็น $survey->owner->name หรือ $survey->owner_name
                 $ownerName = optional($user)->User_name ?? null;
                 $ownerObj = $ownerName ? (object) ['name' => $ownerName] : null;
 
@@ -324,7 +398,7 @@ class SurveyController extends Controller
                 $participantsCount = $meta['participantsCount'] ?? ($f->Form_view_count ?? 0);
                 $limitVal = $meta['limit'] ?? ($f->Form_limit ?? 0);
 
-                // Map numeric Form_status to semantic status strings used by blade
+                // แปลงค่าเลขใน Form_status ให้เป็นสตริงสถานะที่หน้า view ใช้
                 $status = 'inactive';
                 if (isset($f->Form_status)) {
                     // 1 = active, 2 = draft/pending, anything else = inactive
@@ -333,7 +407,7 @@ class SurveyController extends Controller
                     else $status = 'inactive';
                 }
 
-                // Prepare display dates in Thailand timezone
+                // เตรียมวันที่ให้แสดงเป็นเวลาในเขตประเทศไทย
                 $displayStart = null;
                 if (!empty($f->Form_start_date)) {
                     try {
@@ -375,7 +449,7 @@ class SurveyController extends Controller
                     'Form_uuid' => $f->Form_uuid,
                     'title' => $f->Form_name,
                     'status' => $status,
-                    // Prefer explicit start_date, fall back to created_at
+                    // ถ้ามี start_date ให้ใช้ ถ้าไม่มีให้ใช้ created_at แทน
                     'start_date' => $displayStart ?? $displayCreated ?? '-',
                     'created_at' => $displayCreated ?? '-',
                     'end_date' => $displayEnd ?? '-',
@@ -387,7 +461,7 @@ class SurveyController extends Controller
                 return (object) $arr;
             });
         } catch (\Exception $e) {
-            // If DB is not available, fall back to empty collection and log error
+            // หากฐานข้อมูลไม่สามารถใช้งาน ให้ส่งคอลเล็กชันว่างและบันทึกข้อผิดพลาด
             Log::error('Failed to load forms: ' . $e->getMessage());
             $surveys = collect([]);
         }
@@ -501,7 +575,7 @@ class SurveyController extends Controller
             ], 422);
         }
 
-        // Use request-scoped user id when available, fallback to 1
+        // ใช้ User ID ที่มาจาก request (ผู้ล็อกอิน) ถ้าไม่มีให้ใช้ 1 เป็นค่าเริ่มต้น
         $userId = $this->currentUserId ?: 1;
 
         // ตั้งค่าเริ่มต้นที่เหมาะสมสำหรับคอลัมน์ที่จำเป็น
@@ -516,15 +590,15 @@ class SurveyController extends Controller
         $startDate = null;
         if (isset($payload['startDate']) && trim((string)($payload['startDate'] ?? '')) !== '') {
             try {
-                // Payload may include an offset (e.g. 2025-12-22T10:00:00+07:00). Parse it and
-                // convert to Asia/Bangkok so the stored value shows the same hour the user selected.
+                // ข้อมูลวันที่ที่ลูกค้าส่งอาจมี timezone offset (เช่น +07:00)
+                // แปลงเป็นเขตเวลา Asia/Bangkok เพื่อให้ชั่วโมงที่บันทึกตรงกับที่ผู้ใช้เห็น
                 $dt = Carbon::parse($payload['startDate'])->timezone('Asia/Bangkok');
                 $startDate = $dt->format('Y-m-d H:i:s');
             } catch (\Exception $e) {
                 $startDate = $this->nowLocal->format('Y-m-d H:i:s');
             }
         } else {
-            // default to current Thailand time
+            // ถ้าไม่ได้ส่ง startDate มา ให้ใช้เวลาปัจจุบันของประเทศไทยเป็นค่าเริ่มต้น
             $startDate = $this->nowLocal->format('Y-m-d H:i:s');
         }
 
@@ -626,13 +700,13 @@ class SurveyController extends Controller
             return redirect()->route('accept', ['uuid' => $uuid]);
         }
 
-        // If the current user already submitted this form, redirect to the Accept page
+        // ถ้าผู้ใช้คนนี้ได้ส่งฟอร์มนี้แล้ว ให้เปลี่ยนเส้นทางไปยังหน้า accept
         try {
             // การจำกัดโดยบทบาท (roles): หากฟอร์มมีการกำหนดบทบาท จะอนุญาตเฉพาะผู้ใช้ที่มีบทบาทตรงกัน
             // คืออะไร: ตรวจดู pivot relation `roles` ของฟอร์มเพื่อดูว่าจำกัดหรือไม่
             // ทำไม: บางแบบฟอร์มต้องการจำกัดการเข้าถึงเฉพาะกลุ่มผู้ใช้บางประเภท
             try {
-                // use loaded relation (safer) and cast to ints
+                // ใช้ relation ที่โหลดมาแล้วจาก Model (ปลอดภัยกว่า) และแปลงค่าเป็นจำนวนเต็ม
                 $assignedRoles = $form->roles->pluck('Role_id')->map(fn($v) => intval($v))->toArray();
             } catch (\Exception $e) {
                 $assignedRoles = [];
@@ -656,14 +730,15 @@ class SurveyController extends Controller
                     return redirect()->route('accept', ['uuid' => $uuid]);
                 }
             } else {
-                // Guests are allowed to take the survey multiple times — do not redirect based on session.
+                // สำหรับผู้เยี่ยมชม (guest) อนุญาตให้กรอกซ้ำได้ ดังนั้นไม่ควรรีไดเร็กต์เฉพาะจาก session
             }
         } catch (\Exception $e) {
-            // If checking fails, allow normal flow (don't block access)
+            // ถ้าการตรวจสอบล้มเหลว ให้อนุญาตให้ผู้ใช้ดำเนินการปกติต่อไป (ไม่บล็อกการเข้าถึง)
             Log::warning('Failed to check existing responses for redirection: ' . $e->getMessage());
         }
 
-        // If Form_json exists and is an array, use it. Otherwise build a minimal structure.
+        // ถ้าฟิลด์ Form_json มีค่าเป็นอาร์เรย์ ให้ใช้โครงสร้างนั้นเป็นแบบฟอร์ม
+        // ถ้าไม่มี ให้สร้างโครงสร้างพื้นฐานแบบง่ายเพื่อให้หน้า take ทำงานได้
         $json = $form->Form_json;
         if (!is_array($json) || empty($json)) {
             $json = [
@@ -725,7 +800,7 @@ class SurveyController extends Controller
                 }
             }
         } catch (\Exception $e) {
-            // continue (fail-safe: allow submit if status check fails)
+            // ดำเนินการต่อ (fail-safe: อนุญาตให้ submit ถ้าการเช็กสถานะล้มเหลว)
             Log::warning('Status check before submit failed: ' . $e->getMessage());
         }
 
@@ -740,13 +815,13 @@ class SurveyController extends Controller
             ]);
 
             foreach ($answers as $ans) {
-                // original identifier from client (may be string like 'q_u0zkcq1ie')
+                // ตัวระบุคำถามจากฝั่งไคลเอนต์ (อาจเป็นสตริงเช่น 'q_u0zkcq1ie')
                 $qidRaw = $ans['question_id'] ?? $ans['questionId'] ?? $ans['Question_id'] ?? null;
 
-                // DB expects integer Question_id; only cast when numeric
+                // ฐานข้อมูลคาดหวัง Question_id เป็นจำนวนเต็ม ดังนั้นแปลงเมื่อเป็นตัวเลขเท่านั้น
                 $questionId = null;
                 if (is_numeric($qidRaw)) {
-                    // safe integer value
+                    // ค่าจำนวนเต็มที่ปลอดภัยหลังจากแปลง
                     $questionId = (int) $qidRaw;
                 }
 
@@ -760,16 +835,17 @@ class SurveyController extends Controller
                     $answerValue = $ans;
                 }
 
-                // Normalize answer text: if array or object store JSON, otherwise string
+                // ปรับค่าคำตอบให้อยู่ในรูปแบบที่เหมาะสม: ถ้าเป็น array/object ให้เก็บเป็น JSON
+                // มิฉะนั้นเก็บเป็นสตริงปกติ
                 if (is_array($answerValue) || is_object($answerValue)) {
                     $answerText = json_encode($answerValue, JSON_UNESCAPED_UNICODE);
                 } else {
                     $answerText = (string) $answerValue;
                 }
 
-                // If question id is non-numeric, include the original key in the stored JSON
+                // ถ้า Question_id ไม่ใช่ตัวเลข ให้เก็บทั้งคีย์ต้นฉบับของ client ไว้ใน JSON
                 if ($questionId === null) {
-                    // store a JSON blob with the client question key and the answer
+                    // เก็บข้อมูลเป็น JSON ที่มีทั้งคีย์คำถามของ client และคำตอบ
                     $store = [
                         'question_key' => $qidRaw,
                         'answer' => (is_array($answerValue) || is_object($answerValue)) ? $answerValue : $answerText,

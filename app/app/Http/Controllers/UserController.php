@@ -75,7 +75,7 @@ class UserController extends Controller
             'User_type' => 'required|in:internal,external',
         ]);
 
-        User::create([
+        $user = User::create([
             'User_name' => $request->User_name,
             'User_Email' => $request->User_Email,
             'User_password' => Hash::make($request->User_password),
@@ -85,7 +85,7 @@ class UserController extends Controller
             'User_created_at' => now(),
         ]);
 
-        return redirect()->route('users')->with('success', 'เพิ่มผู้ใช้สำเร็จ');
+        return redirect()->route('users')->with('success', "เพิ่มผู้ใช้ \"{$user->User_name}\" ({$user->User_Email}) สำเร็จ");
     }
 
     public function update(Request $request, $id)
@@ -137,9 +137,11 @@ class UserController extends Controller
     public function destroy($id)
     {
         $user = User::findOrFail($id);
+        $userName = $user->User_name;
+        $userEmail = $user->User_Email;
         $user->delete();
 
-        return redirect()->route('users')->with('success', 'ลบผู้ใช้สำเร็จ');
+        return redirect()->route('users')->with('success', "ลบผู้ใช้ \"{$userName}\" ({$userEmail}) สำเร็จ");
     }
 
     public function importPreview(Request $request)
@@ -296,17 +298,19 @@ class UserController extends Controller
                 'file' => 'nullable|file|mimes:xlsx,xls,csv|max:10240'
             ]);
 
+            $import = new UsersImport;
+
             if ($request->filled('token')) {
                 $fullPath = storage_path('app/imports/tmp/' . $request->token);
                 if (!file_exists($fullPath)) {
                     \Log::error('Import file not found: ' . $fullPath);
                     return redirect()->route('users')->with('error', 'ไฟล์นำเข้าไม่พบ โปรดลองใหม่');
                 }
-                Excel::import(new UsersImport, $fullPath);
+                Excel::import($import, $fullPath);
                 // cleanup after import
                 unlink($fullPath);
             } elseif ($request->hasFile('file')) {
-                Excel::import(new UsersImport, $request->file('file'));
+                Excel::import($import, $request->file('file'));
             } else {
                 if ($request->expectsJson()) {
                     return response()->json(['error' => 'ไม่มีไฟล์ให้ดำเนินการ'], 400);
@@ -314,10 +318,51 @@ class UserController extends Controller
                 return redirect()->route('users')->with('error', 'ไม่มีไฟล์ให้ดำเนินการ');
             }
 
-            if ($request->expectsJson()) {
-                return response()->json(['success' => true, 'message' => 'นำเข้าข้อมูลเรียบร้อยแล้ว']);
+            // ตรวจสอบว่ามี duplicate หรือไม่
+            if ($import->hasDuplicates()) {
+                $duplicateUsers = $import->getDuplicateUsers();
+                $duplicateInFile = $import->getDuplicateInFile();
+                
+                $allDuplicates = [];
+                
+                if (!empty($duplicateUsers)) {
+                    foreach ($duplicateUsers as $user) {
+                        $allDuplicates[] = ['name' => $user, 'type' => 'database'];
+                    }
+                }
+                
+                if (!empty($duplicateInFile)) {
+                    foreach ($duplicateInFile as $user) {
+                        $allDuplicates[] = ['name' => $user, 'type' => 'file'];
+                    }
+                }
+                
+                $errorMessage = 'พบข้อมูลซ้ำ: ' . count($allDuplicates) . ' รายการ';
+                
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'error' => $errorMessage,
+                        'error_type' => 'duplicate',
+                        'duplicate_users' => $duplicateUsers,
+                        'duplicate_in_file' => $duplicateInFile,
+                        'all_duplicates' => $allDuplicates
+                    ], 422);
+                }
+                return redirect()->route('users')->with('error', $errorMessage);
             }
-            return redirect()->route('users')->with('success', 'นำเข้าข้อมูลเรียบร้อยแล้ว');
+
+            $importedCount = $import->getImportedCount();
+            $totalCount = $import->getTotalCount();
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true, 
+                    'message' => 'นำเข้าข้อมูลเรียบร้อยแล้ว',
+                    'imported_count' => $importedCount,
+                    'total_count' => $totalCount
+                ]);
+            }
+            return redirect()->route('users')->with('success', "นำเข้าข้อมูลเรียบร้อยแล้ว ($importedCount รายการ)");
         } catch (\Illuminate\Database\QueryException $e) {
             \Log::error('Import DB error: ' . $e->getMessage(), ['exception' => $e]);
             
@@ -333,7 +378,7 @@ class UserController extends Controller
                     return response()->json([
                         'error' => $errorMessage,
                         'error_type' => 'duplicate',
-                        'duplicate_value' => $duplicateValue
+                        'duplicate_users' => [$duplicateValue]
                     ], 422);
                 }
                 return redirect()->route('users')->with('error', $errorMessage);

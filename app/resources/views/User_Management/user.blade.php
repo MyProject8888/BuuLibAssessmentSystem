@@ -27,7 +27,7 @@
 .text-red-600 { color: var(--color-danger) !important; }
 
 /* Modal backdrops use a semi-opaque overlay; preserve behavior but allow variable tweak */
-#importUserBackdrop, #importErrorBackdrop, #importPreviewBackdrop {
+#importUserBackdrop, #importErrorBackdrop, #importPreviewBackdrop, #importSuccessBackdrop {
     background-color: rgba(0,0,0,0.5);
 }
 
@@ -39,7 +39,7 @@
 
 </style>
 
-<div class="mx-4 sm:mx-6 md:mx-8 my-1 flex flex-col gap-1">
+<div class="mx-4 sm:mx-6 md:mx-8 my-1 flex flex-col gap-1 p-1" >
 
     <!-- Filter Section: กล่องค้นหา + ปุ่มตัวกรอง (role, status, user type, import, add) -->
     <div class="p-4">
@@ -47,7 +47,9 @@
                style="background-color: var(--color-third); border-radius: 0.5rem;">
             <form action="{{ route('users') }}" method="GET" class="w-full md:w-2/3">
                 <div class="relative">
-                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
+                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z"/>
+                    </svg>
                     <input type="text" name="search" value="{{ request('search') }}" class="w-full h-12 pl-11 pr-4 rounded-full text-sm bg-white placeholder-gray-400 focus:outline-none" placeholder="ค้นหาชื่อหรืออีเมล">
 
                     <input type="hidden" name="role_id" value="{{ request('role_id') }}">
@@ -61,16 +63,39 @@
                     <div class="relative">
                         <button id="dropdownDefaultButton" data-dropdown-toggle="roleDropdown" class="btn-primary text-xs px-3 py-2 rounded">
                             <span class="truncate mr-2">{{ request('role_id') ? $roles->firstWhere('Role_id', request('role_id'))->Role_name : 'ทั้งหมด' }}</span>
-                            <i data-lucide="chevron-down" class="w-4 h-4 inline-block"></i>
+                            <svg class="w-4 h-4 inline-block" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
+                            </svg>
                         </button>
-                        <div id="roleDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 absolute mt-2">
+                        <div id="roleDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-48 absolute mt-2">
                             <ul class="py-2 text-sm text-gray-700" aria-labelledby="dropdownDefaultButton">
                                 <li>
-                                    <a href="{{ route('users', ['search' => request('search'), 'status' => request('status'), 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">ทั้งหมด</a>
+                                    <a href="{{ route('users', ['search' => request('search'), 'status' => request('status'), 'user_type' => request('user_type')]) }}" class="flex items-center px-4 py-2 hover:bg-gray-100">
+                                        <svg class="w-4 h-4 mr-2 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 19">
+                                            <path d="M14.5 0A3.987 3.987 0 0 0 11 2.1a4.977 4.977 0 0 1 3.9 5.858A3.989 3.989 0 0 0 14.5 0ZM9 13h2a4 4 0 0 1 4 4v2H5v-2a4 4 0 0 1 4-4Z"/>
+                                            <path d="M5 19h10v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2ZM5 7a5.008 5.008 0 0 1 4-4.9 3.988 3.988 0 1 0-3.9 5.859A4.974 4.974 0 0 1 5 7Zm5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
+                                        </svg>
+                                        ทั้งหมด
+                                    </a>
                                 </li>
                                 @foreach($roles as $role)
                                 <li>
-                                    <a href="{{ route('users', ['role_id' => $role->Role_id, 'search' => request('search'), 'status' => request('status'), 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">{{ $role->Role_name }}</a>
+                                    <a href="{{ route('users', ['role_id' => $role->Role_id, 'search' => request('search'), 'status' => request('status'), 'user_type' => request('user_type')]) }}" class="flex items-center px-4 py-2 hover:bg-gray-100">
+                                        @if($role->Role_name == 'Super Admin')
+                                        <svg class="w-4 h-4 mr-2 text-purple-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="m7.164 3.805-4.475.38L.327 6.546a1.114 1.114 0 0 0 .63 1.89l3.2.375 3.007-5.006ZM11.092 15.9l.472 3.14a1.114 1.114 0 0 0 1.89.63l2.36-2.362.38-4.475-5.102 3.067Zm8.617-14.283A1.613 1.613 0 0 0 18.383.291c-1.913-.33-5.811-.736-7.556 1.01-1.98 1.98-6.172 9.491-7.477 11.869a1.1 1.1 0 0 0 .193 1.316l.986.985.985.986a1.1 1.1 0 0 0 1.316.193c2.378-1.3 9.889-5.5 11.869-7.477 1.746-1.745 1.34-5.643 1.01-7.556Zm-3.873 6.268a2.63 2.63 0 1 1-3.72-3.72 2.63 2.63 0 0 1 3.72 3.72Z"/>
+                                        </svg>
+                                        @elseif($role->Role_name == 'Admin')
+                                        <svg class="w-4 h-4 mr-2 text-blue-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M10 0a10 10 0 1 0 10 10A10.011 10.011 0 0 0 10 0Zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 13a8.949 8.949 0 0 1-4.951-1.488A3.987 3.987 0 0 1 9 13h2a3.987 3.987 0 0 1 3.951 3.512A8.949 8.949 0 0 1 10 18Z"/>
+                                        </svg>
+                                        @else
+                                        <svg class="w-4 h-4 mr-2 text-green-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 14 18">
+                                            <path d="M7 9a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm2 1H5a5.006 5.006 0 0 0-5 5v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2a5.006 5.006 0 0 0-5-5Z"/>
+                                        </svg>
+                                        @endif
+                                        {{ $role->Role_name }}
+                                    </a>
                                 </li>
                                 @endforeach
                             </ul>
@@ -88,13 +113,36 @@
                                 ทุกสถานะ
                                 @endif
                             </span>
-                            <i data-lucide="chevron-down" class="w-4 h-4 inline-block"></i>
+                            <svg class="w-4 h-4 inline-block" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
+                            </svg>
                         </button>
-                        <div id="statusDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 absolute mt-2">
+                        <div id="statusDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-48 absolute mt-2">
                             <ul class="py-2 text-sm text-gray-700">
-                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">ทุกสถานะ</a></li>
-                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => '1', 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">เปิดใช้งาน</a></li>
-                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => '0', 'user_type' => request('user_type')]) }}" class="block px-4 py-2 hover:bg-gray-100">ปิดใช้งาน</a></li>
+                                <li>
+                                    <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'user_type' => request('user_type')]) }}" class="flex items-center px-4 py-2 hover:bg-gray-100">
+                                        <svg class="w-4 h-4 mr-2 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M10 0a10 10 0 1 0 10 10A10.011 10.011 0 0 0 10 0Zm3.982 13.982a1 1 0 0 1-1.414 0l-3.274-3.274A1.012 1.012 0 0 1 9 10V6a1 1 0 0 1 2 0v3.586l2.982 2.982a1 1 0 0 1 0 1.414Z"/>
+                                        </svg>
+                                        ทุกสถานะ
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => '1', 'user_type' => request('user_type')]) }}" class="flex items-center px-4 py-2 hover:bg-gray-100">
+                                        <svg class="w-4 h-4 mr-2 text-green-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5Zm3.707 8.207-4 4a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L9 10.586l3.293-3.293a1 1 0 0 1 1.414 1.414Z"/>
+                                        </svg>
+                                        เปิดใช้งาน
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => '0', 'user_type' => request('user_type')]) }}" class="flex items-center px-4 py-2 hover:bg-gray-100">
+                                        <svg class="w-4 h-4 mr-2 text-red-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5Zm3.707 11.793a1 1 0 1 1-1.414 1.414L10 11.414l-2.293 2.293a1 1 0 0 1-1.414-1.414L8.586 10 6.293 7.707a1 1 0 0 1 1.414-1.414L10 8.586l2.293-2.293a1 1 0 0 1 1.414 1.414L11.414 10l2.293 2.293Z"/>
+                                        </svg>
+                                        ปิดใช้งาน
+                                    </a>
+                                </li>
                             </ul>
                         </div>
                     </div>
@@ -110,20 +158,46 @@
                                 บัญชีทั้งหมด
                                 @endif
                             </span>
-                            <i data-lucide="chevron-down" class="w-4 h-4 inline-block"></i>
+                            <svg class="w-4 h-4 inline-block" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
+                            </svg>
                         </button>
-                        <div id="userTypeDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-44 absolute mt-2">
+                        <div id="userTypeDropdown" class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow w-48 absolute mt-2">
                             <ul class="py-2 text-sm text-gray-700">
-                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status')]) }}" class="block px-4 py-2 hover:bg-gray-100">บัญชีทั้งหมด</a></li>
-                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status'), 'user_type' => 'internal']) }}" class="block px-4 py-2 hover:bg-gray-100">บุคคลภายใน</a></li>
-                                <li><a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status'), 'user_type' => 'external']) }}" class="block px-4 py-2 hover:bg-gray-100">บุคคลภายนอก</a></li>
+                                <li>
+                                    <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status')]) }}" class="flex items-center px-4 py-2 hover:bg-gray-100">
+                                        <svg class="w-4 h-4 mr-2 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 19">
+                                            <path d="M14.5 0A3.987 3.987 0 0 0 11 2.1a4.977 4.977 0 0 1 3.9 5.858A3.989 3.989 0 0 0 14.5 0ZM9 13h2a4 4 0 0 1 4 4v2H5v-2a4 4 0 0 1 4-4Z"/>
+                                            <path d="M5 19h10v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2ZM5 7a5.008 5.008 0 0 1 4-4.9 3.988 3.988 0 1 0-3.9 5.859A4.974 4.974 0 0 1 5 7Zm5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
+                                        </svg>
+                                        บัญชีทั้งหมด
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status'), 'user_type' => 'internal']) }}" class="flex items-center px-4 py-2 hover:bg-gray-100">
+                                        <svg class="w-4 h-4 mr-2 text-blue-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M10 0a10 10 0 1 0 10 10A10.011 10.011 0 0 0 10 0Zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 13a8.949 8.949 0 0 1-4.951-1.488A3.987 3.987 0 0 1 9 13h2a3.987 3.987 0 0 1 3.951 3.512A8.949 8.949 0 0 1 10 18Z"/>
+                                        </svg>
+                                        บุคคลภายใน
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('users', ['search' => request('search'), 'role_id' => request('role_id'), 'status' => request('status'), 'user_type' => 'external']) }}" class="flex items-center px-4 py-2 hover:bg-gray-100">
+                                        <svg class="w-4 h-4 mr-2 text-orange-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M10 0a10 10 0 1 0 10 10A10.011 10.011 0 0 0 10 0Zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 13a8.949 8.949 0 0 1-4.951-1.488A3.987 3.987 0 0 1 9 13h2a3.987 3.987 0 0 1 3.951 3.512A8.949 8.949 0 0 1 10 18Z"/>
+                                        </svg>
+                                        บุคคลภายนอก
+                                    </a>
+                                </li>
                             </ul>
                         </div>
                     </div>
                 </div>
 
                 <button onclick="showImportModal()" class="btn-primary text-xs px-3 py-2 rounded flex items-center">
-                    <i data-lucide="upload" class="w-4 h-4 mr-1"></i>Import
+                    <svg class="w-4 h-4 mr-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 16">
+                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 8h11m0 0L8 4m4 4-4 4m4-11h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3"/>
+                    </svg>Import
                 </button>
                 <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary text-xs px-3 py-2 rounded">
                     + เพิ่มผู้ใช้ใหม่
@@ -273,6 +347,17 @@
                         // แทนที่ tbody ด้วย partial ที่ Controller คืนมา
                         $('#userTableBody').html(data);
 
+                        // Re-initialize Lucide icons หลังจากโหลดข้อมูลใหม่ (ใช้ setTimeout เพื่อให้ DOM render เสร็จก่อน)
+                        setTimeout(function() {
+                            if (window.lucide && typeof window.lucide.replace === 'function') {
+                                window.lucide.replace({ 'stroke-width': 1.5 });
+                            }
+                            // Re-init Flowbite components ถ้ามี
+                            if (typeof initFlowbite === 'function') {
+                                initFlowbite();
+                            }
+                        }, 50);
+
                         // ซ่อน/แสดง pagination เมื่อค้นหาหรือไม่ค้นหา
                         if (query.length > 0) {
                             $('#paginationContainer').hide();
@@ -296,7 +381,9 @@
             <button type="button"
                 class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center"
                 data-modal-hide="createUserModal">
-                <i data-lucide="x" class="w-3 h-3" aria-hidden="true"></i>
+                <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                </svg>
                 <span class="sr-only">Close modal</span>
             </button>
 
@@ -373,7 +460,9 @@
             <button type="button"
                 class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center"
                 data-modal-hide="editUserModal">
-                <i data-lucide="x" class="w-3 h-3" aria-hidden="true"></i>
+                <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                </svg>
                 <span class="sr-only">Close modal</span>
             </button>
 
@@ -563,6 +652,49 @@
     </div>
 </div>
 
+<!-- Import Success Modal Backdrop -->
+<div id="importSuccessBackdrop" class="hidden fixed inset-0 cursor-pointer"
+    style="z-index: 10000; background-color: rgba(0, 0, 0, 0.6);" onclick="closeImportSuccessModal()"></div>
+
+<!-- Import Success Modal -->
+<div id="importSuccessModal" class="hidden fixed inset-0 flex items-center justify-center p-4 pointer-events-none"
+    style="z-index: 10001;">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden transform transition-all pointer-events-auto"
+        onclick="event.stopPropagation()">
+        <!-- Close button -->
+        <button type="button" onclick="closeImportSuccessModal()"
+            class="absolute top-3 right-3 text-white hover:text-gray-200 z-10">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+        <!-- Header with icon -->
+        <div class="bg-gradient-to-r from-green-500 to-green-600 px-6 py-8 text-center relative">
+            <div class="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg">
+                <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+            <h3 class="text-white text-xl font-bold">นำเข้าข้อมูลสำเร็จ</h3>
+        </div>
+
+        <!-- Content -->
+        <div class="px-6 py-6">
+            <div id="importSuccessContent" class="text-center">
+                <!-- Dynamic content will be inserted here -->
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-6 pb-6 flex justify-center">
+            <button type="button" onclick="closeImportSuccessModal()"
+                class="px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors">
+                ตกลง
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- Import Error Modal Backdrop -->
 <div id="importErrorBackdrop" class="hidden fixed inset-0 cursor-pointer"
     style="z-index: 10000; background-color: rgba(0, 0, 0, 0.6);" onclick="closeImportErrorModal()"></div>
@@ -607,6 +739,58 @@
                 class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors">
                 ลองใหม่
             </button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirm Modal Backdrop -->
+<div id="deleteConfirmBackdrop" class="hidden fixed inset-0 cursor-pointer"
+    style="z-index: 10000; background-color: rgba(0, 0, 0, 0.6);" onclick="closeDeleteConfirmModal()"></div>
+
+<!-- Delete Confirm Modal -->
+<div id="deleteConfirmModal" class="hidden fixed inset-0 flex items-center justify-center p-4 pointer-events-none"
+    style="z-index: 10001;">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden transform transition-all pointer-events-auto"
+        onclick="event.stopPropagation()">
+        <!-- Header with icon -->
+        <div class="bg-gradient-to-r from-red-500 to-red-600 px-6 py-8 text-center relative">
+            <div class="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg">
+                <svg class="w-10 h-10 text-red-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 20">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 5h16M7 8v8m4-8v8M7 1h4a1 1 0 0 1 1 1v3H6V2a1 1 0 0 1 1-1ZM3 5h12v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5Z"/>
+                </svg>
+            </div>
+            <h3 class="text-white text-xl font-bold">ยืนยันการลบผู้ใช้</h3>
+        </div>
+
+        <!-- Content -->
+        <div class="px-6 py-6">
+            <div class="text-center">
+                <p class="text-gray-600 mb-4">คุณต้องการลบผู้ใช้นี้หรือไม่?</p>
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                    <div class="flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5 text-red-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 14 18">
+                            <path d="M7 9a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm2 1H5a5.006 5.006 0 0 0-5 5v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2a5.006 5.006 0 0 0-5-5Z"/>
+                        </svg>
+                        <span id="deleteUserName" class="font-semibold text-red-700"></span>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-500">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-6 pb-6 flex justify-center gap-3">
+            <button type="button" onclick="closeDeleteConfirmModal()"
+                class="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-colors">
+                ยกเลิก
+            </button>
+            <form id="deleteUserForm" method="POST" class="inline">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors">
+                    ยืนยันลบ
+                </button>
+            </form>
         </div>
     </div>
 </div>
@@ -741,7 +925,7 @@
         console.log('removeAllBackdrops called');
 
         // ซ่อนองค์ประกอบที่เกี่ยวข้องกับการนำเข้าเท่านั้น (ไม่ไปลบ backdrop ของ Flowbite หรือ modal อื่นๆ)
-        ['importErrorModal','importErrorBackdrop','importPreviewModal','importPreviewBackdrop','importUserModal','importUserBackdrop']
+        ['importSuccessModal','importSuccessBackdrop','importErrorModal','importErrorBackdrop','importPreviewModal','importPreviewBackdrop','importUserModal','importUserBackdrop']
             .forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.add('hidden');
@@ -786,7 +970,7 @@
         if (!container) {
             container = document.createElement('div');
             container.id = 'alert-container';
-            container.className = 'fixed top-4 right-4 z-[10001] flex flex-col gap-2 max-w-md';
+            container.className = 'fixed top-20 right-4 z-[9999] flex flex-col gap-2 max-w-md';
             document.body.appendChild(container);
         }
         container.insertAdjacentHTML('beforeend', alertHtml);
@@ -803,7 +987,7 @@
      */
     function showSuccessAlert(message) {
         const alertHtml = `
-            <div class="bg-green-50 border-l-4 border-green-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
+            <div class="bg-white border-l-4 border-green-500 rounded-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert style="box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15); background-color: rgba(255, 255, 255, 0.98);">
                 <div class="flex items-start gap-3">
                     <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
@@ -839,6 +1023,16 @@
             },
             success: function(data) {
                 $('#userTableBody').html(data);
+                // Re-initialize Lucide icons หลังจากโหลดข้อมูลใหม่ (ใช้ setTimeout เพื่อให้ DOM render เสร็จก่อน)
+                setTimeout(function() {
+                    if (window.lucide && typeof window.lucide.replace === 'function') {
+                        window.lucide.replace({ 'stroke-width': 1.5 });
+                    }
+                    // Re-init Flowbite components ถ้ามี
+                    if (typeof initFlowbite === 'function') {
+                        initFlowbite();
+                    }
+                }, 50);
             }
         });
     }
@@ -908,8 +1102,7 @@
 
         // แสดง loading state
         confirmBtn.disabled = true;
-        confirmBtn.innerHTML = '<i data-lucide="loader" class="animate-spin h-4 w-4 inline mr-2"></i>กำลังนำเข้า...';
-        if (window.lucide && typeof lucide.replace === 'function') lucide.replace();
+        confirmBtn.innerHTML = '<svg class="animate-spin h-4 w-4 inline mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>กำลังนำเข้า...';
 
         const fd = new FormData();
         fd.append('_token', '{{ csrf_token() }}');
@@ -928,7 +1121,8 @@
                     // เก็บ error_type เพื่อใช้แสดง modal ที่เหมาะสม
                     const error = new Error(data.error || 'เกิดข้อผิดพลาดขณะนำเข้า');
                     error.errorType = data.error_type || 'general';
-                    error.duplicateValue = data.duplicate_value || null;
+                    error.duplicateUsers = data.duplicate_users || [];
+                    error.duplicateInFile = data.duplicate_in_file || [];
                     throw error;
                 });
             }
@@ -941,8 +1135,8 @@
             removeAllBackdrops();
             // reset form โดยไม่เปิด modal กลับ
             resetImportForm();
-            // แสดง alert สำเร็จ
-            showSuccessAlert(data.message || 'นำเข้าข้อมูลเรียบร้อยแล้ว');
+            // แสดง modal สำเร็จพร้อมข้อมูลสรุป
+            showImportSuccessModal(data.message || 'นำเข้าข้อมูลเรียบร้อยแล้ว', data.imported_count || 0, data.total_count || 0);
             // reload table
             loadUsers();
         })
@@ -954,20 +1148,78 @@
             // ลบ backdrop ทั้งหมด
             removeAllBackdrops();
             // แสดง error modal ที่สวยงาม
-            showImportErrorModal(err.message, err.errorType, err.duplicateValue);
+            showImportErrorModal(err.message, err.errorType, err.duplicateUsers, err.duplicateInFile);
         });
     }
 
     /**
      * showImportErrorModal: แสดง modal แจ้งเตือน error ที่สวยงาม
      */
-    function showImportErrorModal(message, errorType, duplicateValue) {
+    function showImportErrorModal(message, errorType, duplicateUsers, duplicateInFile) {
         const modal = document.getElementById('importErrorModal');
         const content = document.getElementById('importErrorContent');
+        
+        duplicateUsers = duplicateUsers || [];
+        duplicateInFile = duplicateInFile || [];
         
         let contentHtml = '';
         
         if (errorType === 'duplicate') {
+            // สร้างรายการ duplicate users
+            let duplicateListHtml = '';
+            
+            if (duplicateUsers.length > 0) {
+                duplicateListHtml += `
+                    <div class="mb-3">
+                        <p class="text-sm font-medium text-red-700 mb-2">
+                            <svg class="w-4 h-4 inline mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                            </svg>
+                            ซ้ำกับข้อมูลในระบบ (${duplicateUsers.length} รายการ):
+                        </p>
+                        <div class="bg-red-50 border border-red-200 rounded-lg p-3 max-h-40 overflow-y-auto">
+                            <ul class="space-y-1">
+                                ${duplicateUsers.map(user => `
+                                    <li class="flex items-center gap-2 text-red-700">
+                                        <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                                        </svg>
+                                        <span class="font-medium">${user}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (duplicateInFile.length > 0) {
+                duplicateListHtml += `
+                    <div class="mb-3">
+                        <p class="text-sm font-medium text-orange-700 mb-2">
+                            <svg class="w-4 h-4 inline mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/>
+                            </svg>
+                            ซ้ำภายในไฟล์ Excel (${duplicateInFile.length} รายการ):
+                        </p>
+                        <div class="bg-orange-50 border border-orange-200 rounded-lg p-3 max-h-40 overflow-y-auto">
+                            <ul class="space-y-1">
+                                ${duplicateInFile.map(user => `
+                                    <li class="flex items-center gap-2 text-orange-700">
+                                        <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                                        </svg>
+                                        <span class="font-medium">${user}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            const totalDuplicates = duplicateUsers.length + duplicateInFile.length;
+            
             contentHtml = `
                 <div class="mb-4">
                     <div class="inline-flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mb-3">
@@ -975,16 +1227,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
                         </svg>
                     </div>
-                    <h4 class="text-lg font-semibold text-gray-800 mb-2">พบข้อมูลซ้ำ</h4>
-                    <p class="text-gray-600 mb-3">ไม่สามารถนำเข้าข้อมูลได้เนื่องจากชื่อผู้ใช้ซ้ำกับที่มีอยู่ในระบบ</p>
-                    <div class="bg-red-50 border border-red-200 rounded-lg p-3">
-                        <div class="flex items-center justify-center gap-2">
-                            <svg class="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
-                            </svg>
-                            <span class="font-medium text-red-700">${duplicateValue || 'ไม่ทราบ'}</span>
-                        </div>
-                    </div>
+                    <h4 class="text-lg font-semibold text-gray-800 mb-2">พบข้อมูลซ้ำ ${totalDuplicates} รายการ</h4>
+                    <p class="text-gray-600 mb-4">ไม่สามารถนำเข้าข้อมูลได้เนื่องจากชื่อผู้ใช้ซ้ำ</p>
+                    ${duplicateListHtml}
                     <p class="text-sm text-gray-500 mt-3">กรุณาตรวจสอบและแก้ไขไฟล์ Excel ของคุณ แล้วลองนำเข้าใหม่อีกครั้ง</p>
                 </div>
             `;
@@ -1052,6 +1297,104 @@
         }, 100);
         
         console.log('closeImportErrorAndRetry completed');
+    }
+
+    /**
+     * showImportSuccessModal: แสดง modal แจ้งเตือนสำเร็จพร้อมข้อมูลสรุป
+     */
+    function showImportSuccessModal(message, importedCount, totalCount) {
+        const modal = document.getElementById('importSuccessModal');
+        const content = document.getElementById('importSuccessContent');
+        
+        const contentHtml = `
+            <div class="mb-4">
+                <div class="inline-flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mb-3">
+                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">นำเข้าข้อมูลสำเร็จ</h4>
+                <p class="text-gray-600 mb-4">${message}</p>
+                <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <div class="flex items-center justify-center gap-6">
+                        <div class="text-center">
+                            <div class="flex items-center justify-center gap-2 mb-1">
+                                <svg class="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                                </svg>
+                                <span class="text-2xl font-bold text-green-700">${importedCount}</span>
+                            </div>
+                            <span class="text-sm text-green-600">รายการที่นำเข้า</span>
+                        </div>
+                        ${totalCount > 0 ? `
+                        <div class="border-l border-green-300 h-12"></div>
+                        <div class="text-center">
+                            <div class="flex items-center justify-center gap-2 mb-1">
+                                <svg class="w-5 h-5 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/>
+                                    <path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/>
+                                </svg>
+                                <span class="text-2xl font-bold text-gray-700">${totalCount}</span>
+                            </div>
+                            <span class="text-sm text-gray-600">รายการทั้งหมด</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        content.innerHTML = contentHtml;
+        document.getElementById('importSuccessBackdrop').classList.remove('hidden');
+        modal.classList.remove('hidden');
+        modal.style.zIndex = '10001';
+    }
+    
+    /**
+     * closeImportSuccessModal: ปิด success modal
+     */
+    function closeImportSuccessModal() {
+        console.log('closeImportSuccessModal called');
+        const modal = document.getElementById('importSuccessModal');
+        const backdrop = document.getElementById('importSuccessBackdrop');
+        
+        if (modal) modal.classList.add('hidden');
+        if (backdrop) backdrop.classList.add('hidden');
+        
+        // ลบ backdrop และคืนสถานะหน้าจอ
+        removeAllBackdrops();
+        
+        console.log('closeImportSuccessModal completed');
+    }
+
+    /**
+     * showDeleteConfirmModal: แสดง modal ยืนยันการลบผู้ใช้
+     */
+    function showDeleteConfirmModal(userId, userName, deleteUrl) {
+        const modal = document.getElementById('deleteConfirmModal');
+        const backdrop = document.getElementById('deleteConfirmBackdrop');
+        const userNameEl = document.getElementById('deleteUserName');
+        const form = document.getElementById('deleteUserForm');
+        
+        // แสดงชื่อผู้ใช้
+        userNameEl.textContent = userName;
+        // ตั้งค่า action URL ของ form
+        form.action = deleteUrl;
+        
+        // แสดง modal
+        backdrop.classList.remove('hidden');
+        modal.classList.remove('hidden');
+    }
+
+    /**
+     * closeDeleteConfirmModal: ปิด modal ยืนยันการลบ
+     */
+    function closeDeleteConfirmModal() {
+        const modal = document.getElementById('deleteConfirmModal');
+        const backdrop = document.getElementById('deleteConfirmBackdrop');
+        
+        if (modal) modal.classList.add('hidden');
+        if (backdrop) backdrop.classList.add('hidden');
     }
 </script>
 

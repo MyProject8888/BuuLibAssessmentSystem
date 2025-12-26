@@ -13,20 +13,36 @@ use App\Http\Controllers\ResponseController;
 use App\Http\Controllers\SubDashboardController;
 use App\Http\Controllers\UserFormController;
 
+// หน้าเริ่มต้นของแอป (แสดงหน้าเข้าสู่ระบบ)
+// คืออะไร: เส้นทางหลักที่จะนำผู้ใช้ไปยังหน้า Login
+// ทำไม: เซ็ตเป็นหน้าเริ่มต้นเพื่อบังคับให้ผู้ใช้เข้าสู่ระบบก่อนเข้าฟีเจอร์ที่ป้องกัน
 Route::get('/', [AuthController::class, 'showLogin'])->middleware('prevent-back');
 
+// เส้นทางออกจากระบบ
+// คืออะไร: รับคำขอ POST เพื่อทำการ logout และรีเซ็ต session
+// ทำไม: ต้องเป็น POST เพื่อความปลอดภัย (CSRF protection) และป้องกันการถูกเรียกโดย link
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+// กลุ่มเส้นทางสำหรับการยืนยันตัวตน (Authentication)
+// คืออะไร: กำหนดเส้นทางที่เกี่ยวข้องกับการเข้าสู่ระบบ (login) ทั้งแบบแสดงหน้าและรับ POST credential
+// ทำไม: แยกไว้ในกลุ่มเพื่อใส่ middleware ร่วม (เช่น prevent-back) และจัดการ prefix ได้ง่าย
 Route::middleware('prevent-back')->controller(AuthController::class)->group(function () {
     Route::prefix('auth')->group(function () {
+        // แสดงฟอร์มเข้าสู่ระบบ
         Route::get('/login', 'showLogin')->name('show.login');
+        // ประมวลผลคำขอเข้าสู่ระบบ (POST)
         Route::post('/login', 'login')->name('login');
     });
 });
 
+// กลุ่มเส้นทางที่ต้องการการล็อกอิน (`auth`) และป้องกันการ back-to-cached-pages
+// คืออะไร: เส้นทางสำหรับการจัดการระบบภายใน (dashboard, user management)
+// ทำไม: จำกัดการเข้าถึงเฉพาะผู้ใช้ที่ล็อกอินและตามบทบาทที่เหมาะสม
 Route::middleware(['auth', 'prevent-back'])->group(function () {
 
-    // User Management Routes - Super Admin Only
+    // การจัดการผู้ใช้ (User Management) — จำกัดเฉพาะ Super Admin
+    // คืออะไร: CRUD สำหรับผู้ใช้ และการนำเข้าข้อมูลเป็นชุด
+    // ทำไม: ฟีเจอร์นี้ต้องการสิทธิ์สูงสุดจึงใช้ middleware `role:Super Admin`
     Route::middleware('role:Super Admin')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
@@ -38,30 +54,34 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
     });
 
-    // overview
+    // Overview: หน้าแสดงข้อมูลสรุป/รายงาน
+    // คืออะไร: ให้ข้อมูลสรุปของระบบสำหรับผู้ดูแล
     Route::prefix('overview')->controller(OverviewController::class)->group(function () {
-        // Route::get('/', 'index')->name('overview');
         Route::get('/', 'listData')->name('overview');
     });
 
-    // Dashboard & Form management - only for Super Admin and Admin
+    // Dashboard & Form management - เฉพาะ Super Admin และ Admin
+    // คืออะไร: ส่วนจัดการแบบสอบถามและแดชบอร์ดสำหรับผู้ดูแล
     Route::middleware('role:Super Admin,Admin')->group(function () {
         // Dashboard Routes
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/dashboard/top-forms', [DashboardController::class, 'topFormsJson'])->name('dashboard.topForms');
         Route::get('/subdashboard', [SubDashboardController::class, 'index'])->name('subdashdashboard');
 
+        // Form management (builder + save)
+        // คืออะไร: หน้าจอสร้าง/จัดการแบบสอบถาม (builder) และ API สำหรับบันทึก
+        // ทำไม: เส้นทางเหล่านี้เป็นส่วนจัดการภายใน จึงอยู่ภายใต้ middleware ของผู้ดูแล
         Route::prefix('Form')->group(function () {
             Route::get('/', [SurveyController::class, 'list'])->name('Form.list');
             Route::match(['get', 'post'], '/Design', [SurveyController::class, 'create'])->name('Form.create');
             // Save survey payload (called from builder JS)
             Route::post('/save', [SurveyController::class, 'store'])->name('Form.save');
-            // Backwards-compatible endpoint used by the frontend
+            // Backwards-compatible endpoint used by some older frontend bundles
             Route::post('/save-survey', [SurveyController::class, 'store']);
-            // Note: viewing/submitting forms moved to public routes so guests can access
+            // หมายเหตุ: การดู/ส่งแบบสอบถามสำหรับผู้ใช้ทั่วไป (guests) ถูกย้ายออกไปยัง public routes
         });
 
-        // Route to show subdashboard for a specific form (analytics page)
+        // Subdashboard สำหรับฟอร์มเฉพาะ (analytics)
         Route::get('/Form/{uuid}/subdashboard', [SubDashboardController::class, 'index'])->name('Form.subdashboard');
     });
 });
@@ -70,17 +90,20 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
 // Some older frontend bundles post to /save-survey (no /Form prefix).
 // Provide a simple compatibility route so those clients do not get 404s.
 Route::post('/save-survey', [SurveyController::class, 'store']);
-Route::get('/accept/{uuid?}', [SurveyController::class, 'accept'])->name('accept');
+// Legacy/compat endpoint (kept for old links) - prefer named route 'accept' below
+Route::get('/accept/{uuid?}', [SurveyController::class, 'accept'])->name('accept.legacy');
 Route::get('/alert/{uuid?}', [SurveyController::class, 'rolealert'])->name('rolealert');
 
 // Public routes for taking and submitting forms (allow guests when form has no role restriction)
 Route::get('/Form/{uuid}', [SurveyController::class, 'take'])->name('Form.take');
 Route::post('/Form/{uuid}/submit', [SurveyController::class, 'submit'])->name('Form.submit');
-Route::get('/Form/{uuid}/accept', [SurveyController::class, 'accept'])->name('Form.accept');
+// Canonical accept route used by controllers/apps
+Route::get('/Form/{uuid}/accept', [SurveyController::class, 'accept'])->name('accept');
 // เปลี่ยนจาก id เป็น uuid
 Route::get('/form/take/{uuid}', [SurveyController::class, 'take'])->name('take');
 Route::post('/form/submit/{uuid}', [SurveyController::class, 'submit'])->name('submit');
-Route::get('/form/accept/{uuid}', [SurveyController::class, 'accept'])->name('accept');
+// Alternate lowercase path (kept for compatibility)
+Route::get('/form/accept/{uuid}', [SurveyController::class, 'accept'])->name('accept.alias');
 
 // Route to redirect to Google's OAuth page
 Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');

@@ -767,8 +767,8 @@ function initLiveSearch() {
                     ajax: true // สำคัญ: แจ้งให้ Controller คืน partial view เท่านั้น (ไม่ส่งทั้งหน้า)
                 },
                 success: function(data) {
-                    // แทนที่ tbody ด้วย partial ที่ Controller คืนมา
-                    $('#userTableBody').html(data);
+                    // แทนที่ทั้ง section รวม pagination
+                    $('#userTableSection').html(data);
 
                     // Re-initialize Lucide icons หลังจากโหลดข้อมูลใหม่ (ใช้ setTimeout เพื่อให้ DOM render เสร็จก่อน)
                     setTimeout(function() {
@@ -780,13 +780,6 @@ function initLiveSearch() {
                             initFlowbite();
                         }
                     }, 50);
-
-                    // ซ่อน/แสดง pagination เมื่อค้นหาหรือไม่ค้นหา
-                    if (query.length > 0) {
-                        $('#paginationContainer').hide();
-                    } else {
-                        $('#paginationContainer').show();
-                    }
                 }
             });
         }, 300); // debounce 300ms เพื่อลดจำนวน request

@@ -803,4 +803,54 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Initialize live search
     initLiveSearch();
+    
+    // Initialize pagination click handler (delegated for dynamic content)
+    initPaginationHandler();
 });
+
+// ========================================
+// Pagination AJAX Handler
+// ========================================
+
+/**
+ * initPaginationHandler: จัดการ pagination click ด้วย AJAX
+ */
+function initPaginationHandler() {
+    $(document).on('click', '.pagination-link', function(e) {
+        e.preventDefault();
+        const page = $(this).data('page');
+        loadUsersPage(page);
+    });
+}
+
+/**
+ * loadUsersPage: โหลดข้อมูล users ตามหน้าที่ระบุ
+ */
+function loadUsersPage(page) {
+    $.ajax({
+        url: window.userRoutes.index,
+        type: "GET",
+        data: {
+            search: $('input[name="search"]').val() || '',
+            role_id: $('input[name="role_id"]').val() || '',
+            status: $('input[name="status"]').val() || '',
+            user_type: $('input[name="user_type"]').val() || '',
+            page: page,
+            ajax: true
+        },
+        success: function(data) {
+            // Replace entire table section including pagination
+            $('#userTableSection').html(data);
+            // Re-initialize Lucide icons
+            setTimeout(function() {
+                if (window.lucide && typeof window.lucide.replace === 'function') {
+                    window.lucide.replace({ 'stroke-width': 1.5 });
+                }
+                // Re-init Flowbite components
+                if (typeof initFlowbite === 'function') {
+                    initFlowbite();
+                }
+            }, 50);
+        }
+    });
+}

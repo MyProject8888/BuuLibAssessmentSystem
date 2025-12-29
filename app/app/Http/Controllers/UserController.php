@@ -54,10 +54,10 @@ class UserController extends Controller
             $query->where('User_type', $typeValue);
         }
 
-        // Return partial view for AJAX requests
+        // Return partial view for AJAX requests (both table and pagination)
         if ($request->has('ajax')) {
             $users = $query->paginate(10)->appends($request->except('page'));
-            return view('User_Management.user_table', compact('users'));
+            return view('User_Management.partials.table-with-pagination', compact('users'));
         }
 
         $users = $query->paginate(10)->appends($request->except('page'));

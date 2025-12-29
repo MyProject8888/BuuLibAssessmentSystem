@@ -1,0 +1,813 @@
+/**
+ * User Management JavaScript Functions
+ * ไฟล์รวม JavaScript สำหรับหน้าจัดการผู้ใช้
+ */
+
+// ========================================
+// Status Toggle Functions
+// ========================================
+
+/**
+ * confirmToggle:
+ * - แสดง confirm dialog ก่อนเปลี่ยนสถานะผู้ใช้
+ * - ถ้าผู้ใช้กดยืนยัน จะเรียก toggleUserStatus()
+ * - ถ้ายกเลิก จะ revert checkbox กลับเป็นสถานะเดิม
+ */
+function confirmToggle(checkbox, userId) {
+    const willActivate = checkbox.checked;
+    const actionText = willActivate ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
+    const confirmMsg = `ยืนยันการ${actionText}ผู้ใช้หรือไม่?`;
+
+    if (!window.confirm(confirmMsg)) {
+        checkbox.checked = !willActivate; // revert
+        return;
+    }
+
+    toggleUserStatus(userId, willActivate);
+}
+
+/**
+ * toggleUserStatus:
+ * - ส่ง AJAX เพื่ออัพเดตสถานะผู้ใช้ที่ backend
+ * - อัปเดตข้อความสถานะบนหน้า และแสดง alert สำเร็จ/ล้มเหลว
+ */
+function toggleUserStatus(userId, isActive) {
+    const status = isActive ? 1 : 0;
+    
+    $.ajax({
+        url: window.userRoutes.toggleStatus.replace(':id', userId),
+        type: "POST",
+        data: {
+            _token: window.csrfToken,
+            _method: "PATCH",
+            User_status: status
+        },
+        success: function(response) {
+            // Update status text in table row
+            $(`.status-text-${userId}`).text(isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน');
+            
+            // Build success alert HTML and show via shared showAlert()
+            const alertHtml = `
+                <div class="bg-green-50 border-l-4 border-green-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
+                    <div class="flex items-start gap-3">
+                        <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        <div>
+                            <p class="font-semibold text-green-800">สำเร็จ!</p>
+                            <p class="text-sm text-green-700">เปลี่ยนสถานะผู้ใช้เรียบร้อยแล้ว</p>
+                        </div>
+                    </div>
+                    <button type="button" class="text-green-500 hover:text-green-700" data-alert-close aria-label="ปิดการแจ้งเตือน">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                        </svg>
+                    </button>
+                </div>
+            `;
+            showAlert(alertHtml);
+        },
+        error: function(xhr) {
+            // Revert checkbox visual state on error
+            const checkbox = $(`.status-toggle[data-user-id="${userId}"]`);
+            checkbox.prop('checked', !isActive);
+            
+            // Error alert
+            const alertHtml = `
+                <div class="bg-red-50 border-l-4 border-red-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
+                    <div class="flex items-start gap-3">
+                        <svg class="w-6 h-6 text-red-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                        </svg>
+                        <div>
+                            <p class="font-semibold text-red-800">เกิดข้อผิดพลาด!</p>
+                            <p class="text-sm text-red-700">ไม่สามารถเปลี่ยนสถานะได้</p>
+                        </div>
+                    </div>
+                    <button type="button" class="text-red-500 hover:text-red-700" data-alert-close aria-label="ปิดการแจ้งเตือน">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                        </svg>
+                    </button>
+                </div>
+            `;
+            showAlert(alertHtml);
+        }
+    });
+}
+
+// ========================================
+// Alert Functions
+// ========================================
+
+/**
+ * showAlert: แสดง alert ด้านบนของหน้า
+ */
+function showAlert(alertHtml) {
+    // หา container สำหรับ alert หรือสร้างใหม่ถ้ายังไม่มี
+    let container = document.getElementById('alert-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'alert-container';
+        container.className = 'fixed top-20 right-4 z-[9999] flex flex-col gap-2 max-w-md';
+        document.body.appendChild(container);
+    }
+    container.insertAdjacentHTML('beforeend', alertHtml);
+    
+    // Auto-remove alert after 5 seconds
+    setTimeout(() => {
+        const alert = container.querySelector('[data-alert]');
+        if (alert) alert.remove();
+    }, 5000);
+}
+
+/**
+ * showSuccessAlert: แสดง success alert
+ */
+function showSuccessAlert(message) {
+    const alertHtml = `
+        <div class="bg-white border-l-4 border-green-500 rounded-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert style="box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15); background-color: rgba(255, 255, 255, 0.98);">
+            <div class="flex items-start gap-3">
+                <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                </svg>
+                <div>
+                    <p class="font-semibold text-green-800">สำเร็จ!</p>
+                    <p class="text-sm text-green-700">${message}</p>
+                </div>
+            </div>
+            <button type="button" class="text-green-500 hover:text-green-700" onclick="this.closest('[data-alert]').remove()" aria-label="ปิดการแจ้งเตือน">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                </svg>
+            </button>
+        </div>
+    `;
+    showAlert(alertHtml);
+}
+
+// ========================================
+// Edit Modal Functions
+// ========================================
+
+/**
+ * openEditModal:
+ * - เติมค่าฟอร์มแก้ไขจาก object user ที่รับมา (จาก AJAX หรือ data-* attribute)
+ * - ตั้ง action ของฟอร์มให้ชี้ไปยัง route update ของ user นั้นๆ
+ */
+function openEditModal(user) {
+    document.getElementById('edit_User_id').value = user.User_id;
+    document.getElementById('edit_User_name').value = user.User_name;
+    document.getElementById('edit_User_Email').value = user.User_Email;
+    document.getElementById('edit_Role_id').value = user.Role_id;
+    document.getElementById('edit_User_type').value = user.User_type;
+    
+    // Update form action URL (replace :id placeholder)
+    let form = document.getElementById('editUserForm');
+    form.action = window.userRoutes.update.replace(':id', user.User_id);
+}
+
+// ========================================
+// Delete Modal Functions
+// ========================================
+
+/**
+ * showDeleteConfirmModal: แสดง modal ยืนยันการลบผู้ใช้
+ */
+function showDeleteConfirmModal(userId, userName, deleteUrl) {
+    const modal = document.getElementById('deleteConfirmModal');
+    const backdrop = document.getElementById('deleteConfirmBackdrop');
+    const userNameEl = document.getElementById('deleteUserName');
+    const form = document.getElementById('deleteUserForm');
+    
+    // แสดงชื่อผู้ใช้
+    userNameEl.textContent = userName;
+    // ตั้งค่า action URL ของ form
+    form.action = deleteUrl;
+    
+    // แสดง modal
+    backdrop.classList.remove('hidden');
+    modal.classList.remove('hidden');
+}
+
+/**
+ * closeDeleteConfirmModal: ปิด modal ยืนยันการลบ
+ */
+function closeDeleteConfirmModal() {
+    const modal = document.getElementById('deleteConfirmModal');
+    const backdrop = document.getElementById('deleteConfirmBackdrop');
+    
+    if (modal) modal.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+}
+
+// ========================================
+// Import Modal Functions
+// ========================================
+
+/**
+ * handleFileSelect: เมื่อเลือกไฟล์แล้วจะทำ preview อัตโนมัติทันที
+ */
+function handleFileSelect(input) {
+    const placeholder = document.getElementById('upload-placeholder');
+    const fileSelected = document.getElementById('file-selected');
+    const fileName = document.getElementById('file-name');
+    const loadingIndicator = document.getElementById('importLoading');
+    
+    if (input.files && input.files[0]) {
+        // แสดงชื่อไฟล์
+        placeholder.classList.add('hidden');
+        fileSelected.classList.remove('hidden');
+        fileSelected.classList.add('flex');
+        fileName.textContent = input.files[0].name;
+        
+        // แสดง loading และเริ่ม preview อัตโนมัติ
+        loadingIndicator.classList.remove('hidden');
+        doPreview(input);
+    } else {
+        placeholder.classList.remove('hidden');
+        fileSelected.classList.add('hidden');
+        fileSelected.classList.remove('flex');
+        loadingIndicator.classList.add('hidden');
+    }
+}
+
+/**
+ * doPreview: ส่งไฟล์ไป preview endpoint และแสดงผล
+ */
+function doPreview(input) {
+    const loadingIndicator = document.getElementById('importLoading');
+    
+    if (!input.files.length) {
+        loadingIndicator.classList.add('hidden');
+        return;
+    }
+    
+    const fd = new FormData();
+    fd.append('file', input.files[0]);
+
+    fetch(window.userRoutes.importPreview, {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': window.csrfToken },
+        body: fd
+    })
+    .then(async res => {
+        if (!res.ok) {
+            const json = await res.json().catch(()=>null);
+            throw new Error((json && json.error) ? json.error : 'ไม่สามารถอ่านไฟล์ได้');
+        }
+        return res.json();
+    })
+    .then(data => {
+        loadingIndicator.classList.add('hidden');
+        document.getElementById('import-token').value = data.token;
+        renderPreviewTable(data.headers, data.preview);
+        // ปิด Import modal และเปิด Preview Modal
+        hideImportModal();
+        showPreviewModal();
+    })
+    .catch(err => {
+        loadingIndicator.classList.add('hidden');
+        alert(err.message || 'เกิดข้อผิดพลาดขณะอ่านไฟล์');
+        input.value = '';
+        // reset UI
+        const placeholder = document.getElementById('upload-placeholder');
+        const fileSelected = document.getElementById('file-selected');
+        placeholder.classList.remove('hidden');
+        fileSelected.classList.add('hidden');
+        fileSelected.classList.remove('flex');
+    });
+}
+
+function renderPreviewTable(headers, preview) {
+    const thead = document.getElementById('importPreviewHead');
+    const tbody = document.getElementById('importPreviewBody');
+    thead.innerHTML = '<tr>' + headers.map(h => `<th class="px-3 py-2 border text-left font-semibold">${h}</th>`).join('') + '<th class="px-3 py-2 border font-semibold">ข้อมูลที่ต้องใช้</th></tr>';
+    tbody.innerHTML = preview.map(r => {
+        const cols = headers.map(h => `<td class="px-3 py-2 border bg-white">${(r.data[h] ?? '')}</td>`).join('');
+        const status = r.valid 
+            ? `<td class="px-3 py-2 border bg-green-50 text-green-600 font-medium">ข้อมูลถูกต้อง</td>` 
+            : `<td class="px-3 py-2 border bg-red-50 text-red-600">${r.errors.join('; ')}</td>`;
+        return `<tr>${cols}${status}</tr>`;
+    }).join('');
+}
+
+function showImportModal() {
+    const importBackdrop = document.getElementById('importUserBackdrop');
+    const importModal = document.getElementById('importUserModal');
+    if (importBackdrop) importBackdrop.classList.remove('hidden');
+    if (importModal) {
+        importModal.classList.remove('hidden');
+        importModal.setAttribute('aria-hidden', 'false');
+    }
+}
+
+function hideImportModal() {
+    console.log('hideImportModal called');
+    // ปิด Import modal และ backdrop
+    const importModal = document.getElementById('importUserModal');
+    const importBackdrop = document.getElementById('importUserBackdrop');
+    
+    if (importModal) {
+        importModal.classList.add('hidden');
+        importModal.setAttribute('aria-hidden', 'true');
+        console.log('importModal hidden');
+    }
+    if (importBackdrop) {
+        importBackdrop.classList.add('hidden');
+        console.log('importBackdrop hidden');
+    }
+    
+    // คืนค่า body overflow เฉพาะเมื่อไม่มี modal อื่นที่ยังเปิดอยู่
+    const otherVisibleFixed = Array.from(document.querySelectorAll('.fixed.inset-0'))
+        .some(el => {
+            if (!el.id) return !el.classList.contains('hidden');
+            // ignore our import-related elements
+            const id = el.id.toLowerCase();
+            if (id.includes('importuser') || id.includes('importpreview') || id.includes('importerror')) return false;
+            return !el.classList.contains('hidden');
+        });
+    if (!otherVisibleFixed) {
+        document.body.classList.remove('overflow-hidden', 'modal-open');
+        document.documentElement.classList.remove('overflow-hidden');
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+    }
+
+    console.log('hideImportModal completed');
+}
+
+/**
+ * removeAllBackdrops: ลบ backdrop ทั้งหมดที่อาจค้างอยู่ - AGGRESSIVE VERSION
+ */
+function removeAllBackdrops() {
+    console.log('removeAllBackdrops called');
+
+    // ซ่อนองค์ประกอบที่เกี่ยวข้องกับการนำเข้าเท่านั้น (ไม่ไปลบ backdrop ของ Flowbite หรือ modal อื่นๆ)
+    ['importSuccessModal','importSuccessBackdrop','importErrorModal','importErrorBackdrop','importPreviewModal','importPreviewBackdrop','importUserModal','importUserBackdrop']
+        .forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        });
+
+    // คืนค่า body overflow เฉพาะเมื่อไม่มี modal อื่นที่ยังเปิดอยู่
+    const anyOtherVisible = Array.from(document.querySelectorAll('.fixed.inset-0'))
+        .some(el => {
+            if (!el.id) return !el.classList.contains('hidden');
+            const id = el.id.toLowerCase();
+            // ignore import-related ids
+            if (id.includes('importuser') || id.includes('importpreview') || id.includes('importerror')) return false;
+            return !el.classList.contains('hidden');
+        });
+
+    if (!anyOtherVisible) {
+        document.body.classList.remove('overflow-hidden', 'modal-open');
+        document.documentElement.classList.remove('overflow-hidden');
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+    }
+
+    console.log('removeAllBackdrops completed');
+}
+
+/**
+ * showPreviewModal: แสดง preview modal พร้อม backdrop
+ */
+function showPreviewModal() {
+    document.getElementById('importPreviewBackdrop').classList.remove('hidden');
+    document.getElementById('importPreviewModal').classList.remove('hidden');
+}
+
+/**
+ * hidePreviewModal: ซ่อน preview modal พร้อม backdrop
+ */
+function hidePreviewModal() {
+    document.getElementById('importPreviewModal').classList.add('hidden');
+    document.getElementById('importPreviewBackdrop').classList.add('hidden');
+}
+
+function closePreview() {
+    hidePreviewModal();
+    // เปิด Import modal กลับมาเพื่อให้เลือกไฟล์ใหม่ได้
+    showImportModal();
+}
+
+function cancelImportPreview() {
+    // reset form แล้วเปิด import modal กลับ
+    hidePreviewModal();
+    resetImportForm();
+    showImportModal();
+}
+
+/**
+ * resetImportForm: reset form import โดยไม่เปิด modal
+ */
+function resetImportForm() {
+    // clear token and file
+    document.getElementById('import-token').value = '';
+    const input = document.getElementById('import-file-input');
+    input.value = '';
+    // reset UI
+    const placeholder = document.getElementById('upload-placeholder');
+    const fileSelected = document.getElementById('file-selected');
+    const loadingIndicator = document.getElementById('importLoading');
+    placeholder.classList.remove('hidden');
+    fileSelected.classList.add('hidden');
+    fileSelected.classList.remove('flex');
+    loadingIndicator.classList.add('hidden');
+    // reset confirm button
+    const confirmBtn = document.getElementById('confirmImportBtn');
+    if (confirmBtn) {
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = 'ยืนยันนำเข้า';
+    }
+    // ปิด preview modal
+    hidePreviewModal();
+}
+
+function confirmImport() {
+    const token = document.getElementById('import-token').value;
+    const confirmBtn = document.getElementById('confirmImportBtn');
+    
+    if (!token) {
+        return alert('ไม่มีไฟล์สำหรับนำเข้า');
+    }
+
+    // แสดง loading state
+    confirmBtn.disabled = true;
+    confirmBtn.innerHTML = '<svg class="animate-spin h-4 w-4 inline mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>กำลังนำเข้า...';
+
+    const fd = new FormData();
+    fd.append('_token', window.csrfToken);
+    fd.append('token', token);
+
+    fetch(window.userRoutes.import, {
+        method: 'POST',
+        body: fd,
+        headers: {
+            'Accept': 'application/json'
+        }
+    })
+    .then(res => {
+        if (!res.ok) {
+            return res.json().then(data => {
+                // เก็บ error_type เพื่อใช้แสดง modal ที่เหมาะสม
+                const error = new Error(data.error || 'เกิดข้อผิดพลาดขณะนำเข้า');
+                error.errorType = data.error_type || 'general';
+                error.duplicateUsers = data.duplicate_users || [];
+                error.duplicateInFile = data.duplicate_in_file || [];
+                throw error;
+            });
+        }
+        return res.json();
+    })
+    .then(data => {
+        // ปิด preview modal
+        hidePreviewModal();
+        // ลบ backdrop ทั้งหมด
+        removeAllBackdrops();
+        // reset form โดยไม่เปิด modal กลับ
+        resetImportForm();
+        // แสดง modal สำเร็จพร้อมข้อมูลสรุป
+        showImportSuccessModal(data.message || 'นำเข้าข้อมูลเรียบร้อยแล้ว', data.imported_count || 0, data.total_count || 0);
+        // reload table
+        loadUsers();
+    })
+    .catch(err => {
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = 'ยืนยันนำเข้า';
+        // ปิด preview modal
+        hidePreviewModal();
+        // ลบ backdrop ทั้งหมด
+        removeAllBackdrops();
+        // แสดง error modal ที่สวยงาม
+        showImportErrorModal(err.message, err.errorType, err.duplicateUsers, err.duplicateInFile);
+    });
+}
+
+/**
+ * showImportErrorModal: แสดง modal แจ้งเตือน error ที่สวยงาม
+ */
+function showImportErrorModal(message, errorType, duplicateUsers, duplicateInFile) {
+    const modal = document.getElementById('importErrorModal');
+    const content = document.getElementById('importErrorContent');
+    
+    duplicateUsers = duplicateUsers || [];
+    duplicateInFile = duplicateInFile || [];
+    
+    let contentHtml = '';
+    
+    if (errorType === 'duplicate') {
+        // สร้างรายการ duplicate users
+        let duplicateListHtml = '';
+        
+        if (duplicateUsers.length > 0) {
+            duplicateListHtml += `
+                <div class="mb-3">
+                    <p class="text-sm font-medium text-red-700 mb-2">
+                        <svg class="w-4 h-4 inline mr-1" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                        </svg>
+                        ซ้ำกับข้อมูลในระบบ (${duplicateUsers.length} รายการ):
+                    </p>
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-3 max-h-40 overflow-y-auto">
+                        <ul class="space-y-1">
+                            ${duplicateUsers.map(user => `
+                                <li class="flex items-center gap-2 text-red-700">
+                                    <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                                    </svg>
+                                    <span class="font-medium">${user}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+        
+        if (duplicateInFile.length > 0) {
+            duplicateListHtml += `
+                <div class="mb-3">
+                    <p class="text-sm font-medium text-orange-700 mb-2">
+                        <svg class="w-4 h-4 inline mr-1" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/>
+                        </svg>
+                        ซ้ำภายในไฟล์ Excel (${duplicateInFile.length} รายการ):
+                    </p>
+                    <div class="bg-orange-50 border border-orange-200 rounded-lg p-3 max-h-40 overflow-y-auto">
+                        <ul class="space-y-1">
+                            ${duplicateInFile.map(user => `
+                                <li class="flex items-center gap-2 text-orange-700">
+                                    <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                                    </svg>
+                                    <span class="font-medium">${user}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+        
+        const totalDuplicates = duplicateUsers.length + duplicateInFile.length;
+        
+        contentHtml = `
+            <div class="mb-4">
+                <div class="inline-flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mb-3">
+                    <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                    </svg>
+                </div>
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">พบข้อมูลซ้ำ ${totalDuplicates} รายการ</h4>
+                <p class="text-gray-600 mb-4">ไม่สามารถนำเข้าข้อมูลได้เนื่องจากชื่อผู้ใช้ซ้ำ</p>
+                ${duplicateListHtml}
+                <p class="text-sm text-gray-500 mt-3">กรุณาตรวจสอบและแก้ไขไฟล์ Excel ของคุณ แล้วลองนำเข้าใหม่อีกครั้ง</p>
+            </div>
+        `;
+    } else {
+        contentHtml = `
+            <div class="mb-4">
+                <div class="inline-flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mb-3">
+                    <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h4 class="text-lg font-semibold text-gray-800 mb-2">เกิดข้อผิดพลาด</h4>
+                <p class="text-gray-600">${message || 'เกิดข้อผิดพลาดขณะนำเข้าข้อมูล กรุณาลองใหม่อีกครั้ง'}</p>
+            </div>
+        `;
+    }
+    
+    content.innerHTML = contentHtml;
+    document.getElementById('importErrorBackdrop').classList.remove('hidden');
+    modal.classList.remove('hidden');
+    // ให้แน่ใจว่า modal อยู่บนสุด
+    modal.style.zIndex = '10001';
+}
+
+/**
+ * closeImportErrorModal: ปิด error modal
+ */
+function closeImportErrorModal() {
+    console.log('closeImportErrorModal called');
+    const modal = document.getElementById('importErrorModal');
+    const backdrop = document.getElementById('importErrorBackdrop');
+    
+    if (modal) modal.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+    
+    // ลบ backdrop และคืนสถานะหน้าจอ
+    removeAllBackdrops();
+    
+    // reset form
+    resetImportForm();
+    
+    console.log('closeImportErrorModal completed');
+}
+
+/**
+ * closeImportErrorAndRetry: ปิด error modal และเปิด import modal เพื่อลองใหม่
+ */
+function closeImportErrorAndRetry() {
+    console.log('closeImportErrorAndRetry called');
+    const modal = document.getElementById('importErrorModal');
+    const backdrop = document.getElementById('importErrorBackdrop');
+    
+    if (modal) modal.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+    
+    // ลบ backdrop และคืนสถานะหน้าจอ
+    removeAllBackdrops();
+    
+    // reset form
+    resetImportForm();
+    
+    // เปิด import modal
+    setTimeout(() => {
+        showImportModal();
+    }, 100);
+    
+    console.log('closeImportErrorAndRetry completed');
+}
+
+/**
+ * showImportSuccessModal: แสดง modal แจ้งเตือนสำเร็จพร้อมข้อมูลสรุป
+ */
+function showImportSuccessModal(message, importedCount, totalCount) {
+    const modal = document.getElementById('importSuccessModal');
+    const content = document.getElementById('importSuccessContent');
+    
+    const contentHtml = `
+        <div class="mb-4">
+            <div class="inline-flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mb-3">
+                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <h4 class="text-lg font-semibold text-gray-800 mb-2">นำเข้าข้อมูลสำเร็จ</h4>
+            <p class="text-gray-600 mb-4">${message}</p>
+            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div class="flex items-center justify-center gap-6">
+                    <div class="text-center">
+                        <div class="flex items-center justify-center gap-2 mb-1">
+                            <svg class="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="text-2xl font-bold text-green-700">${importedCount}</span>
+                        </div>
+                        <span class="text-sm text-green-600">รายการที่นำเข้า</span>
+                    </div>
+                    ${totalCount > 0 ? `
+                    <div class="border-l border-green-300 h-12"></div>
+                    <div class="text-center">
+                        <div class="flex items-center justify-center gap-2 mb-1">
+                            <svg class="w-5 h-5 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/>
+                                <path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="text-2xl font-bold text-gray-700">${totalCount}</span>
+                        </div>
+                        <span class="text-sm text-gray-600">รายการทั้งหมด</span>
+                    </div>
+                    ` : ''}
+                </div>
+            </div>
+        </div>
+    `;
+    
+    content.innerHTML = contentHtml;
+    document.getElementById('importSuccessBackdrop').classList.remove('hidden');
+    modal.classList.remove('hidden');
+    modal.style.zIndex = '10001';
+}
+
+/**
+ * closeImportSuccessModal: ปิด success modal
+ */
+function closeImportSuccessModal() {
+    console.log('closeImportSuccessModal called');
+    const modal = document.getElementById('importSuccessModal');
+    const backdrop = document.getElementById('importSuccessBackdrop');
+    
+    if (modal) modal.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+    
+    // ลบ backdrop และคืนสถานะหน้าจอ
+    removeAllBackdrops();
+    
+    console.log('closeImportSuccessModal completed');
+}
+
+// ========================================
+// Data Loading Functions
+// ========================================
+
+/**
+ * loadUsers: โหลดข้อมูล users ใหม่ผ่าน AJAX
+ */
+function loadUsers() {
+    $.ajax({
+        url: window.userRoutes.index,
+        type: "GET",
+        data: {
+            search: $('input[name="search"]').val() || '',
+            role_id: $('input[name="role_id"]').val() || '',
+            status: $('input[name="status"]').val() || '',
+            user_type: $('input[name="user_type"]').val() || '',
+            ajax: true
+        },
+        success: function(data) {
+            // Replace entire table section including pagination
+            $('#userTableSection').html(data);
+            // Re-initialize Lucide icons หลังจากโหลดข้อมูลใหม่ (ใช้ setTimeout เพื่อให้ DOM render เสร็จก่อน)
+            setTimeout(function() {
+                if (window.lucide && typeof window.lucide.replace === 'function') {
+                    window.lucide.replace({ 'stroke-width': 1.5 });
+                }
+                // Re-init Flowbite components ถ้ามี
+                if (typeof initFlowbite === 'function') {
+                    initFlowbite();
+                }
+            }, 50);
+        }
+    });
+}
+
+// ========================================
+// Live Search Initialization
+// ========================================
+
+/**
+ * initLiveSearch: เริ่มต้น Live search functionality
+ */
+function initLiveSearch() {
+    let timer;
+
+    // Live search: ฟัง event keyup บน input ชื่อ "search"
+    $('input[name="search"]').on('keyup', function() {
+        clearTimeout(timer);
+        let query = $(this).val();
+        
+        timer = setTimeout(function() {
+            // อ่านค่า filter ปัจจุบันก่อนส่ง request
+            const role_id = $('input[name="role_id"]').val();
+            const status = $('input[name="status"]').val();
+            const user_type = $('input[name="user_type"]').val();
+
+            $.ajax({
+                url: window.userRoutes.index,
+                type: "GET",
+                data: {
+                    search: query,
+                    role_id: role_id,
+                    status: status,
+                    user_type: user_type,
+                    ajax: true // สำคัญ: แจ้งให้ Controller คืน partial view เท่านั้น (ไม่ส่งทั้งหน้า)
+                },
+                success: function(data) {
+                    // แทนที่ tbody ด้วย partial ที่ Controller คืนมา
+                    $('#userTableBody').html(data);
+
+                    // Re-initialize Lucide icons หลังจากโหลดข้อมูลใหม่ (ใช้ setTimeout เพื่อให้ DOM render เสร็จก่อน)
+                    setTimeout(function() {
+                        if (window.lucide && typeof window.lucide.replace === 'function') {
+                            window.lucide.replace({ 'stroke-width': 1.5 });
+                        }
+                        // Re-init Flowbite components ถ้ามี
+                        if (typeof initFlowbite === 'function') {
+                            initFlowbite();
+                        }
+                    }, 50);
+
+                    // ซ่อน/แสดง pagination เมื่อค้นหาหรือไม่ค้นหา
+                    if (query.length > 0) {
+                        $('#paginationContainer').hide();
+                    } else {
+                        $('#paginationContainer').show();
+                    }
+                }
+            });
+        }, 300); // debounce 300ms เพื่อลดจำนวน request
+    });
+}
+
+// ========================================
+// DOM Ready Initialization
+// ========================================
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Re-init any Flowbite components if available
+    if (typeof initFlowbite !== 'undefined') {
+        initFlowbite();
+    }
+    
+    // Close handler for alerts (delegated)
+    $(document).on('click', '[data-alert-close]', function() {
+        $(this).closest('[data-alert]').remove();
+    });
+    
+    // Initialize live search
+    initLiveSearch();
+});

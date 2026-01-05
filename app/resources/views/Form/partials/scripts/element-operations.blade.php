@@ -1,4 +1,16 @@
 <script>
+    /*
+     * ไฟล์นี้เป็นจุดที่จัดการการเพิ่ม / ลบ / แสดง element บน canvas
+     * - สร้าง object element ค่าเริ่มต้นตาม `type`
+     * - รองรับการวางแบบ drag/drop และการแทรกที่ตำแหน่งเฉพาะ
+     *
+     * หลักการ:
+     * - ตั้งค่า default properties ตามชนิด เพื่อให้ render() แสดงตัวอย่างที่เหมาะสม
+     * - หลังเพิ่มแล้วเรียก `selectElement` เพื่อโฟกัสและเปิด Properties panel
+     */
+
+    // สร้าง element ใหม่ และ push เข้า state.elements
+    // ทำไมต้องตัด logic ตาม type: เพื่อให้ element มีค่าเริ่มต้นที่เหมาะสม (เช่น options สำหรับ radio)
     function addElement(type) {
         const el = {
             id: uid(),
@@ -37,6 +49,7 @@
             el.displayOnly = true;
             el.videoUrl = '';
         }
+        // สำหรับ image_display ให้เปลี่ยน type เป็น image และทำเครื่องหมายเป็น display-only
         if (type === 'image_display') {
             el.type = 'image';
             el.label = '';
@@ -55,8 +68,10 @@
             el.options = ['ตัวเลือกที่ 1', 'ตัวเลือกที่ 2', 'ตัวเลือกที่ 3'];
         }
 
+        // ใส่ element ลง state แล้ว render preview ทันที
         state.elements.push(el);
         render();
+        // เลือก element ที่เพิ่มใหม่เพื่อให้ผู้ใช้ปรับแต่งได้ต่อ
         selectElement(el.id);
     }
 
@@ -118,6 +133,7 @@
             el.options = ['ตัวเลือกที่ 1', 'ตัวเลือกที่ 2', 'ตัวเลือกที่ 3'];
         }
 
+        // แทรก element ลงตำแหน่งที่ระบุ (หรือ append ถ้า index ไม่ถูกต้อง)
         if (typeof index === 'number' && index >= 0 && index <= state.elements.length) {
             state.elements.splice(index, 0, el);
         } else {
@@ -147,6 +163,7 @@
                 selectElement(el.id);
             };
 
+            // รองรับการลาก element มาวางเหนือ card เพื่อ reorder
             div.addEventListener('dragover', (ev) => {
                 ev.preventDefault();
                 div.classList.add('drop-over');
@@ -173,7 +190,8 @@
 
             let content = '';
 
-            if (el.type === 'heading') {
+                        // กรณี heading ให้แสดง contenteditable เพื่อแก้หัวข้อได้โดยตรง
+                        if (el.type === 'heading') {
                 content += `
             <div class="flex justify-between items-start mb-4">
               <div class="flex items-center gap-3">
@@ -204,6 +222,8 @@
             </div>
           `;
 
+                // กรณี paneldynamic: แสดงตัวอย่างหลายชุด (instances) ตาม panelCount
+                // และแสดงพื้นที่รับ drop เฉพาะสำหรับเพิ่ม child element
                 content += `<div class="pl-6 pointer-events-auto space-y-3">`;
                 const instances = el.panelCount || 1;
                 for (let pi = 0; pi < instances; pi++) {
@@ -221,10 +241,12 @@
                     content += `</div>`;
                     content += `</div>`;
                 }
+                // drop zone ของ panel: รองรับทั้งการย้าย card และการเพิ่ม child ใหม่จาก toolbox
                 content +=
                     `<div class="mt-3 p-3 border-dashed border-2 border-gray-100 rounded text-center text-sm text-gray-500" data-panel-drop="${el.id}" ondragover="event.preventDefault(); this.classList.add('ring-2','ring-blue-300');" ondragleave="this.classList.remove('ring-2','ring-blue-300');" ondrop="(function(ev){ ev.preventDefault(); ev.stopPropagation(); this.classList.remove('ring-2','ring-blue-300'); const moved = ev.dataTransfer.getData('move-card'); if (moved) { moveCardToPanel(moved, '${el.id}'); return } const type = ev.dataTransfer.getData('type'); if (type) addChildElement('${el.id}', type); }).call(this,event)">ลากเครื่องมือจากกล่องเครื่องมือมาวางที่นี่ เพื่อเพิ่มเป็นคำถามย่อยในชุด</div>`;
                 content += `</div>`;
 
+                // ใส่ HTML ของ panel ลงใน DOM
                 div.innerHTML = content;
                 dropZone.appendChild(div);
                 lucide.createIcons();
@@ -351,6 +373,7 @@
             div.innerHTML = content;
             dropZone.appendChild(div);
 
+            // ผูก event สำหรับ heading ที่เป็น contenteditable: อัพเดตค่า label ทันที
             if (el.type === 'heading') {
                 const headingNode = div.querySelector('.heading-edit');
                 if (headingNode) {
@@ -378,6 +401,7 @@
                 }
             }
 
+            // ถ้ามี drag-handle ให้ตั้งค่า draggable และโพรเซสการลาก
             const cardHandle = div.querySelector('.drag-handle');
             if (cardHandle) {
                 cardHandle.draggable = true;

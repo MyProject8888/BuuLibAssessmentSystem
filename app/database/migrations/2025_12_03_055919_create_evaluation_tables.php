@@ -33,7 +33,7 @@ return new class extends Migration
 
         // สร้างตาราง Form_Status (ต้องมาก่อนตาราง Form เพราะเป็น FK)
         Schema::create('Form_Status', function (Blueprint $table) {
-            $table->integer('Status_id')->autoIncrement();
+            $table->integer('Status_id');
             $table->text('Status_name');
             $table->primary('Status_id');
         });
@@ -54,7 +54,7 @@ return new class extends Migration
             $table->string('course', 16)->nullable()->comment('uuidของคอสระบบอบรม');
 
             $table->primary('Form_id');
-            $table->unique('Form_uuid');
+            // $table->unique('Form_uuid');
             $table->index('Form_status');
             $table->foreign('Form_status')->references('Status_id')->on('Form_Status');
             $table->foreign('User_id')->references('User_id')->on('User')->onDelete('cascade');
@@ -70,17 +70,17 @@ return new class extends Migration
         });
 
         // สร้างตาราง Question
-        Schema::create('Question', function (Blueprint $table) {
-            $table->integer('Question_id')->autoIncrement()->comment('ไอดีรายละเอียด');
-            $table->integer('Form_id')->comment('ไอดีแบบประเมิน');
-            $table->enum('Question_type', ['text', 'radio', 'checkbox', 'dropdown'])->comment('(text/radio/checkbox/rating)');
-            $table->text('Question_text')->comment('ข้อความคำถาม');
-            $table->string('Question_required', 1)->default('0')->comment('0, 1 (ต้องตอบ, ไม่จำเป็นต้องตอบ)');
+        // Schema::create('Question', function (Blueprint $table) {
+        //     $table->integer('Question_id')->autoIncrement()->comment('ไอดีรายละเอียด');
+        //     $table->integer('Form_id')->comment('ไอดีแบบประเมิน');
+        //     $table->enum('Question_type', ['text', 'radio', 'checkbox', 'dropdown'])->comment('(text/radio/checkbox/rating)');
+        //     $table->text('Question_text')->comment('ข้อความคำถาม');
+        //     $table->string('Question_required', 1)->default('0')->comment('0, 1 (ต้องตอบ, ไม่จำเป็นต้องตอบ)');
 
-            $table->primary('Question_id');
-            $table->foreign('Form_id')->references('Form_id')->on('Form')->onDelete('cascade');
-            $table->index('Form_id');
-        });
+        //     $table->primary('Question_id');
+        //     $table->foreign('Form_id')->references('Form_id')->on('Form')->onDelete('cascade');
+        //     $table->index('Form_id');
+        // });
 
         // สร้างตาราง Choice
         // Schema::create('Choice', function (Blueprint $table) {
@@ -113,14 +113,14 @@ return new class extends Migration
         Schema::create('Answers', function (Blueprint $table) {
             $table->integer('Answer_id')->autoIncrement()->comment('ไอดีของคำตอบ');
             $table->integer('Response_id')->comment('การทำแบบประเมิไหนใครทำ');
-            $table->integer('Question_id')->nullable()->comment('คำถามไหน');
+            // $table->integer('Question_id')->nullable()->comment('คำถามไหน');
             $table->text('Answer_text')->comment('คำตอบแบบพิมพ์เอง');
 
             $table->primary('Answer_id');
             $table->foreign('Response_id')->references('Response_id')->on('Response')->onDelete('cascade');
-            $table->foreign('Question_id')->references('Question_id')->on('Question')->onDelete('cascade');
+            // $table->foreign('Question_id')->references('Question_id')->on('Question')->onDelete('cascade');
             $table->index('Response_id');
-            $table->index('Question_id');
+            // $table->index('Question_id');
         });
     }
 
@@ -129,11 +129,12 @@ return new class extends Migration
         Schema::dropIfExists('Answers');
         Schema::dropIfExists('Response');
         // Schema::dropIfExists('Choice');
-        Schema::dropIfExists('Question');
+        // Schema::dropIfExists('Question');
         Schema::dropIfExists('Form_Role_Assignment');
         Schema::dropIfExists('Form');
         Schema::dropIfExists('User');
         Schema::dropIfExists('Role');
+        Schema::dropIfExists('Form_Status');
     }
 };
 

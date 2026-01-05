@@ -19,7 +19,7 @@ class ResponseController extends Controller
                 ->where('Form_status', 1)
                 ->firstOrFail();
             echo "<script>";
-            echo "console.log(" . json_encode($form) . ");";
+            echo "console.log(" . "dfdsf" . json_encode($form) . ");";
             echo "</script>";
             // 2. redirect ไป หน้าทำแบบประเมิน
             return redirect()->route('Form.take', [
@@ -28,7 +28,7 @@ class ResponseController extends Controller
             ]);
         } catch (\Exception $e) {
             return response()->json([
-                'status' => 'invalid',  // <--- ระบบประเมินเช็คคำนี้
+                'status' => 'database issue or someting',  // <--- ระบบประเมินเช็คคำนี้
                 'message' => $e->getMessage(),
             ], 404);
         }
@@ -59,7 +59,7 @@ class ResponseController extends Controller
 
         // 1. ลองคำนวณลายเซ็นดูเอง
         $myCalcSig = hash_hmac('sha256', $dataString, $secret);
-
+        dd($myCalcSig);
         // 2. เทียบว่าตรงกันไหม
         if (hash_equals($myCalcSig, $userSig)) {
             // --- ผ่าน! ---

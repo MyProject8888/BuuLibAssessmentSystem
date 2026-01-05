@@ -19,10 +19,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         DB::table('Form_Status')->insert([
-            ['id ' => 0, 'Status_name' => 'inactive'],
-            ['id ' => 1, 'Status_name' => 'active'],
-            ['id ' => 2, 'Status_name' => 'pending'],
-            ['id ' => 3, 'Status_name' => 'draft'],
+            ['Status_id' => 0, 'Status_name' => 'inactive'],
+            ['Status_id' => 1, 'Status_name' => 'active'],
+            ['Status_id' => 2, 'Status_name' => 'pending'],
+            ['Status_id' => 3, 'Status_name' => 'draft'],
         ]);
 
         // Mock Users

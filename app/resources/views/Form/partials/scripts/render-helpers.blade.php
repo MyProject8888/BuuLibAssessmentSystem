@@ -1,5 +1,13 @@
 <script>
-    // Render a preview HTML for a single child element (used inside panels)
+    /*
+     * ฟังก์ชันช่วย render HTML ของ element ย่อย (ใช้ภายใน panel)
+     * - `c`: object element
+     * - `displayNum`: หมายเลขที่ใช้แสดง badge (เช่น 1.1, 1.2)
+     * - `parentId`: id ของ panel ที่เป็น parent (ถ้ามี) — ใช้เพื่อผูกปุ่ม move/duplicate/delete ให้ถูก context
+     *
+     * ทำไมต้องแยก: เพื่อให้สามารถ reuse โค้ดการสร้าง preview สำหรับทั้ง panel ชั้นบนและ nested panels
+     * วิธี: คืน string HTML ที่เป็นตัวอย่างของแต่ละชนิด element โดยใช้ค่าใน `c` เป็นข้อมูล
+     */
     function renderChildPreview(c, displayNum, parentId) {
         if (!c) return '';
         var s = '';
@@ -28,6 +36,7 @@
         else s +=
             `<button class="p-1 hover:bg-red-50 rounded text-red-500" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
         s += `</div></div>`;
+        // แสดงตัวอย่าง input ตามชนิด โดยไม่อนุญาตให้ผู้ใช้โต้ตอบ (disabled)
         s += `<div class="pl-4 pointer-events-none opacity-80">`;
         if (c.type === 'text') s +=
             `<input type="text" class="w-full border-b border-gray-300 py-2 bg-transparent text-gray-600 placeholder-gray-300" placeholder="${c.placeholder||'คำตอบของคุณ...'}" disabled>`;
@@ -93,7 +102,14 @@
         return s;
     }
 
-    // Render a full panel card (used for top-level and nested panels)
+    /*
+     * สร้าง HTML ของ panel ทั้งก้อน (top-level หรือ nested)
+     * - `panel`: object paneldynamic
+     * - `prefix`: หมายเลข prefix สำหรับแสดงลำดับ (เช่น 1, 1.1, 1.2)
+     * - อาร์กิวเมนต์ที่สาม (parentArg) จะถูกส่งเมื่อเป็น panel ย่อย เพื่อผูกปุ่ม move/duplicate/delete ให้เรียก moveChild/duplicateChildElement
+     *
+     * ทำไมต้องแยกเป็นฟังก์ชัน: เพื่อให้สามารถเรียกใช้ซ้ำสำหรับ nested panels และคำนวณ prefix ได้ถูกต้อง
+     */
     function renderPanelHTML(panel, prefix) {
         var html = '';
         html +=

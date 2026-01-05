@@ -1,5 +1,19 @@
 <script>
-    // Helper: find the nearest enclosing paneldynamic for a given id
+    /*
+     * ไฟล์นี้ควบคุมแผง Properties (ด้านขวา) ของตัวแก้แบบฟอร์ม
+     * - ทำหน้าที่เลือก element ที่อยู่บน canvas และโชว์/แก้ไขคุณสมบัติ
+     * - ผูกค่า input ในแผงเข้ากับโครงข้อมูล `state.elements`
+     * - มีการจัดการกลุ่มพิเศษ (options, rating, slider, image, video, paneldynamic)
+     *
+     * หลักการ/เหตุผล:
+     * - แยกการหา element กับการอัพเดต UI ออกจากกัน (find* functions + render())
+     * - อัพเดตข้อมูลทันทีแล้วเรียก `render()` เพื่อให้ preview และ JSON สอดคล้องกัน
+     * - มีการป้องกันกรณีไม่มีการเลือก (ซ่อน panel และปิดปุ่ม FAB)
+     */
+
+    // หา paneldynamic ที่ครอบ element ปัจจุบันไว้
+    // ทำไมต้องมี: เพราะ element ภายใน panel ต้องอัปเดตการตั้งค่าของ panel ที่ครอบอยู่
+    // วิธีทำงาน: เรียก helper ที่คืนทั้ง el และ parent แล้ววนขึ้นไปหา parent.type === 'paneldynamic'
     function findPanelForId(id) {
         const found = findElementRecursiveWithParent(id);
         if (!found) return null;
@@ -13,6 +27,9 @@
         return null;
     }
 
+    // เลือก element เพื่อแสดงค่าใน Properties panel
+    // ทำไม: เพื่อให้ผู้ใช้แก้ค่า label/placeholder/options และให้ข้อมูลใน state อัปเดตตาม
+    // วิธี: หา element ที่ถูกเลือก แล้วเติมค่า input ต่าง ๆ ใน panel จาก `el` จากนั้นผูก event listener
     function selectElement(id) {
         selectedId = id;
         const found = findElementRecursiveWithParent(id);
@@ -45,6 +62,8 @@
         propRequired.checked = !!el.required;
         propRequired.disabled = false;
 
+        // ถ้าเป็น element ที่มีตัวเลือก ให้แสดง editor ของตัวเลือก
+        // ทำไม: เพื่อให้แก้ข้อความตัวเลือกได้ทันทีและเก็บลงใน `el.options`
         if (['radio', 'checkbox', 'select', 'multiselect', 'ranking'].includes(el.type)) {
             optionsGroup.classList.remove('hidden');
             renderOptionsEditor(el);
@@ -68,6 +87,8 @@
             sliderGroup.classList.add('hidden');
         }
 
+        // จัดการกรณี image: แสดง preview ของภาพและปุ่มลบ
+        // เพราะภาพถูกเก็บเป็น array ใน `el.options`
         if (el.type === 'image') {
             imageUploadGroup.classList.remove('hidden');
             el.options = el.options || [];
@@ -81,6 +102,7 @@
                 del.className = 'absolute top-1 right-1 bg-white rounded-full p-1 shadow';
                 del.innerHTML =
                     '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
+                // เมื่อกดลบรูป: เอาออกจาก array แล้ว render ใหม่
                 del.addEventListener('click', (ev) => {
                     ev.stopPropagation();
                     el.options.splice(idx, 1);
@@ -115,6 +137,8 @@
             imageUploadGroup.classList.add('hidden');
         }
 
+        // ถ้าเป็น paneldynamic ให้แสดงการตั้งค่า panel (จำนวนชุด, เพิ่ม/ลบ)
+        // เพราะ paneldynamic มีพฤติกรรมและ properties เฉพาะ เช่น panelCount, allowAdd
         if (el.type === 'paneldynamic') {
             panelSettingsGroup.classList.remove('hidden');
             propPanelCount.value = el.panelCount || 1;
@@ -126,6 +150,7 @@
             panelSettingsGroup.classList.add('hidden');
         }
 
+        // ผูก input ของ panel settings เข้ากับโครงข้อมูลจริง
         propPanelCount?.addEventListener('change', (ev) => {
             const p = findPanelForId(selectedId) || findElementRecursive(selectedId);
             if (!p) return;

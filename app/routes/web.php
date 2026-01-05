@@ -115,6 +115,9 @@ Route::get('/userform', [UserFormController::class, 'index'])->name('user.form')
 // Route to display responses for a specific form (clicking a form should go here)
 Route::get('/Form/{uuid}/users', [UserFormController::class, 'index'])->name('Form.users');
 
+// check form for training assess
+Route::get('/check', [ResponseController::class, 'check'])->name('check.training');
+Route::get('/checkSigned', [ResponseController::class, 'checkSigned'])->name('check.training2');
 Route::get('/training', function () {
     return redirect()->away('http://dekjummum.buu.in.th:8310/historyenrollment');
 });

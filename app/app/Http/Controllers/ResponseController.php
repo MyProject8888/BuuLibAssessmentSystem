@@ -8,31 +8,30 @@ use Illuminate\Http\Request;
 
 class ResponseController extends Controller
 {
-    public function show(Request $request, $uuid)
+    public function check(Request $request)
     {
+        $enrollmentId = $request->query('enrollment_id');
+        $courseUuid = $request->query('course_uuid'); // หรือมาจากการ query
 
-        // 1. ลอง Query ดูเองเลย (ถ้าไม่เจอให้ Fail)
-        // วิธีนี้ชัวร์กว่า Auto Binding ในกรณีที่ Model config ไม่ถูก
-        // dd($request->ip());
-        /*$param = http_build_query([
-            'ref_enrollment_id' => $enrollment->enrollment_id, // ส่ง ID นี้ไปอ้างอิง
-            // อาจจะส่ง hash เพื่อความปลอดภัยด้วยก็ได้
-        ]);*/
-        // อบรมดึง $url = "https://dekjummum.buu.in.th:8320/form/view/{$targetFormId}?{$param}";
-        $form = Form::where('Form_uuid', $uuid)->first();
-
-        // 2. เช็คว่าเจอไหม
-        if (!$form) {
-            // ถ้าไม่เจอ ให้ return error หรือ 404 แบบ Custom
-            return "Error: ไม่พบแบบประเมินที่มี UUID: " . $uuid;
-            // หรือจะใช้ abort(404);
+        try {
+            // 1. หาแบบประเมินที่ถูกต้องจาก course
+            $form = Form::where('course', $courseUuid)
+                ->where('Form_status', 1)
+                ->firstOrFail();
+            echo "<script>";
+            echo "console.log(" . json_encode($form) . ");";
+            echo "</script>";
+            // 2. redirect ไป หน้าทำแบบประเมิน
+            return redirect()->route('Form.take', [
+                'uuid'     => $form->Form_uuid,
+                'enrollment_id' => $enrollmentId,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'invalid',  // <--- ระบบประเมินเช็คคำนี้
+                'message' => $e->getMessage(),
+            ], 404);
         }
-
-        // 3. รับค่า ref_enrollment_id (เหมือนเดิม)
-        $refId = $request->query('enrollment');
-
-        // 4. ส่งไปหน้า View
-        return view('welcome', compact('form', 'refId'));
     }
 
     public function store(Request $request, Form $form)
@@ -51,4 +50,39 @@ class ResponseController extends Controller
 
         // return redirect()->back()->with('success', 'Test ผ่าน!');
     }
+
+    public function checkSigned(Request $request)
+    {
+        $dataString = $request->query('data'); // รับค่า "55|abc-123"
+        $userSig = $request->query('sig');     // รับลายเซ็นที่ส่งมา
+        $secret = env('CROSS_SYSTEM_SECRET');  // รหัสลับ (ต้องตรงกับ TMS)
+
+        // 1. ลองคำนวณลายเซ็นดูเอง
+        $myCalcSig = hash_hmac('sha256', $dataString, $secret);
+
+        // 2. เทียบว่าตรงกันไหม
+        if (hash_equals($myCalcSig, $userSig)) {
+            // --- ผ่าน! ---
+            // แปลว่าข้อมูลนี้มาจาก TMS จริงๆ และไม่ได้ถูกแก้
+            list($enrollmentId, $courseUuid) = explode('|', $dataString);
+
+            $form = Form::where('course', $courseUuid)
+                ->where('Form_status', 1)
+                ->firstOrFail();
+
+            return redirect()->route('Form.take', [
+                'uuid'     => $form->Form_uuid,
+                'enrollment_id' => $enrollmentId,
+            ]);
+        } else {
+            // --- ไม่ผ่าน! ---
+            // User อาจจะแอบแก้เลข 55 เป็น 56 ทำให้ลายเซ็นไม่ตรง
+            abort(403, 'ลิงก์ปลอม หรือถูกแก้ไขข้อมูล');
+        }
+    }
 }
+ /*$param = http_build_query([
+            'ref_enrollment_id' => $enrollment->enrollment_id, // ส่ง ID นี้ไปอ้างอิง
+            // อาจจะส่ง hash เพื่อความปลอดภัยด้วยก็ได้
+        ]);*/
+        // อบรมดึง $url = "https://dekjummum.buu.in.th:8320/form/view/{$targetFormId}?{$param}";

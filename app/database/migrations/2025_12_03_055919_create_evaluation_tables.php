@@ -13,6 +13,7 @@ return new class extends Migration
         Schema::create('Role', function (Blueprint $table) {
             $table->integer('Role_id')->autoIncrement()->comment('หมายเลขของโรล');
             $table->string('Role_name', 20)->comment('ชื่อของโรล');
+            $table->primary('Role_id');
         });
 
         // สร้างตาราง User
@@ -27,6 +28,14 @@ return new class extends Migration
             $table->dateTime('User_created_at')->useCurrent();
 
             $table->foreign('Role_id')->references('Role_id')->on('Role');
+            $table->primary('User_id');
+        });
+
+        // สร้างตาราง Form_Status (ต้องมาก่อนตาราง Form เพราะเป็น FK)
+        Schema::create('Form_Status', function (Blueprint $table) {
+            $table->integer('Status_id')->autoIncrement();
+            $table->text('Status_name');
+            $table->primary('Status_id');
         });
 
         // สร้างตาราง Form
@@ -41,8 +50,13 @@ return new class extends Migration
             $table->dateTime('Form_create_at')->comment('วันที่สร้าง');
             $table->integer('User_id')->comment('ผู้สร้าง แบบประเมิน');
             $table->integer('Form_view_count')->comment('จำนวนผู้ทำ');
-            $table->json('Form_json')->nullable();
+            $table->json('Form_json')->nullable()->comment('ออกแบบแบบประเมิน');
+            $table->string('course', 16)->nullable()->comment('uuidของคอสระบบอบรม');
 
+            $table->primary('Form_id');
+            $table->unique('Form_uuid');
+            $table->index('Form_status');
+            $table->foreign('Form_status')->references('Status_id')->on('Form_Status');
             $table->foreign('User_id')->references('User_id')->on('User')->onDelete('cascade');
         });
 
@@ -63,7 +77,9 @@ return new class extends Migration
             $table->text('Question_text')->comment('ข้อความคำถาม');
             $table->string('Question_required', 1)->default('0')->comment('0, 1 (ต้องตอบ, ไม่จำเป็นต้องตอบ)');
 
+            $table->primary('Question_id');
             $table->foreign('Form_id')->references('Form_id')->on('Form')->onDelete('cascade');
+            $table->index('Form_id');
         });
 
         // สร้างตาราง Choice
@@ -86,9 +102,11 @@ return new class extends Migration
             $table->string('ip_address', 45)->nullable()->comment('IP ของเครื่องที่ทำฟอร์ม'); // new
             $table->char('enroll', 50)->nullable()->comment('enroll'); // new
 
+            $table->primary('Response_id');
             $table->foreign('User_id')->references('User_id')->on('User')->onDelete('cascade');
             $table->foreign('Form_id')->references('Form_id')->on('Form')->onDelete('cascade');
             $table->index('guest_identifier');
+            $table->index('Form_id');
         });
 
         // สร้างตาราง Answers
@@ -98,8 +116,11 @@ return new class extends Migration
             $table->integer('Question_id')->nullable()->comment('คำถามไหน');
             $table->text('Answer_text')->comment('คำตอบแบบพิมพ์เอง');
 
+            $table->primary('Answer_id');
             $table->foreign('Response_id')->references('Response_id')->on('Response')->onDelete('cascade');
             $table->foreign('Question_id')->references('Question_id')->on('Question')->onDelete('cascade');
+            $table->index('Response_id');
+            $table->index('Question_id');
         });
     }
 

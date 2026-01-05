@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Log;   // Log: บันทึกข้อคว�
 use Illuminate\Support\Facades\Hash;  // Hash: เข้ารหัสรหัสผ่าน (ไม่ได้ใช้ในไฟล์นี้แต่นำเข้าไว้)
 use Illuminate\Support\Str;            // Str: ฟังก์ชันช่วยเหลือเกี่ยวกับสตริง (เช่น random())
 use Carbon\Carbon;                      // Carbon: จัดการวันที่และเวลาแบบละเอียด (timezone, format)
+use Illuminate\Support\Facades\Http;
 
 /**
  * SurveyController - คอนโทรลเลอร์หลักสำหรับจัดการแบบฟอร์ม/แบบประเมิน
@@ -677,7 +678,7 @@ class SurveyController extends Controller
      * คืออะไร: โหลด JSON โครงสร้างจาก `Form_json` ถ้ามี แล้วส่งไปยัง view สำหรับการกรอก
      * ทำไม: เพื่อแยกหน้าดีไซน์กับหน้ากรอกออกจากกัน และให้หน้า take ใช้งานข้อมูลที่เก็บไว้
      */
-    public function take($uuid)
+    public function take(Request $request, $uuid)
     {
         // เตรียมค่าร่วมสำหรับคำขอแบบ take (โหลด form ตาม uuid ไว้ล่วงหน้า)
         $this->initRequestContext(request(), $uuid);

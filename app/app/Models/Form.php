@@ -22,6 +22,7 @@ class Form extends Model
         'User_id',
         'Form_view_count',
         'Form_json',
+        'course',
     ];
 
     // แปลง JSON อัตโนมัติเวลาดึงข้อมูล

@@ -51,8 +51,8 @@
                             @forelse($__roles as $r)
                                 <option value="{{ $r->Role_name }}">{{ $r->Role_name }}</option>
                             @empty
-                                <option value="student">นักศึกษา</option>
-                                <option value="staff">บุคลากร</option>
+                                {{-- <option value="student">นักศึกษา</option>
+                                <option value="staff">บุคลากร</option> --}}
                             @endforelse
                     </select>
                 </div>

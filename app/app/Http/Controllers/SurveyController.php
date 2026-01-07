@@ -137,6 +137,24 @@ class SurveyController extends Controller
      */
     private function ensureFormStatusUpToDate($form)
     {
+        // ไม่อัปเดตสถานะอัตโนมัติถ้าเป็นแบบร่าง (status = 3)
+        $currentStatus = (int)($form->Form_status ?? 0);
+        if ($currentStatus === 3) {
+            // คืนค่าสถิติพื้นฐานโดยไม่ปรับสถานะ
+            try {
+                $participantsCount = ResponseModel::where('Form_id', $form->Form_id)->count();
+            } catch (\Exception $e) {
+                $participantsCount = $form->Form_view_count ?? 0;
+            }
+            $limit = intval($form->Form_limit ?? 0);
+            return [
+                'participantsCount' => $participantsCount,
+                'limit' => $limit,
+                'closedByLimit' => false,
+                'closedByTime' => false,
+            ];
+        }
+        
         try {
             $participantsCount = ResponseModel::where('Form_id', $form->Form_id)->count();
         } catch (\Exception $e) {
@@ -340,7 +358,8 @@ class SurveyController extends Controller
                 if ($sf === 'active') {
                     $query->where('Form_status', 1);
                 } elseif ($sf === 'pending') {
-                    $query->where('Form_status', 2);
+                    // Treat both 2 and 3 as pending/rad (draft or pending)
+                    $query->whereIn('Form_status', [2, 3]);
                 } elseif ($sf === 'inactive') {
                     $query->whereNotIn('Form_status', [1, 2]);
                 }
@@ -378,8 +397,8 @@ class SurveyController extends Controller
             $statusStats = $statsQuery->selectRaw('
                 count(*) as total,
                 sum(case when Form_status = 1 then 1 else 0 end) as active,
-                sum(case when Form_status = 2 then 1 else 0 end) as pending,
-                sum(case when Form_status != 1 and Form_status != 2 then 1 else 0 end) as inactive
+                sum(case when Form_status = 2 or Form_status = 3 then 1 else 0 end) as pending,
+                sum(case when Form_status != 1 and Form_status != 2 and Form_status != 3 then 1 else 0 end) as inactive
             ')->first();
 
             $perPage = $request->input('per_page', 12);
@@ -402,9 +421,9 @@ class SurveyController extends Controller
                 // แปลงค่าเลขใน Form_status ให้เป็นสตริงสถานะที่หน้า view ใช้
                 $status = 'inactive';
                 if (isset($f->Form_status)) {
-                    // 1 = active, 2 = draft/pending, anything else = inactive
+                    // 1 = active, 2 or 3 = draft/pending, anything else = inactive
                     if ((int) $f->Form_status === 1) $status = 'active';
-                    elseif ((int) $f->Form_status === 2) $status = 'pending';
+                    elseif ((int) $f->Form_status === 2 || (int) $f->Form_status === 3) $status = 'pending';
                     else $status = 'inactive';
                 }
 
@@ -581,9 +600,14 @@ class SurveyController extends Controller
 
         // ตั้งค่าเริ่มต้นที่เหมาะสมสำหรับคอลัมน์ที่จำเป็น
         // คืออะไร: แปลงสถานะจากสตริงที่ frontend ส่ง ('active'/'draft') เป็นค่าตัวเลขที่เก็บใน DB
-        // ทำไม: ฐานข้อมูลใช้ค่าตัวเลข (1=active, 2=draft) เพื่อให้ง่ายต่อการเช็กและคิวรี
+        // ทำไม: ฐานข้อมูลใช้ค่าตัวเลข (1=active, 3=draft) เพื่อให้ง่ายต่อการเช็กและคิวรี
         $statusStr = strtolower($payload['status'] ?? ($request->input('status') ?? 'draft'));
-        $statusNum = ($statusStr === 'active') ? 1 : 2; // 1 = active, 2 = draft/pending
+        $statusNum = ($statusStr === 'active') ? 1 : 3; // 1 = active, 3 = draft
+        
+        // เพิ่ม [ร่าง] นำหน้าชื่อแบบประเมินถ้าเป็นแบบร่าง
+        if ($statusNum === 3 && strpos($title, '[ร่าง]') !== 0) {
+            $title = '[ร่าง] ' . $title;
+        }
 
         // ปรับรูปแบบวันที่ที่เข้ามาให้เป็นค่าที่จะเก็บในฐานข้อมูล
         // คืออะไร: ถ้าลูกค้าส่ง startDate/endDate มา จะพยายามแปลงเป็นเวลา Asia/Bangkok

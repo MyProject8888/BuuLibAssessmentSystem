@@ -59,7 +59,6 @@ class ResponseController extends Controller
 
         // 1. ลองคำนวณลายเซ็นดูเอง
         $myCalcSig = hash_hmac('sha256', $dataString, $secret);
-        dd($myCalcSig);
         // 2. เทียบว่าตรงกันไหม
         if (hash_equals($myCalcSig, $userSig)) {
             // --- ผ่าน! ---
@@ -70,9 +69,9 @@ class ResponseController extends Controller
                 ->where('Form_status', 1)
                 ->firstOrFail();
 
+            dd('enrollmentId: ' . $enrollmentId . ', form UUID: ' . $form->Form_uuid);
             return redirect()->route('Form.take', [
                 'uuid'     => $form->Form_uuid,
-                'enrollment_id' => $enrollmentId,
             ]);
         } else {
             // --- ไม่ผ่าน! ---
@@ -84,5 +83,6 @@ class ResponseController extends Controller
  /*$param = http_build_query([
             'ref_enrollment_id' => $enrollment->enrollment_id, // ส่ง ID นี้ไปอ้างอิง
             // อาจจะส่ง hash เพื่อความปลอดภัยด้วยก็ได้
-        ]);*/
+        ]);
+        redirect 'enrollment_id' => $enrollmentId,*/
         // อบรมดึง $url = "https://dekjummum.buu.in.th:8320/form/view/{$targetFormId}?{$param}";

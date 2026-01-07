@@ -598,12 +598,11 @@ class SurveyController extends Controller
         // ใช้ User ID ที่มาจาก request (ผู้ล็อกอิน) ถ้าไม่มีให้ใช้ 1 เป็นค่าเริ่มต้น
         $userId = $this->currentUserId ?: 1;
 
-        // ตั้งค่าเริ่มต้นที่เหมาะสมสำหรับคอลัมน์ที่จำเป็น
-        // คืออะไร: แปลงสถานะจากสตริงที่ frontend ส่ง ('active'/'draft') เป็นค่าตัวเลขที่เก็บใน DB
-        // ทำไม: ฐานข้อมูลใช้ค่าตัวเลข (1=active, 3=draft) เพื่อให้ง่ายต่อการเช็กและคิวรี
+        // อ่านสถานะจาก frontend (active/draft)
         $statusStr = strtolower($payload['status'] ?? ($request->input('status') ?? 'draft'));
+        // ค่าเริ่มต้น: draft -> 3
         $statusNum = ($statusStr === 'active') ? 1 : 3; // 1 = active, 3 = draft
-        
+
         // เพิ่ม [ร่าง] นำหน้าชื่อแบบประเมินถ้าเป็นแบบร่าง
         if ($statusNum === 3 && strpos($title, '[ร่าง]') !== 0) {
             $title = '[ร่าง] ' . $title;
@@ -642,6 +641,24 @@ class SurveyController extends Controller
             }
         } else {
             $endDate = null;
+        }
+
+        // If the user requested "active" but the start date is in the future,
+        // store the form as pending (2) so the automatic opener can activate it
+        // when the start time arrives. This prevents a form being immediately
+        // marked active even though its start is scheduled later.
+        if ($statusStr === 'active') {
+            try {
+                $startCheck = Carbon::parse($startDate, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                if ($startCheck->gt($this->nowLocal)) {
+                    $statusNum = 2; // pending/scheduled
+                } else {
+                    $statusNum = 1; // active now
+                }
+            } catch (\Exception $e) {
+                // fallback to requested status (active)
+                $statusNum = 1;
+            }
         }
 
         $form = Form::create([
@@ -929,5 +946,223 @@ class SurveyController extends Controller
         $form = $this->currentForm;
 
         return view('Form.AlertPage.Alert', ['variant' => 'role', 'form' => $form]);
+    }
+
+    /**
+     * แสดงหน้าแก้ไขแบบประเมิน (reuse builder view)
+     */
+    public function edit(Request $request, $uuid)
+    {
+        $this->initRequestContext($request, $uuid);
+        $form = $this->currentForm ?: Form::where('Form_uuid', $uuid)->firstOrFail();
+
+        // permission check similar to Subdashboard: Super Admin can edit all; Admin can edit own (not Super Admin's)
+        $currentUser = Auth::user();
+        $currentUserRole = optional($currentUser)->role->Role_name ?? null;
+        $formOwnerRole = optional(optional($form)->user)->role->Role_name ?? null;
+
+        $canEdit = false;
+        if ($currentUserRole === 'Super Admin') {
+            $canEdit = true;
+        } elseif ($currentUserRole === 'Admin') {
+            if ($form && $form->User_id === ($currentUser->User_id ?? null) && $formOwnerRole !== 'Super Admin') {
+                $canEdit = true;
+            }
+        }
+
+        // Lock editing if there are existing responses
+        try {
+            $respondents = ResponseModel::where('Form_id', $form->Form_id)->count();
+        } catch (\Exception $e) {
+            $respondents = 0;
+        }
+        if ($respondents > 0) $canEdit = false;
+
+        if (!$canEdit) {
+            return redirect()->back()->with('error', 'คุณไม่มีสิทธิ์แก้ไขแบบประเมินนี้');
+        }
+
+        // prepare payload for builder view
+        $json = $form->Form_json;
+        if (!is_array($json) || empty($json)) {
+            $json = [
+                'title' => $form->Form_name ?? 'Untitled Survey',
+                'description' => '',
+                'pages' => [
+                    ['name' => 'หน้าที่ 1', 'elements' => []]
+                ]
+            ];
+        }
+
+        return view('Form/Create-survey', ['formModel' => $form, 'survey' => $json]);
+    }
+
+    /**
+     * บันทึกการแก้ไขแบบประเมิน
+     */
+    public function update(Request $request, $uuid)
+    {
+        $this->initRequestContext($request, $uuid);
+        $form = $this->currentForm ?: Form::where('Form_uuid', $uuid)->firstOrFail();
+
+        // basic permission check (reuse same logic as edit)
+        $currentUser = Auth::user();
+        $currentUserRole = optional($currentUser)->role->Role_name ?? null;
+        $formOwnerRole = optional(optional($form)->user)->role->Role_name ?? null;
+        $canEdit = false;
+        if ($currentUserRole === 'Super Admin') {
+            $canEdit = true;
+        } elseif ($currentUserRole === 'Admin') {
+            if ($form && $form->User_id === ($currentUser->User_id ?? null) && $formOwnerRole !== 'Super Admin') {
+                $canEdit = true;
+            }
+        }
+        try {
+            $respondents = ResponseModel::where('Form_id', $form->Form_id)->count();
+        } catch (\Exception $e) {
+            $respondents = 0;
+        }
+        if ($respondents > 0) $canEdit = false;
+        if (!$canEdit) {
+            return response()->json(['error' => 'forbidden', 'message' => 'คุณไม่มีสิทธิ์แก้ไขแบบประเมินนี้'], 403);
+        }
+
+        $payload = $request->json()->all() ?: $request->all();
+        $title = $payload['title'] ?? ($request->input('title') ?? $form->Form_name);
+        $description = $payload['description'] ?? ($request->input('description') ?? ($form->Form_json['description'] ?? ''));
+        $pages = $payload['pages'] ?? ($request->input('pages') ?? ($form->Form_json['pages'] ?? null));
+        $elements = $payload['elements'] ?? ($request->input('elements') ?? ($form->Form_json['elements'] ?? null));
+
+        // validation: title + at least one question
+        if (trim((string)$title) === '') {
+            return response()->json(['error' => 'Title is required'], 422);
+        }
+
+        $formJson = [
+            'title' => $title,
+            'description' => $description,
+            'pages' => $pages,
+            'elements' => $elements,
+        ];
+
+        // quick question count walk (reuse simplified walker)
+        $totalQuestions = 0;
+        $walkElements = function ($els) use (&$walkElements, &$totalQuestions) {
+            if (!is_array($els)) return;
+            foreach ($els as $el) {
+                $e = is_array($el) ? $el : (array)$el;
+                $type = $e['type'] ?? $e['Type'] ?? null;
+                $isHeading = $e['isHeading'] ?? $e['is_heading'] ?? false;
+                $displayOnly = $e['displayOnly'] ?? $e['display_only'] ?? false;
+                if ($type === 'paneldynamic') {
+                    $tpl = $e['templateElements'] ?? $e['template_elements'] ?? [];
+                    $walkElements($tpl);
+                    continue;
+                }
+                if ($isHeading || $displayOnly) continue;
+                $totalQuestions++;
+            }
+        };
+        if (!empty($formJson['pages']) && is_array($formJson['pages'])) {
+            foreach ($formJson['pages'] as $p) {
+                $els = $p['elements'] ?? $p['Elements'] ?? [];
+                $walkElements($els);
+            }
+        } else {
+            $walkElements($formJson['elements'] ?? []);
+        }
+        if ($totalQuestions < 1) {
+            return response()->json(['error' => 'No questions', 'message' => 'ต้องมีคำถามอย่างน้อย 1 ข้อ'], 422);
+        }
+
+        // status handling (keep requested value, real stored numeric status may change
+        // depending on start date — scheduled starts should be pending)
+        $statusStr = strtolower($payload['status'] ?? ($request->input('status') ?? 'draft'));
+        $statusNum = ($statusStr === 'active') ? 1 : 3;
+        if ($statusNum === 3 && strpos($title, '[ร่าง]') !== 0) {
+            $title = '[ร่าง] ' . $title;
+        }
+
+        // parse dates
+        $startDate = $form->Form_start_date;
+        if (isset($payload['startDate']) && trim((string)($payload['startDate'] ?? '')) !== '') {
+            try {
+                $dt = Carbon::parse($payload['startDate'])->timezone('Asia/Bangkok');
+                $startDate = $dt->format('Y-m-d H:i:s');
+            } catch (\Exception $e) {
+                $startDate = $form->Form_start_date;
+            }
+        }
+        $endDate = $form->Form_end_date;
+        if (array_key_exists('endDate', $payload)) {
+            $endDateRaw = $payload['endDate'];
+            if ($endDateRaw === null || trim((string)$endDateRaw) === '') {
+                $endDate = null;
+            } else {
+                try {
+                    $dt = Carbon::parse($endDateRaw)->timezone('Asia/Bangkok');
+                    $endDate = $dt->format('Y-m-d H:i:s');
+                } catch (\Exception $e) {
+                    $endDate = $form->Form_end_date;
+                }
+            }
+        }
+
+        // If requested active but start date is in the future, mark pending (2)
+        if ($statusStr === 'active') {
+            try {
+                $startCheck = Carbon::parse($startDate, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                if ($startCheck->gt($this->nowLocal)) {
+                    $statusNum = 2; // pending/scheduled
+                } else {
+                    $statusNum = 1; // active now
+                }
+            } catch (\Exception $e) {
+                $statusNum = 1;
+            }
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $form->Form_name = $title;
+            $form->Form_status = $statusNum;
+            $form->Form_limit = intval($payload['limit'] ?? $form->Form_limit ?? 0);
+            $form->Form_start_date = $startDate;
+            $form->Form_end_date = $endDate;
+            $form->Form_json = $formJson;
+            $form->save();
+
+            // sync roles
+            $roleInput = $payload['role'] ?? ($request->input('role') ?? null);
+            try {
+                if ($roleInput !== null && strtolower((string)$roleInput) !== 'all') {
+                    $roleIds = [];
+                    if (is_array($roleInput)) {
+                        foreach ($roleInput as $r) {
+                            if (is_numeric($r)) $role = Role::find(intval($r));
+                            else $role = Role::where('Role_name', $r)->first();
+                            if ($role) $roleIds[] = $role->Role_id;
+                        }
+                    } else {
+                        if (is_numeric($roleInput)) $role = Role::find(intval($roleInput));
+                        else $role = Role::where('Role_name', $roleInput)->first();
+                        if ($role) $roleIds[] = $role->Role_id;
+                    }
+                    if (!empty($roleIds)) $form->roles()->sync(array_values(array_unique($roleIds)));
+                } else {
+                    $form->roles()->detach();
+                }
+            } catch (\Exception $e) {
+                Log::warning('Failed to sync form roles during update: ' . $e->getMessage());
+            }
+
+            DB::commit();
+            return response()->json(['success' => true, 'id' => $form->Form_id, 'uuid' => $form->Form_uuid], 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Failed to update form: ' . $e->getMessage());
+            return response()->json(['error' => 'Failed to update form', 'exception' => $e->getMessage()], 500);
+        }
     }
 }

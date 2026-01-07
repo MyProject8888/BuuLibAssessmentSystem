@@ -76,6 +76,9 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
             Route::match(['get', 'post'], '/Design', [SurveyController::class, 'create'])->name('Form.create');
             // Save survey payload (called from builder JS)
             Route::post('/save', [SurveyController::class, 'store'])->name('Form.save');
+            // Edit existing survey (builder) and update endpoint
+            Route::get('/{uuid}/edit', [SurveyController::class, 'edit'])->name('Form.edit');
+            Route::post('/{uuid}/update', [SurveyController::class, 'update'])->name('Form.update');
             // Backwards-compatible endpoint used by some older frontend bundles
             Route::post('/save-survey', [SurveyController::class, 'store']);
             // หมายเหตุ: การดู/ส่งแบบสอบถามสำหรับผู้ใช้ทั่วไป (guests) ถูกย้ายออกไปยัง public routes

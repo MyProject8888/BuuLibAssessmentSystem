@@ -152,7 +152,7 @@ class UserController extends Controller
     {
         $request->validate([
             'user_ids' => 'required|array|min:1',
-            'user_ids.*' => 'exists:tbl_users,User_id'
+            'user_ids.*' => 'exists:User,User_id'
         ]);
 
         $userIds = $request->input('user_ids');

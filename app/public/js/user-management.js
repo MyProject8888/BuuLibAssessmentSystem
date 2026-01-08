@@ -857,6 +857,16 @@ function loadUsersPage(page) {
     });
 }
 
+/**
+ * reloadUserTable: รีโหลดตารางผู้ใช้ (หน้าปัจจุบัน)
+ */
+function reloadUserTable() {
+    // หา current page จาก pagination หรือใช้หน้า 1
+    const currentPageEl = document.querySelector('.pagination-link.active, [aria-current="page"]');
+    const currentPage = currentPageEl ? (currentPageEl.dataset.page || 1) : 1;
+    loadUsersPage(currentPage);
+}
+
 // ========================================
 // Bulk Delete Functions
 // ========================================
@@ -879,11 +889,15 @@ function toggleSelectAll(checkbox) {
  * updateBulkSelection: อัปเดต state และ UI ของ bulk selection
  */
 function updateBulkSelection() {
+    console.log('updateBulkSelection called');
+
     const userCheckboxes = document.querySelectorAll('.user-checkbox');
     const checkedBoxes = document.querySelectorAll('.user-checkbox:checked');
     const selectAllCheckbox = document.getElementById('selectAllUsers');
     const bulkActionBar = document.getElementById('bulkActionBar');
     const selectedCountEl = document.getElementById('selectedCount');
+
+    console.log('Checked boxes count:', checkedBoxes.length);
 
     // อัปเดต selectedUserIds
     selectedUserIds = Array.from(checkedBoxes).map(cb => ({
@@ -953,7 +967,11 @@ function clearAllSelection() {
  * showBulkDeleteModal: แสดง modal ยืนยันการลบหลายรายการ
  */
 function showBulkDeleteModal() {
+    console.log('showBulkDeleteModal called');
+    console.log('selectedUserIds:', selectedUserIds);
+
     if (selectedUserIds.length === 0) {
+        console.log('No users selected, returning');
         return;
     }
 
@@ -961,6 +979,8 @@ function showBulkDeleteModal() {
     const backdrop = document.getElementById('bulkDeleteBackdrop');
     const countEl = document.getElementById('bulkDeleteCount');
     const listEl = document.getElementById('bulkDeleteUserList');
+
+    console.log('Modal elements:', { modal, backdrop, countEl, listEl });
 
     // อัปเดตจำนวน
     if (countEl) {

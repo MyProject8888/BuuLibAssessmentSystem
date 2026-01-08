@@ -10,7 +10,7 @@ class Answer extends Model
     protected $primaryKey = 'Answer_id';
     public $timestamps = false;
 
-    protected $fillable = ['Response_id', 'Question_id', 'Answer_text'];
+    protected $fillable = ['Response_id', 'Answer_text'];
 
     public function response()
     {
@@ -19,6 +19,7 @@ class Answer extends Model
 
     public function question()
     {
-        return $this->belongsTo(Question::class, 'Question_id', 'Question_id');
+        // Question table/column is not used for answers in current schema.
+        return null;
     }
 }

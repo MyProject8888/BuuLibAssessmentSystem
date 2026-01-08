@@ -861,12 +861,8 @@ class SurveyController extends Controller
                 // ตัวระบุคำถามจากฝั่งไคลเอนต์ (อาจเป็นสตริงเช่น 'q_u0zkcq1ie')
                 $qidRaw = $ans['question_id'] ?? $ans['questionId'] ?? $ans['Question_id'] ?? null;
 
-                // ฐานข้อมูลคาดหวัง Question_id เป็นจำนวนเต็ม ดังนั้นแปลงเมื่อเป็นตัวเลขเท่านั้น
-                $questionId = null;
-                if (is_numeric($qidRaw)) {
-                    // ค่าจำนวนเต็มที่ปลอดภัยหลังจากแปลง
-                    $questionId = (int) $qidRaw;
-                }
+                // ไม่ใช้ Question_id แล้ว: เก็บคีย์คำถามต้นฉบับทั้งหมดแทน
+                $questionId = null; // legacy placeholder (no longer written to DB)
 
                 if (isset($ans['answer'])) {
                     $answerValue = $ans['answer'];
@@ -886,21 +882,15 @@ class SurveyController extends Controller
                     $answerText = (string) $answerValue;
                 }
 
-                // ถ้า Question_id ไม่ใช่ตัวเลข ให้เก็บทั้งคีย์ต้นฉบับของ client ไว้ใน JSON
-                if ($questionId === null) {
-                    // เก็บข้อมูลเป็น JSON ที่มีทั้งคีย์คำถามของ client และคำตอบ
-                    $store = [
-                        'question_key' => $qidRaw,
-                        'answer' => (is_array($answerValue) || is_object($answerValue)) ? $answerValue : $answerText,
-                    ];
-                    $answerTextToStore = json_encode($store, JSON_UNESCAPED_UNICODE);
-                } else {
-                    $answerTextToStore = $answerText;
-                }
+                // สร้าง JSON เก็บทั้งคีย์คำถามจาก client และค่าคำตอบเสมอ
+                $store = [
+                    'question_key' => $qidRaw,
+                    'answer' => (is_array($answerValue) || is_object($answerValue)) ? $answerValue : $answerText,
+                ];
+                $answerTextToStore = json_encode($store, JSON_UNESCAPED_UNICODE);
 
                 Answer::create([
                     'Response_id' => $response->Response_id,
-                    'Question_id' => $questionId,
                     'Answer_text' => $answerTextToStore,
                 ]);
             }

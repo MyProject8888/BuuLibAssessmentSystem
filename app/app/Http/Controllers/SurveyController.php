@@ -857,6 +857,7 @@ class SurveyController extends Controller
                 'ip_address' => $request->ip(),
             ]);
 
+            $collected = [];
             foreach ($answers as $ans) {
                 // ตัวระบุคำถามจากฝั่งไคลเอนต์ (อาจเป็นสตริงเช่น 'q_u0zkcq1ie')
                 $qidRaw = $ans['question_id'] ?? $ans['questionId'] ?? $ans['Question_id'] ?? null;
@@ -882,18 +883,30 @@ class SurveyController extends Controller
                     $answerText = (string) $answerValue;
                 }
 
-                // สร้าง JSON เก็บทั้งคีย์คำถามจาก client และค่าคำตอบเสมอ
-                $store = [
-                    'question_key' => $qidRaw,
-                    'answer' => (is_array($answerValue) || is_object($answerValue)) ? $answerValue : $answerText,
-                ];
-                $answerTextToStore = json_encode($store, JSON_UNESCAPED_UNICODE);
-
-                Answer::create([
-                    'Response_id' => $response->Response_id,
-                    'Answer_text' => $answerTextToStore,
-                ]);
+                // เก็บคำตอบลงในแอเรย์รวม (keyed by client question key)
+                $key = $qidRaw ?? ('idx_' . count($collected));
+                // หากคีย์มีหลายค่าที่ส่งซ้ำ ให้รวมเป็นอาร์เรย์
+                if (array_key_exists($key, $collected)) {
+                    if (!is_array($collected[$key])) {
+                        $collected[$key] = [$collected[$key]];
+                    }
+                    $collected[$key][] = (is_array($answerValue) || is_object($answerValue)) ? $answerValue : $answerText;
+                } else {
+                    $collected[$key] = (is_array($answerValue) || is_object($answerValue)) ? $answerValue : $answerText;
+                }
             }
+
+            // สร้าง Answer เดียวที่เก็บคำตอบทั้งหมดในฟิลด์ Answer_text (JSON)
+            try {
+                $answerTextToStore = json_encode($collected, JSON_UNESCAPED_UNICODE);
+            } catch (\Exception $e) {
+                $answerTextToStore = json_encode([], JSON_UNESCAPED_UNICODE);
+            }
+
+            Answer::create([
+                'Response_id' => $response->Response_id,
+                'Answer_text' => $answerTextToStore,
+            ]);
 
             DB::commit();
 

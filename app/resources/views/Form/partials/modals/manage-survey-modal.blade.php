@@ -1,8 +1,10 @@
 {{-- Manage Survey Modal --}}
-<div id="manageSurveyModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm p-4 sm:p-6">
+<div id="manageSurveyModal"
+    class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm p-4 sm:p-6">
     <div class="rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden mx-2 sm:mx-0 overflow-y-auto"
-         style="background: var(--color-secondary);">
-        <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--color-gray-light); background: var(--color-secondary);">
+        style="background: var(--color-secondary);">
+        <div class="p-4 border-b flex items-center justify-between"
+            style="border-color: var(--color-gray-light); background: var(--color-secondary);">
             <h3 class="font-bold text-lg" style="color: var(--color-third);">จัดการแบบประเมิน</h3>
             <button id="closeManageModal" style="color: var(--color-gray-dark);">
                 <i data-lucide="x" class="w-5 h-5"></i>
@@ -41,19 +43,18 @@
                 </div>
                 <div>
                     <label class="block text-xs text-gray-500 mb-1">บทบาท</label>
-                    <select id="surveyRole"
-                        class="w-full rounded px-3 py-2 text-sm focus:outline-none"
+                    <select id="surveyRole" class="w-full rounded px-3 py-2 text-sm focus:outline-none"
                         style="border:1px solid var(--color-black); background: var(--color-secondary); color: var(--color-black)">
-                            <option value="all">ทุกคน</option>
-                            @php
-                                $__roles = $roles ?? \App\Models\Role::all();
-                            @endphp
-                            @forelse($__roles as $r)
-                                <option value="{{ $r->Role_name }}">{{ $r->Role_name }}</option>
-                            @empty
-                                {{-- <option value="student">นักศึกษา</option>
+                        <option value="all">ทุกคน</option>
+                        @php
+                        $__roles = $roles ?? \App\Models\Role::all();
+                        @endphp
+                        @forelse($__roles as $r)
+                        <option value="{{ $r->Role_name }}">{{ $r->Role_name }}</option>
+                        @empty
+                        {{-- <option value="student">นักศึกษา</option>
                                 <option value="staff">บุคลากร</option> --}}
-                            @endforelse
+                        @endforelse
                     </select>
                 </div>
             </div>
@@ -76,22 +77,19 @@
                 </div>
             </div>
 
-                <div class="relative">
+            <div class="relative">
                 <input type="text" id="surveyLink" value="https://BuuLib001..." readonly
                     class="w-full rounded-full pl-4 pr-20 py-2 text-sm"
                     style="border:1px solid var(--color-black); color: var(--color-gray-dark); background: var(--color-gray-light)">
-                <button id="copyLinkBtn"
-                    class="absolute right-1 top-1 bottom-1 px-4 rounded-full text-xs transition"
+                <button id="copyLinkBtn" class="absolute right-1 top-1 bottom-1 px-4 rounded-full text-xs transition"
                     style="background: var(--color-third); color: var(--color-secondary)">คัดลอก</button>
             </div>
 
             <div class="flex gap-2">
-                <button id="confirmDraftBtn"
-                    class="flex-1 py-2 rounded transition font-medium"
+                <button id="confirmDraftBtn" class="flex-1 py-2 rounded transition font-medium"
                     style="background: var(--color-secondary); border:1px solid var(--color-black); color: var(--color-black)">แบบร่าง</button>
 
-                <button id="confirmSaveBtn"
-                    class="flex-1 py-2 rounded transition font-medium"
+                <button id="confirmSaveBtn" class="flex-1 py-2 rounded transition font-medium"
                     style="background: var(--color-third); border:1px solid var(--color-black); color: var(--color-secondary)">บันทึก</button>
 
             </div>

@@ -35,8 +35,8 @@
 
         @if(!auth()->check() || optional(auth()->user()->role)->Role_name !== 'User')
         <a href="{{ route('Form.list') }}"
-            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('Form.list') ? 'text-black font-bold border-yellow-500' : '' }}"
-            style="{{ request()->routeIs('Form.list') ? 'background-color: var(--color-primary);' : 'background-color: var(--color-cream);' }}">
+            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('Form.list') || request()->routeIs('Form.subdashboard') ? 'text-black font-bold border-yellow-500' : '' }}"
+            style="{{ request()->routeIs('Form.list') || request()->routeIs('Form.subdashboard') ? 'background-color: var(--color-primary);' : 'background-color: var(--color-cream);' }}">
 
             <i data-lucide="clipboard-list" class="w-5 h-5 mr-3 flex-shrink-0"></i>
 

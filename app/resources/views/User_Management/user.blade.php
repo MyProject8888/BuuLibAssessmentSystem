@@ -97,4 +97,20 @@
 {{-- Load User Management JavaScript --}}
 <script src="{{ asset('js/user-management.js') }}?v={{ time() }}"></script>
 
+{{-- Lucide Icons CDN --}}
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+    // Initialize Lucide icons after page load
+    document.addEventListener('DOMContentLoaded', function() {
+        lucide.createIcons();
+    });
+
+    // Re-initialize icons after dynamic content changes (e.g., pagination, modals)
+    if (typeof window.reinitializeLucideIcons === 'undefined') {
+        window.reinitializeLucideIcons = function() {
+            lucide.createIcons();
+        };
+    }
+</script>
+
 @endsection

@@ -87,24 +87,20 @@
                     <div class="text-2xl font-bold">{{ $createdDate ?? '-' }}</div>
                 </div>
                 <div class="bg-white border border-black rounded-lg p-6 text-left">
-                    <div class="text-gray-500 text-sm mb-2">ความภักดีของลูกค้า</div>
-                    <div class="text-2xl font-bold">45</div>
+                    <div class="text-gray-500 text-sm mb-2">อัตราการตอบกลับ</div>
+                    <div class="text-2xl font-bold">{{ isset($responseRate) ? $responseRate : 0 }}%</div>
                 </div>
             </div>
             {{-- ส่วนกราฟ --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-1 gap-4 mb-6">
                 <div class="bg-white border rounded-lg p-4">
-                    <div class="font-bold mb-2">คำถาม</div>
-                    <div class="relative h-64 w-full">
-                        <!-- ApexCharts will render a column (bar) chart into this element -->
-                        <div id="apex-column" class="h-full"></div>
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="font-bold">รายงานคำตอบ (Pie chart)</div>
+                        <select id="chartQuestionSelect" class="form-control w-56">
+                            <option>โหลดคำถาม...</option>
+                        </select>
                     </div>
-                </div>
-
-                <div class="bg-white border rounded-lg p-4">
-                    <div class="font-bold mb-2">ความพึงพอใจ</div>
                     <div class="relative h-64 w-full">
-                        <!-- ApexCharts will render a pie chart into this element -->
                         <div id="apex-pie" class="h-full"></div>
                     </div>
                 </div>
@@ -159,82 +155,70 @@
     --}}
 
             <script>
-                // Initialize charts using locally-bundled ApexCharts.
-                // Data arrays are prepared in the controller and injected below.
+                // Fetch questions + chart data from server and render pie chart
                 document.addEventListener('DOMContentLoaded', function() {
-                    const barLabels = {!! json_encode($barLabels ?? []) !!};
-                    const barData = {!! json_encode($barData ?? []) !!};
-                    const pieLabels = {!! json_encode($pieLabels ?? []) !!};
-                    const pieData = {!! json_encode($pieData ?? []) !!};
+                    const pieEl = document.querySelector('#apex-pie');
+                    const selectEl = document.getElementById('chartQuestionSelect');
+                    const graphUrl = '{{ route('Form.subdashboard.graph', $formUuid ?? '') }}';
 
                     if (typeof ApexCharts === 'undefined') {
-                        console.warn('ApexCharts is not available on window. Ensure assets are built and `window.ApexCharts = ApexCharts` is set in resources/js/app.js');
+                        console.warn('ApexCharts is not available on window. Build assets to include it.');
                         return;
                     }
 
-                    // Column (bar) chart for questions
-                    const columnOptions = {
-                        chart: {
-                            type: 'bar',
-                            height: '100%'
-                        },
-                        series: [{
-                            name: 'จำนวน',
-                            data: barData
-                        }],
-                        plotOptions: {
-                            bar: {
-                                borderRadius: 6,
-                                horizontal: false,
-                                columnWidth: '55%'
-                            }
-                        },
-                        dataLabels: { enabled: false },
-                        xaxis: {
-                            categories: barLabels
-                        },
-                        yaxis: {
-                            forceNiceScale: true
-                        },
-                        tooltip: {
-                            enabled: true
+                    let currentChart = null;
+
+                    function renderPie(labels, data) {
+                        const options = {
+                            chart: { type: 'donut', height: '100%' },
+                            series: data,
+                            labels: labels,
+                            legend: { position: 'right' },
+                            responsive: [{ breakpoint: 640, options: { legend: { position: 'bottom' } } }]
+                        };
+
+                        if (currentChart) {
+                            try { currentChart.destroy(); } catch (e) {}
                         }
-                    };
-
-                    const columnEl = document.querySelector('#apex-column');
-                    if (columnEl) {
-                        const columnChart = new ApexCharts(columnEl, columnOptions);
-                        columnChart.render();
-                    } else {
-                        console.warn('Apex column container not found (#apex-column)');
+                        currentChart = new ApexCharts(pieEl, options);
+                        currentChart.render();
                     }
 
-                    // Pie (donut) chart for satisfaction
-                    const pieOptions = {
-                        chart: {
-                            type: 'donut',
-                            height: '100%'
-                        },
-                        series: pieData,
-                        labels: pieLabels,
-                        legend: {
-                            position: 'right'
-                        },
-                        responsive: [{
-                            breakpoint: 640,
-                            options: {
-                                legend: { position: 'bottom' }
-                            }
-                        }]
-                    };
+                    function loadGraph(questionId = null) {
+                        const url = questionId ? (graphUrl + '?questionId=' + encodeURIComponent(questionId)) : graphUrl;
+                        fetch(url, { credentials: 'same-origin' })
+                            .then(r => r.json())
+                            .then(json => {
+                                if (json.questions && json.questions.length) {
+                                    // populate select if empty
+                                    if (selectEl.options.length <= 1) {
+                                        selectEl.innerHTML = '';
+                                        json.questions.forEach(q => {
+                                            const opt = document.createElement('option');
+                                            opt.value = q.id;
+                                            opt.textContent = q.label + ' (' + q.type + ')';
+                                            selectEl.appendChild(opt);
+                                        });
+                                    }
 
-                    const pieEl = document.querySelector('#apex-pie');
-                    if (pieEl) {
-                        const pieChart = new ApexCharts(pieEl, pieOptions);
-                        pieChart.render();
-                    } else {
-                        console.warn('Apex pie container not found (#apex-pie)');
+                                    const chartData = json.chart || { labels: [], data: [] };
+                                    renderPie(chartData.labels || [], chartData.data || []);
+                                } else {
+                                    selectEl.innerHTML = '<option>ไม่มีคำถามที่สรุปได้</option>';
+                                    renderPie([], []);
+                                }
+                            })
+                            .catch(err => {
+                                console.error('Failed to load graph:', err);
+                            });
                     }
+
+                    selectEl.addEventListener('change', function() {
+                        loadGraph(this.value);
+                    });
+
+                    // initial load
+                    loadGraph();
                 });
             </script>
             <!-- SweetAlert2 (CDN fallback) -->

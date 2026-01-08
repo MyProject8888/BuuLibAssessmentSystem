@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\ResponseController;
 use App\Http\Controllers\SubDashboardController;
+use App\Http\Controllers\SubDBGraphController;
 use App\Http\Controllers\UserFormController;
 
 // หน้าเริ่มต้นของแอป (แสดงหน้าเข้าสู่ระบบ)
@@ -87,6 +88,8 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
 
         // Subdashboard สำหรับฟอร์มเฉพาะ (analytics)
         Route::get('/Form/{uuid}/subdashboard', [SubDashboardController::class, 'index'])->name('Form.subdashboard');
+        // Graph API for subdashboard (pie chart data)
+        Route::get('/Form/{uuid}/subdashboard/graph', [SubDBGraphController::class, 'graph'])->name('Form.subdashboard.graph');
     });
 });
 

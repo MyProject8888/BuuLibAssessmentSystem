@@ -66,6 +66,12 @@ class SubDashboardController extends Controller
 		$customerLoyalty = null; // ยังคงไม่มีข้อมูลเชิงสถิติจริงในตอนนี้
 		$answers = 0;
 
+		// คำนวณอัตราการตอบกลับเป็นเปอร์เซ็นต์
+		$responseRate = 0;
+		if ($quota > 0) {
+			$responseRate = round((($respondents / $quota) * 100), 1); // เก็บเป็นทศนิยม 1 ตำแหน่ง
+		}
+
 		// รูปแบบการแสดงจำนวน: "ตอบแล้ว/โควต้า"
 		$totalUsers = $respondents . '/' . $quota;
 
@@ -75,6 +81,7 @@ class SubDashboardController extends Controller
 			'createdDate',
 			'quota',
 			'customerLoyalty',
+			'responseRate',
 			'barLabels',
 			'barData',
 			'pieLabels',

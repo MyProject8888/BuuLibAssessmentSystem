@@ -146,7 +146,7 @@
         {{-- Forms Table (Default: all forms). Click cards above to filter this table. --}}
         <div class="bg-white rounded-lg shadow-md border border-gray-100 p-4">
             <h3 class="text-lg font-medium text-gray-800 mb-3">รายการแบบประเมิน</h3>
-            <div class="table-scroll rounded-lg" style="max-height:400px; overflow-y:scroll; overflow-x:auto;">
+            <div class="table-scroll rounded-lg responsive-table-container" style="max-height:400px;">
                 <table id="formsTable" class="w-full text-sm text-gray-800 border-collapse">
                     <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
                         <tr>
@@ -288,6 +288,36 @@
         .table-scroll::-webkit-scrollbar-track {
             background: #f1f1f1;
             border-radius: 4px;
+        }
+        /* Responsive improvements for desktop: keep table layout, truncate long cells and allow horizontal scroll when needed */
+        .responsive-table-container {
+            overflow-y: auto;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            min-width: 0;
+        }
+        /* Use fixed table layout so columns respect max-widths and don't force the page wider */
+        #formsTable {
+            table-layout: fixed;
+            width: 100%;
+        }
+        #formsTable th,
+        #formsTable td {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        /* Allow the first column (name) to be slightly wider on desktop */
+        @media (min-width: 768px) {
+            #formsTable td:first-child, #formsTable th:first-child {
+                max-width: 420px;
+            }
+            #formsTable td:nth-child(2), #formsTable th:nth-child(2) {
+                max-width: 140px;
+            }
+            #formsTable td:nth-child(5), #formsTable th:nth-child(5) {
+                max-width: 110px;
+            }
         }
     </style>
 @endsection

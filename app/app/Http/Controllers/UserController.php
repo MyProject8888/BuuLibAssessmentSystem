@@ -119,7 +119,7 @@ class UserController extends Controller
     public function toggleStatus(Request $request, $id)
     {
         $user = User::findOrFail($id);
-        
+
         $request->validate([
             'User_status' => 'required|in:0,1',
         ]);
@@ -143,6 +143,26 @@ class UserController extends Controller
         $user->delete();
 
         return redirect()->route('users')->with('success', "ลบผู้ใช้ \"{$userName}\" ({$userEmail}) สำเร็จ");
+    }
+
+    /**
+     * ลบผู้ใช้หลายรายการพร้อมกัน
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $request->validate([
+            'user_ids' => 'required|array|min:1',
+            'user_ids.*' => 'exists:tbl_users,User_id'
+        ]);
+
+        $userIds = $request->input('user_ids');
+        $deletedCount = User::whereIn('User_id', $userIds)->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => "ลบผู้ใช้สำเร็จ {$deletedCount} รายการ",
+            'deleted_count' => $deletedCount
+        ]);
     }
 
     public function importPreview(Request $request)
@@ -209,7 +229,7 @@ class UserController extends Controller
 
                 // ดึงค่า role จากไฟล์
                 $roleValue = $assoc['Role'] ?? $assoc['role'] ?? $assoc['Role_id'] ?? $assoc['role_id'] ?? null;
-                
+
                 // ตรวจสอบว่า role มีอยู่ในระบบหรือไม่
                 $roleExists = false;
                 if (!empty($roleValue)) {
@@ -219,12 +239,12 @@ class UserController extends Controller
                         $roleExists = \App\Models\Role::where('Role_name', $roleValue)->exists();
                     }
                 }
-                
+
                 // ดึงค่า user_type
                 $userTypeValue = $assoc['User_type'] ?? $assoc['user_type'] ?? null;
                 $validUserTypes = ['internal', 'external'];
                 $userTypeValid = !empty($userTypeValue) && in_array(strtolower(trim($userTypeValue)), $validUserTypes);
-                
+
                 // ดึงค่า status
                 $statusValue = $assoc['status'] ?? $assoc['Status'] ?? $assoc['user_status'] ?? null;
                 $validStatuses = ['0', '1', 0, 1, 'active', 'inactive', 'เปิดใช้งาน', 'ปิดใช้งาน', 'เปิด', 'ปิด', 'true', 'false'];
@@ -245,7 +265,7 @@ class UserController extends Controller
                     'password.required' => 'กรุณาระบุรหัสผ่าน',
                     'password.min' => 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร',
                 ]);
-                
+
                 // เพิ่ม custom errors สำหรับ role, user_type, status
                 $customErrors = $v->errors()->all();
                 if (empty($roleValue)) {
@@ -323,23 +343,23 @@ class UserController extends Controller
             if ($import->hasDuplicates()) {
                 $duplicateUsers = $import->getDuplicateUsers();
                 $duplicateInFile = $import->getDuplicateInFile();
-                
+
                 $allDuplicates = [];
-                
+
                 if (!empty($duplicateUsers)) {
                     foreach ($duplicateUsers as $user) {
                         $allDuplicates[] = ['name' => $user, 'type' => 'database'];
                     }
                 }
-                
+
                 if (!empty($duplicateInFile)) {
                     foreach ($duplicateInFile as $user) {
                         $allDuplicates[] = ['name' => $user, 'type' => 'file'];
                     }
                 }
-                
+
                 $errorMessage = 'พบข้อมูลซ้ำ: ' . count($allDuplicates) . ' รายการ';
-                
+
                 if ($request->expectsJson()) {
                     return response()->json([
                         'error' => $errorMessage,
@@ -357,7 +377,7 @@ class UserController extends Controller
 
             if ($request->expectsJson()) {
                 return response()->json([
-                    'success' => true, 
+                    'success' => true,
                     'message' => 'นำเข้าข้อมูลเรียบร้อยแล้ว',
                     'imported_count' => $importedCount,
                     'total_count' => $totalCount
@@ -366,15 +386,15 @@ class UserController extends Controller
             return redirect()->route('users')->with('success', "นำเข้าข้อมูลเรียบร้อยแล้ว ($importedCount รายการ)");
         } catch (\Illuminate\Database\QueryException $e) {
             Log::error('Import DB error: ' . $e->getMessage(), ['exception' => $e]);
-            
+
             // ตรวจสอบว่าเป็น duplicate entry error หรือไม่
             if ($e->errorInfo[1] == 1062) {
                 // ดึงชื่อผู้ใช้ที่ซ้ำจาก error message
                 preg_match("/Duplicate entry '([^']+)'/", $e->getMessage(), $matches);
                 $duplicateValue = $matches[1] ?? 'ไม่ทราบ';
-                
+
                 $errorMessage = "พบข้อมูลซ้ำในระบบ: ชื่อผู้ใช้ \"$duplicateValue\" มีอยู่แล้วในฐานข้อมูล";
-                
+
                 if ($request->expectsJson()) {
                     return response()->json([
                         'error' => $errorMessage,
@@ -384,7 +404,7 @@ class UserController extends Controller
                 }
                 return redirect()->route('users')->with('error', $errorMessage);
             }
-            
+
             // error อื่นๆ
             if ($request->expectsJson()) {
                 return response()->json(['error' => 'เกิดข้อผิดพลาดขณะนำเข้าข้อมูล กรุณาลองใหม่อีกครั้ง'], 500);
@@ -402,7 +422,7 @@ class UserController extends Controller
     public function downloadTemplate()
     {
         $templatePath = public_path('templates/user_import_template.xlsx');
-        
+
         if (!file_exists($templatePath)) {
             return redirect()->route('users')
                 ->withErrors(['file' => 'ไม่พบไฟล์ Template']);

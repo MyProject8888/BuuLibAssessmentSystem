@@ -6,6 +6,11 @@
             {{-- Table header: หัวคอลัมน์ คงตำแหน่งด้วย sticky --}}
             <thead class="text-xs text-gray-700 uppercase bg-[#FFD700] sticky top-0 z-10">
                 <tr>
+                    <th scope="col" class="px-3 sm:px-4 py-3 text-center whitespace-nowrap w-12">
+                        <input type="checkbox" id="selectAllUsers"
+                            class="w-4 h-4 text-yellow-600 bg-gray-100 border-gray-300 rounded focus:ring-yellow-500 cursor-pointer"
+                            onchange="toggleSelectAll(this)">
+                    </th>
                     <th scope="col" class="px-3 sm:px-6 py-3 text-center whitespace-nowrap">ลำดับ</th>
                     <th scope="col" class="px-3 sm:px-6 py-3 text-center whitespace-nowrap">ชื่อผู้ใช้</th>
                     <th scope="col" class="px-3 sm:px-6 py-3 whitespace-nowrap">อีเมล</th>

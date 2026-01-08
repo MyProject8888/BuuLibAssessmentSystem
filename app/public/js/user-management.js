@@ -33,7 +33,7 @@ function confirmToggle(checkbox, userId) {
  */
 function toggleUserStatus(userId, isActive) {
     const status = isActive ? 1 : 0;
-    
+
     $.ajax({
         url: window.userRoutes.toggleStatus.replace(':id', userId),
         type: "POST",
@@ -45,7 +45,7 @@ function toggleUserStatus(userId, isActive) {
         success: function(response) {
             // Update status text in table row
             $(`.status-text-${userId}`).text(isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน');
-            
+
             // Build success alert HTML and show via shared showAlert()
             const alertHtml = `
                 <div class="bg-green-50 border-l-4 border-green-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
@@ -71,7 +71,7 @@ function toggleUserStatus(userId, isActive) {
             // Revert checkbox visual state on error
             const checkbox = $(`.status-toggle[data-user-id="${userId}"]`);
             checkbox.prop('checked', !isActive);
-            
+
             // Error alert
             const alertHtml = `
                 <div class="bg-red-50 border-l-4 border-red-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
@@ -113,7 +113,7 @@ function showAlert(alertHtml) {
         document.body.appendChild(container);
     }
     container.insertAdjacentHTML('beforeend', alertHtml);
-    
+
     // Auto-remove alert after 5 seconds
     setTimeout(() => {
         const alert = container.querySelector('[data-alert]');
@@ -161,7 +161,7 @@ function openEditModal(user) {
     document.getElementById('edit_User_Email').value = user.User_Email;
     document.getElementById('edit_Role_id').value = user.Role_id;
     document.getElementById('edit_User_type').value = user.User_type;
-    
+
     // Update form action URL (replace :id placeholder)
     let form = document.getElementById('editUserForm');
     form.action = window.userRoutes.update.replace(':id', user.User_id);
@@ -179,12 +179,12 @@ function showDeleteConfirmModal(userId, userName, deleteUrl) {
     const backdrop = document.getElementById('deleteConfirmBackdrop');
     const userNameEl = document.getElementById('deleteUserName');
     const form = document.getElementById('deleteUserForm');
-    
+
     // แสดงชื่อผู้ใช้
     userNameEl.textContent = userName;
     // ตั้งค่า action URL ของ form
     form.action = deleteUrl;
-    
+
     // แสดง modal
     backdrop.classList.remove('hidden');
     modal.classList.remove('hidden');
@@ -196,7 +196,7 @@ function showDeleteConfirmModal(userId, userName, deleteUrl) {
 function closeDeleteConfirmModal() {
     const modal = document.getElementById('deleteConfirmModal');
     const backdrop = document.getElementById('deleteConfirmBackdrop');
-    
+
     if (modal) modal.classList.add('hidden');
     if (backdrop) backdrop.classList.add('hidden');
 }
@@ -213,14 +213,14 @@ function handleFileSelect(input) {
     const fileSelected = document.getElementById('file-selected');
     const fileName = document.getElementById('file-name');
     const loadingIndicator = document.getElementById('importLoading');
-    
+
     if (input.files && input.files[0]) {
         // แสดงชื่อไฟล์
         placeholder.classList.add('hidden');
         fileSelected.classList.remove('hidden');
         fileSelected.classList.add('flex');
         fileName.textContent = input.files[0].name;
-        
+
         // แสดง loading และเริ่ม preview อัตโนมัติ
         loadingIndicator.classList.remove('hidden');
         doPreview(input);
@@ -237,12 +237,12 @@ function handleFileSelect(input) {
  */
 function doPreview(input) {
     const loadingIndicator = document.getElementById('importLoading');
-    
+
     if (!input.files.length) {
         loadingIndicator.classList.add('hidden');
         return;
     }
-    
+
     const fd = new FormData();
     fd.append('file', input.files[0]);
 
@@ -285,8 +285,8 @@ function renderPreviewTable(headers, preview) {
     thead.innerHTML = '<tr>' + headers.map(h => `<th class="px-3 py-2 border text-left font-semibold">${h}</th>`).join('') + '<th class="px-3 py-2 border font-semibold">ข้อมูลที่ต้องใช้</th></tr>';
     tbody.innerHTML = preview.map(r => {
         const cols = headers.map(h => `<td class="px-3 py-2 border bg-white">${(r.data[h] ?? '')}</td>`).join('');
-        const status = r.valid 
-            ? `<td class="px-3 py-2 border bg-green-50 text-green-600 font-medium">ข้อมูลถูกต้อง</td>` 
+        const status = r.valid
+            ? `<td class="px-3 py-2 border bg-green-50 text-green-600 font-medium">ข้อมูลถูกต้อง</td>`
             : `<td class="px-3 py-2 border bg-red-50 text-red-600">${r.errors.join('; ')}</td>`;
         return `<tr>${cols}${status}</tr>`;
     }).join('');
@@ -307,7 +307,7 @@ function hideImportModal() {
     // ปิด Import modal และ backdrop
     const importModal = document.getElementById('importUserModal');
     const importBackdrop = document.getElementById('importUserBackdrop');
-    
+
     if (importModal) {
         importModal.classList.add('hidden');
         importModal.setAttribute('aria-hidden', 'true');
@@ -317,7 +317,7 @@ function hideImportModal() {
         importBackdrop.classList.add('hidden');
         console.log('importBackdrop hidden');
     }
-    
+
     // คืนค่า body overflow เฉพาะเมื่อไม่มี modal อื่นที่ยังเปิดอยู่
     const otherVisibleFixed = Array.from(document.querySelectorAll('.fixed.inset-0'))
         .some(el => {
@@ -428,7 +428,7 @@ function resetImportForm() {
 function confirmImport() {
     const token = document.getElementById('import-token').value;
     const confirmBtn = document.getElementById('confirmImportBtn');
-    
+
     if (!token) {
         return alert('ไม่มีไฟล์สำหรับนำเข้า');
     }
@@ -491,16 +491,16 @@ function confirmImport() {
 function showImportErrorModal(message, errorType, duplicateUsers, duplicateInFile) {
     const modal = document.getElementById('importErrorModal');
     const content = document.getElementById('importErrorContent');
-    
+
     duplicateUsers = duplicateUsers || [];
     duplicateInFile = duplicateInFile || [];
-    
+
     let contentHtml = '';
-    
+
     if (errorType === 'duplicate') {
         // สร้างรายการ duplicate users
         let duplicateListHtml = '';
-        
+
         if (duplicateUsers.length > 0) {
             duplicateListHtml += `
                 <div class="mb-3">
@@ -525,7 +525,7 @@ function showImportErrorModal(message, errorType, duplicateUsers, duplicateInFil
                 </div>
             `;
         }
-        
+
         if (duplicateInFile.length > 0) {
             duplicateListHtml += `
                 <div class="mb-3">
@@ -550,9 +550,9 @@ function showImportErrorModal(message, errorType, duplicateUsers, duplicateInFil
                 </div>
             `;
         }
-        
+
         const totalDuplicates = duplicateUsers.length + duplicateInFile.length;
-        
+
         contentHtml = `
             <div class="mb-4">
                 <div class="inline-flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mb-3">
@@ -579,7 +579,7 @@ function showImportErrorModal(message, errorType, duplicateUsers, duplicateInFil
             </div>
         `;
     }
-    
+
     content.innerHTML = contentHtml;
     document.getElementById('importErrorBackdrop').classList.remove('hidden');
     modal.classList.remove('hidden');
@@ -594,16 +594,16 @@ function closeImportErrorModal() {
     console.log('closeImportErrorModal called');
     const modal = document.getElementById('importErrorModal');
     const backdrop = document.getElementById('importErrorBackdrop');
-    
+
     if (modal) modal.classList.add('hidden');
     if (backdrop) backdrop.classList.add('hidden');
-    
+
     // ลบ backdrop และคืนสถานะหน้าจอ
     removeAllBackdrops();
-    
+
     // reset form
     resetImportForm();
-    
+
     console.log('closeImportErrorModal completed');
 }
 
@@ -614,21 +614,21 @@ function closeImportErrorAndRetry() {
     console.log('closeImportErrorAndRetry called');
     const modal = document.getElementById('importErrorModal');
     const backdrop = document.getElementById('importErrorBackdrop');
-    
+
     if (modal) modal.classList.add('hidden');
     if (backdrop) backdrop.classList.add('hidden');
-    
+
     // ลบ backdrop และคืนสถานะหน้าจอ
     removeAllBackdrops();
-    
+
     // reset form
     resetImportForm();
-    
+
     // เปิด import modal
     setTimeout(() => {
         showImportModal();
     }, 100);
-    
+
     console.log('closeImportErrorAndRetry completed');
 }
 
@@ -638,7 +638,7 @@ function closeImportErrorAndRetry() {
 function showImportSuccessModal(message, importedCount, totalCount) {
     const modal = document.getElementById('importSuccessModal');
     const content = document.getElementById('importSuccessContent');
-    
+
     const contentHtml = `
         <div class="mb-4">
             <div class="inline-flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mb-3">
@@ -676,7 +676,7 @@ function showImportSuccessModal(message, importedCount, totalCount) {
             </div>
         </div>
     `;
-    
+
     content.innerHTML = contentHtml;
     document.getElementById('importSuccessBackdrop').classList.remove('hidden');
     modal.classList.remove('hidden');
@@ -690,13 +690,13 @@ function closeImportSuccessModal() {
     console.log('closeImportSuccessModal called');
     const modal = document.getElementById('importSuccessModal');
     const backdrop = document.getElementById('importSuccessBackdrop');
-    
+
     if (modal) modal.classList.add('hidden');
     if (backdrop) backdrop.classList.add('hidden');
-    
+
     // ลบ backdrop และคืนสถานะหน้าจอ
     removeAllBackdrops();
-    
+
     console.log('closeImportSuccessModal completed');
 }
 
@@ -749,7 +749,7 @@ function initLiveSearch() {
     $('input[name="search"]').on('keyup', function() {
         clearTimeout(timer);
         let query = $(this).val();
-        
+
         timer = setTimeout(function() {
             // อ่านค่า filter ปัจจุบันก่อนส่ง request
             const role_id = $('input[name="role_id"]').val();
@@ -795,15 +795,15 @@ document.addEventListener('DOMContentLoaded', function() {
     if (typeof initFlowbite !== 'undefined') {
         initFlowbite();
     }
-    
+
     // Close handler for alerts (delegated)
     $(document).on('click', '[data-alert-close]', function() {
         $(this).closest('[data-alert]').remove();
     });
-    
+
     // Initialize live search
     initLiveSearch();
-    
+
     // Initialize pagination click handler (delegated for dynamic content)
     initPaginationHandler();
 });
@@ -850,7 +850,214 @@ function loadUsersPage(page) {
                 if (typeof initFlowbite === 'function') {
                     initFlowbite();
                 }
+                // Reset bulk selection after reload
+                clearAllSelection();
             }, 50);
+        }
+    });
+}
+
+// ========================================
+// Bulk Delete Functions
+// ========================================
+
+// เก็บ user IDs ที่เลือกไว้
+let selectedUserIds = [];
+
+/**
+ * toggleSelectAll: เลือก/ยกเลิกเลือกทั้งหมดในหน้าปัจจุบัน
+ */
+function toggleSelectAll(checkbox) {
+    const userCheckboxes = document.querySelectorAll('.user-checkbox');
+    userCheckboxes.forEach(cb => {
+        cb.checked = checkbox.checked;
+    });
+    updateBulkSelection();
+}
+
+/**
+ * updateBulkSelection: อัปเดต state และ UI ของ bulk selection
+ */
+function updateBulkSelection() {
+    const userCheckboxes = document.querySelectorAll('.user-checkbox');
+    const checkedBoxes = document.querySelectorAll('.user-checkbox:checked');
+    const selectAllCheckbox = document.getElementById('selectAllUsers');
+    const bulkActionBar = document.getElementById('bulkActionBar');
+    const selectedCountEl = document.getElementById('selectedCount');
+
+    // อัปเดต selectedUserIds
+    selectedUserIds = Array.from(checkedBoxes).map(cb => ({
+        id: cb.dataset.userId,
+        name: cb.dataset.userName
+    }));
+
+    // อัปเดต UI
+    if (selectedCountEl) {
+        selectedCountEl.textContent = selectedUserIds.length;
+    }
+
+    // แสดง/ซ่อน bulk action bar
+    if (bulkActionBar) {
+        if (selectedUserIds.length > 0) {
+            bulkActionBar.classList.remove('hidden');
+        } else {
+            bulkActionBar.classList.add('hidden');
+        }
+    }
+
+    // อัปเดต select all checkbox state
+    if (selectAllCheckbox) {
+        if (checkedBoxes.length === 0) {
+            selectAllCheckbox.checked = false;
+            selectAllCheckbox.indeterminate = false;
+        } else if (checkedBoxes.length === userCheckboxes.length) {
+            selectAllCheckbox.checked = true;
+            selectAllCheckbox.indeterminate = false;
+        } else {
+            selectAllCheckbox.checked = false;
+            selectAllCheckbox.indeterminate = true;
+        }
+    }
+}
+
+/**
+ * clearAllSelection: ยกเลิกเลือกทั้งหมด
+ */
+function clearAllSelection() {
+    const selectAllCheckbox = document.getElementById('selectAllUsers');
+    const userCheckboxes = document.querySelectorAll('.user-checkbox');
+
+    if (selectAllCheckbox) {
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.indeterminate = false;
+    }
+
+    userCheckboxes.forEach(cb => {
+        cb.checked = false;
+    });
+
+    selectedUserIds = [];
+
+    const bulkActionBar = document.getElementById('bulkActionBar');
+    if (bulkActionBar) {
+        bulkActionBar.classList.add('hidden');
+    }
+
+    const selectedCountEl = document.getElementById('selectedCount');
+    if (selectedCountEl) {
+        selectedCountEl.textContent = '0';
+    }
+}
+
+/**
+ * showBulkDeleteModal: แสดง modal ยืนยันการลบหลายรายการ
+ */
+function showBulkDeleteModal() {
+    if (selectedUserIds.length === 0) {
+        return;
+    }
+
+    const modal = document.getElementById('bulkDeleteModal');
+    const backdrop = document.getElementById('bulkDeleteBackdrop');
+    const countEl = document.getElementById('bulkDeleteCount');
+    const listEl = document.getElementById('bulkDeleteUserList');
+
+    // อัปเดตจำนวน
+    if (countEl) {
+        countEl.textContent = selectedUserIds.length;
+    }
+
+    // แสดงรายชื่อ user ที่จะลบ
+    if (listEl) {
+        listEl.innerHTML = selectedUserIds.map((user, index) => `
+            <div class="py-1 ${index > 0 ? 'border-t border-red-100' : ''}">
+                <span class="text-gray-500">${index + 1}.</span> ${user.name}
+            </div>
+        `).join('');
+    }
+
+    // แสดง modal
+    if (backdrop) backdrop.classList.remove('hidden');
+    if (modal) modal.classList.remove('hidden');
+}
+
+/**
+ * closeBulkDeleteModal: ปิด modal ลบหลายรายการ
+ */
+function closeBulkDeleteModal() {
+    const modal = document.getElementById('bulkDeleteModal');
+    const backdrop = document.getElementById('bulkDeleteBackdrop');
+
+    if (modal) modal.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+}
+
+/**
+ * confirmBulkDelete: ยืนยันและดำเนินการลบหลายรายการ
+ */
+function confirmBulkDelete() {
+    if (selectedUserIds.length === 0) {
+        closeBulkDeleteModal();
+        return;
+    }
+
+    const btn = document.getElementById('confirmBulkDeleteBtn');
+    const originalText = btn.innerHTML;
+
+    // แสดง loading state
+    btn.disabled = true;
+    btn.innerHTML = `
+        <svg class="animate-spin -ml-1 mr-2 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        กำลังลบ...
+    `;
+
+    // ส่ง request ลบ
+    $.ajax({
+        url: window.userRoutes.bulkDestroy,
+        type: 'POST',
+        data: {
+            _token: window.csrfToken,
+            user_ids: selectedUserIds.map(u => u.id)
+        },
+        success: function(response) {
+            closeBulkDeleteModal();
+
+            // แสดง success alert
+            showSuccessAlert(`ลบผู้ใช้สำเร็จ ${response.deleted_count || selectedUserIds.length} รายการ`);
+
+            // รีโหลดตาราง
+            clearAllSelection();
+            reloadUserTable();
+        },
+        error: function(xhr) {
+            // แสดง error alert
+            const alertHtml = `
+                <div class="bg-white border-l-4 border-red-500 rounded-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert style="box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);">
+                    <div class="flex items-start gap-3">
+                        <svg class="w-6 h-6 text-red-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                        </svg>
+                        <div>
+                            <p class="font-semibold text-red-800">เกิดข้อผิดพลาด!</p>
+                            <p class="text-sm text-red-700">${xhr.responseJSON?.message || 'ไม่สามารถลบผู้ใช้ได้'}</p>
+                        </div>
+                    </div>
+                    <button type="button" class="text-red-500 hover:text-red-700" onclick="this.closest('[data-alert]').remove()" aria-label="ปิดการแจ้งเตือน">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                        </svg>
+                    </button>
+                </div>
+            `;
+            showAlert(alertHtml);
+        },
+        complete: function() {
+            // คืน button state
+            btn.disabled = false;
+            btn.innerHTML = originalText;
         }
     });
 }

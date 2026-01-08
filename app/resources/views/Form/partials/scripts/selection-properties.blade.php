@@ -180,6 +180,11 @@
             panelSettingsGroup.classList.add('hidden');
         }
 
+        // Render Skip Logic UI (if function is available from skip-logic.blade.php)
+        if (typeof renderSkipLogicUI === 'function') {
+            renderSkipLogicUI(el);
+        }
+
         // ผูก input ของ panel settings เข้ากับโครงข้อมูลจริง
         propPanelCount?.addEventListener('change', (ev) => {
             const p = findPanelForId(selectedId) || findElementRecursive(selectedId);

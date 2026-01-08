@@ -82,12 +82,39 @@
     
     let currentPageIndex = 0;
     let formAnswers = {};
+    let pageHistory = []; // เก็บ history สำหรับปุ่มก่อนหน้า เมื่อใช้ skip logic
     
     // Initialize form
     function initForm() {
         document.getElementById('surveyTitle').textContent = surveyData.title;
         document.getElementById('surveyDesc').textContent = surveyData.description;
+        formAnswers = {}; // รีเซ็ตคำตอบ
         renderPage(currentPageIndex);
+    }
+    
+    /**
+     * บันทึกคำตอบจากหน้าปัจจุบันลงใน formAnswers
+     */
+    function saveCurrentPageAnswers() {
+        const form = document.getElementById('surveyForm');
+        if (!form) return;
+        
+        const formData = new FormData(form);
+        
+        for (let [key, value] of formData.entries()) {
+            if (key.endsWith('[]')) {
+                const cleanKey = key.replace('[]', '');
+                if (!formAnswers[cleanKey]) formAnswers[cleanKey] = [];
+                // เช็กว่าค่านี้ยังไม่มีใน array
+                if (!formAnswers[cleanKey].includes(value)) {
+                    formAnswers[cleanKey].push(value);
+                }
+            } else {
+                formAnswers[key] = value;
+            }
+        }
+        
+        console.log('Saved answers so far:', formAnswers);
     }
     
     // Render a specific page
@@ -574,7 +601,8 @@
         const submitBtn = document.getElementById('submitBtn');
         const pagesCount = surveyData.pages.length;
         
-        if (currentPageIndex > 0) {
+        // แสดงปุ่มก่อนหน้าถ้ามี history (รองรับ skip logic)
+        if (pageHistory.length > 0) {
             prevBtn.classList.remove('hidden');
         } else {
             prevBtn.classList.add('hidden');
@@ -590,8 +618,12 @@
     }
     
     document.getElementById('prevBtn').addEventListener('click', () => {
-        if (currentPageIndex > 0) {
-            currentPageIndex--;
+        // บันทึกคำตอบหน้าปัจจุบันก่อน
+        saveCurrentPageAnswers();
+        
+        // ใช้ history เพื่อกลับไปหน้าที่มาจริงๆ (รองรับ skip logic)
+        if (pageHistory.length > 0) {
+            currentPageIndex = pageHistory.pop();
             renderPage(currentPageIndex);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -605,12 +637,148 @@
             return;
         }
         
+        // บันทึกคำตอบหน้าปัจจุบันก่อนเปลี่ยนหน้า
+        saveCurrentPageAnswers();
+        
+        const currentPageBeforeMove = currentPageIndex;
+        
+        // ตรวจสอบ Skip Logic
+        const skipTarget = evaluateSkipLogicForPage(currentPageIndex);
+        
+        if (skipTarget === '__submit__') {
+            // ข้ามไปส่งแบบฟอร์มเลย
+            document.getElementById('submitBtn').click();
+            return;
+        }
+        
+        if (typeof skipTarget === 'number' && skipTarget >= 0 && skipTarget < surveyData.pages.length) {
+            // Skip ไปหน้าที่กำหนด
+            pageHistory.push(currentPageBeforeMove);
+            currentPageIndex = skipTarget;
+            renderPage(currentPageIndex);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+        
+        // Default: ไปหน้าถัดไปปกติ
         if (currentPageIndex < surveyData.pages.length - 1) {
+            pageHistory.push(currentPageBeforeMove);
             currentPageIndex++;
             renderPage(currentPageIndex);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     });
+    
+    /**
+     * ===== SKIP LOGIC FUNCTIONS =====
+     */
+    
+    /**
+     * รวบรวมคำตอบจากหน้าปัจจุบัน
+     */
+    function collectCurrentPageAnswers() {
+        const answers = {};
+        const form = document.getElementById('surveyForm');
+        if (!form) return answers;
+        
+        // Radio
+        form.querySelectorAll('input[type="radio"]:checked').forEach(input => {
+            if (input.name) answers[input.name] = input.value;
+        });
+        
+        // Select
+        form.querySelectorAll('select').forEach(select => {
+            if (select.name && select.value) {
+                answers[select.name.replace('[]', '')] = select.value;
+            }
+        });
+        
+        // Checkbox (multiple values)
+        const checkboxGroups = {};
+        form.querySelectorAll('input[type="checkbox"]:checked').forEach(input => {
+            const name = input.name.replace('[]', '');
+            if (!checkboxGroups[name]) checkboxGroups[name] = [];
+            checkboxGroups[name].push(input.value);
+        });
+        Object.assign(answers, checkboxGroups);
+        
+        // Hidden inputs (for rating, image selection, etc.)
+        form.querySelectorAll('input[type="hidden"]').forEach(input => {
+            if (input.name && input.value) {
+                answers[input.name] = input.value;
+            }
+        });
+        
+        return answers;
+    }
+    
+    /**
+     * ประเมิน Skip Logic สำหรับหน้าปัจจุบัน
+     * @returns {number|string|null} - page index, '__submit__', หรือ null
+     */
+    function evaluateSkipLogicForPage(pageIndex) {
+        const page = surveyData.pages[pageIndex];
+        if (!page || !page.elements) return null;
+        
+        const answers = collectCurrentPageAnswers();
+        console.log('Skip Logic - Collected answers:', answers);
+        
+        for (const el of page.elements) {
+            if (!el.skipRules || el.skipRules.length === 0) continue;
+            
+            const answer = answers[el.id] || answers[el.name];
+            console.log('Checking skip rules for element:', el.id, 'answer:', answer);
+            
+            if (answer === undefined || answer === '') continue;
+            
+            for (const rule of el.skipRules) {
+                if (!rule.condition || !rule.targetPageId) continue;
+                
+                const conditionMet = evaluateCondition(rule.condition, answer);
+                console.log('Rule:', rule, 'Condition met:', conditionMet);
+                
+                if (conditionMet) {
+                    if (rule.targetPageId === '__submit__') {
+                        return '__submit__';
+                    }
+                    
+                    // targetPageId เป็น index (string)
+                    const targetIndex = parseInt(rule.targetPageId, 10);
+                    if (!isNaN(targetIndex) && targetIndex >= 0 && targetIndex < surveyData.pages.length) {
+                        return targetIndex;
+                    }
+                }
+            }
+        }
+        
+        return null;
+    }
+    
+    /**
+     * ประเมินเงื่อนไขเดี่ยว
+     */
+    function evaluateCondition(condition, answer) {
+        const operator = condition.operator || 'equals';
+        const targetValue = condition.value;
+        
+        // Handle array (checkbox)
+        if (Array.isArray(answer)) {
+            if (operator === 'equals') return answer.includes(targetValue);
+            if (operator === 'not_equals') return !answer.includes(targetValue);
+        }
+        
+        const answerStr = String(answer || '').trim();
+        const targetStr = String(targetValue || '').trim();
+        
+        switch (operator) {
+            case 'equals': return answerStr === targetStr;
+            case 'not_equals': return answerStr !== targetStr;
+            case 'contains': return answerStr.toLowerCase().includes(targetStr.toLowerCase());
+            case 'greater_than': return parseFloat(answer) > parseFloat(targetValue);
+            case 'less_than': return parseFloat(answer) < parseFloat(targetValue);
+            default: return answerStr === targetStr;
+        }
+    }
     
     document.getElementById('submitBtn').addEventListener('click', () => {
         const form = document.getElementById('surveyForm');
@@ -621,24 +789,16 @@
             return;
         }
         
-        // Collect form data
-        const formData = new FormData(form);
-        const answers = {};
+        // บันทึกคำตอบหน้าปัจจุบันก่อน
+        saveCurrentPageAnswers();
         
-        for (let [key, value] of formData.entries()) {
-            if (key.endsWith('[]')) {
-                const cleanKey = key.replace('[]', '');
-                if (!answers[cleanKey]) answers[cleanKey] = [];
-                answers[cleanKey].push(value);
-            } else {
-                answers[key] = value;
-            }
-        }
+        // ใช้ formAnswers ที่เก็บคำตอบจากทุกหน้า
+        const allAnswers = { ...formAnswers };
         
-        console.log('Form submitted with answers:', answers);
+        console.log('Form submitted with all answers:', allAnswers);
 
         // Build payload expected by the controller: array of { question_id, answer }
-        const payloadAnswers = Object.keys(answers).map(k => ({ question_id: k, answer: answers[k] }));
+        const payloadAnswers = Object.keys(allAnswers).map(k => ({ question_id: k, answer: allAnswers[k] }));
 
         // Get form uuid from server-rendered `formModel` when available
         const formUuid = '{{ isset($formModel) ? ($formModel->Form_uuid) : '' }}';

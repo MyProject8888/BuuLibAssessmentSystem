@@ -37,6 +37,7 @@
 @include('Form.partials.scripts.element-operations')
 @include('Form.partials.scripts.selection-properties')
 @include('Form.partials.scripts.child-panel-helpers')
+@include('Form.partials.scripts.skip-logic')
 @include('Form.partials.scripts.preview-logic')
 @include('Form.partials.scripts.json-logic')
 @include('Form.partials.scripts.manage-modal-logic')

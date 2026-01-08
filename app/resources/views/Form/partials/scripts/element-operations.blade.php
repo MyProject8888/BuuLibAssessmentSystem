@@ -256,11 +256,16 @@
                     .stopPropagation()));
                 return;
             } else {
+                // Skip Logic badge - แสดงเมื่อมี skip rules
+                const skipBadge = (el.skipRules && el.skipRules.length > 0) ? 
+                    `<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-100 text-purple-700 text-xs rounded-full" title="มีเงื่อนไขข้ามหน้า"><i data-lucide="git-branch" class="w-3 h-3"></i>Logic</span>` : '';
+                
                 content += `
             <div class="flex justify-between items-start mb-4">
                 <div class="flex items-center gap-3">
                   ${headerBadge}
                   <h4 class="font-medium text-gray-800 text-lg whitespace-nowrap overflow-hidden truncate">${el.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'} ${el.required ? '<span class="text-red-500">*</span>' : ''}</h4>
+                  ${skipBadge}
                 </div>
               <div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="moveCard('${el.id}','up', event)">&#9650;</button>

@@ -17,6 +17,7 @@
     }
 
     let previewIndex = 0;
+    let pageHistory = []; // เก็บ history ของหน้าที่เคยไป เพื่อให้ปุ่ม "ก่อนหน้า" กลับไปหน้าที่มาจริงๆ
 
     function renderPreviewPage() {
         const pages = getPreviewPages();
@@ -65,9 +66,9 @@
                 div.innerHTML +=
                     `<textarea class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500" rows="3" placeholder="คำตอบของคุณ..."></textarea>`;
             } else if (el.type === 'select') {
-                const opts = (el.options || el.choices || []).map(o => `<option>${o}</option>`).join('');
+                const opts = (el.options || el.choices || []).map(o => `<option value="${o}">${o}</option>`).join('');
                 div.innerHTML +=
-                    `<select class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500"><option value="">กรุณาเลือก...</option>${opts}</select>`;
+                    `<select name="${el.id||el.name}" class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500"><option value="">กรุณาเลือก...</option>${opts}</select>`;
             } else if (el.type === 'multiselect') {
                 // render a multi-select with multiple attribute
                 const mopts = (el.options || el.choices || []).map(o => `<option>${o}</option>`).join('');
@@ -76,14 +77,14 @@
             } else if (el.type === 'radio') {
                 div.innerHTML += `<div class="space-y-2">` + (el.options || el.choices || []).map(opt => `
                     <label class="flex items-center gap-3 cursor-pointer">
-                        <input type="radio" name="${el.id||el.name}" class="w-5 h-5 text-blue-600 border-gray-300 focus:ring-blue-500">
+                        <input type="radio" name="${el.id||el.name}" value="${opt}" class="w-5 h-5 text-blue-600 border-gray-300 focus:ring-blue-500">
                         <span class="text-gray-700">${opt}</span>
                     </label>
                 `).join('') + `</div>`;
             } else if (el.type === 'checkbox') {
                 div.innerHTML += `<div class="space-y-2">` + (el.options || el.choices || []).map(opt => `
                     <label class="flex items-center gap-3 cursor-pointer">
-                        <input type="checkbox" class="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                        <input type="checkbox" name="${el.id||el.name}" value="${opt}" class="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
                         <span class="text-gray-700">${opt}</span>
                     </label>
                 `).join('') + `</div>`;
@@ -258,20 +259,53 @@
 
     document.getElementById('previewBtn').addEventListener('click', () => {
         previewIndex = 0;
+        pageHistory = []; // Reset history เมื่อเปิด preview ใหม่
         previewModal.classList.remove('hidden');
         previewModal.classList.add('flex');
         renderPreviewPage();
     });
 
     if (previewPrevBtn) previewPrevBtn.addEventListener('click', () => {
-        if (previewIndex > 0) previewIndex -= 1;
-        renderPreviewPage();
+        // ใช้ history เพื่อกลับไปหน้าที่มาจริงๆ
+        if (pageHistory.length > 0) {
+            previewIndex = pageHistory.pop();
+            console.log('Going back to page from history:', previewIndex);
+            renderPreviewPage();
+        }
     });
 
+    // Handle Next button with Skip Logic support
     if (previewNextBtn) previewNextBtn.addEventListener('click', () => {
         const pages = getPreviewPages();
-        if (previewIndex < pages.length - 1) previewIndex += 1;
-        renderPreviewPage();
+        const currentPageBeforeMove = previewIndex; // เก็บหน้าปัจจุบันก่อนย้าย
+        
+        // Check skip logic (if function exists from skip-logic.blade.php)
+        if (typeof evaluatePageSkipLogic === 'function') {
+            const skipResult = evaluatePageSkipLogic();
+            console.log('Skip logic result:', skipResult);
+            
+            if (skipResult === '__submit__') {
+                alert('Skip Logic: ข้ามไปส่งแบบฟอร์ม');
+                previewModal.classList.add('hidden');
+                previewModal.classList.remove('flex');
+                return;
+            }
+            
+            if (typeof skipResult === 'number' && skipResult >= 0) {
+                console.log('Jumping to page index:', skipResult);
+                pageHistory.push(currentPageBeforeMove); // บันทึก history
+                previewIndex = skipResult;
+                renderPreviewPage();
+                return;
+            }
+        }
+        
+        // Default: go to next page
+        if (previewIndex < pages.length - 1) {
+            pageHistory.push(currentPageBeforeMove); // บันทึก history
+            previewIndex += 1;
+            renderPreviewPage();
+        }
     });
 
     if (previewSubmitBtn) previewSubmitBtn.addEventListener('click', () => {

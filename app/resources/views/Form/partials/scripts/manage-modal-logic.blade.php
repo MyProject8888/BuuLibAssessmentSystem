@@ -127,7 +127,16 @@
         payload.status = status;
 
         try {
-            const res = await fetch('/save-survey', {
+            // If editing an existing form (server provided `formModel`), call the update endpoint
+            let endpoint = '/save-survey';
+            try {
+                const fm = {!! isset($formModel) ? json_encode($formModel, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) : 'null' !!};
+                if (fm && fm.Form_uuid) {
+                    endpoint = '/Form/' + fm.Form_uuid + '/update';
+                }
+            } catch (e) {}
+
+            const res = await fetch(endpoint, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

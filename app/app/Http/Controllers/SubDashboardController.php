@@ -20,8 +20,17 @@ class SubDashboardController extends Controller
 		$formId = null;
 		$formUuid = $uuid;
 		if ($uuid) {
+			// Try to load by UUID first
 			$form = Form::where('Form_uuid', $uuid)->first();
+			// If not found and the provided $uuid looks numeric, try load by numeric id
+			if (!$form && ctype_digit((string)$uuid)) {
+				$form = Form::where('Form_id', intval($uuid))->first();
+			}
 			$formId = $form ? $form->Form_id : null;
+			// if form found, ensure we pass the real Form_uuid to the view
+			if ($form && !empty($form->Form_uuid)) {
+				$formUuid = $form->Form_uuid;
+			}
 		}
 
 		// ถ้ามีฟอร์ม ให้ดึงค่าจาก DB แทนใช้ mock

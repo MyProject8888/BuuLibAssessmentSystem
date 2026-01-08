@@ -50,9 +50,24 @@
                         style="background-color: var(--color-primary);"><span
                             class="material-icons mr-1">person</span> ผู้ทำ</a>
                     @if($canEdit)
-                        <a href="{{ url('/Form/' . ($form->Form_uuid ?? '') . '/edit') }}"
-                            class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"
-                            style="background-color: var(--color-primary);"><span class="material-icons mr-1">edit</span> แก้ไข</a>
+                        @php
+                            $uuidForEdit = null;
+                            if (isset($form) && !empty($form->Form_uuid)) {
+                                $uuidForEdit = $form->Form_uuid;
+                            } elseif (isset($formUuid) && !empty($formUuid)) {
+                                $uuidForEdit = $formUuid;
+                            }
+                            $editUrl = $uuidForEdit ? route('Form.edit', $uuidForEdit) : null;
+                        @endphp
+                        @if($editUrl)
+                            <a href="{{ $editUrl }}"
+                                class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"
+                                style="background-color: var(--color-primary);"><span class="material-icons mr-1">edit</span> แก้ไข</a>
+                        @else
+                            <button disabled
+                                class="px-4 py-2 border border-gray-300 rounded-lg font-semibold flex items-center transition-colors opacity-50 cursor-not-allowed"
+                                style="background-color: var(--color-primary);"><span class="material-icons mr-1">edit</span> แก้ไข</button>
+                        @endif
                     @else
                         <button id="editDeniedBtn"
                             class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"

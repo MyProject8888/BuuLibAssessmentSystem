@@ -118,6 +118,117 @@
     // Keep state.elements as a reference to current page's elements for existing code
     state.elements = state.pages[0].elements;
 
+    // Hydrate builder state from server-side `survey` when editing an existing form
+    try {
+        const serverSurvey = {!! isset($survey) ? json_encode($survey, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) : 'null' !!};
+        if (serverSurvey) {
+            state.pages = [];
+            if (serverSurvey.pages && Array.isArray(serverSurvey.pages) && serverSurvey.pages.length) {
+                serverSurvey.pages.forEach((p, idx) => {
+                    const pageTitle = p.name || p.title || ('หน้าที่ ' + (idx + 1));
+                    const page = createPage(pageTitle);
+                    page.elements = (p.elements || []).map(el => {
+                        const copy = JSON.parse(JSON.stringify(el || {}));
+                        if (!copy.id) copy.id = 'q_' + Math.random().toString(36).substr(2, 9);
+                        return copy;
+                    });
+                    state.pages.push(page);
+                });
+            } else if (serverSurvey.elements && Array.isArray(serverSurvey.elements)) {
+                const page = createPage(serverSurvey.title || 'หน้าที่ 1');
+                page.elements = serverSurvey.elements.map(el => {
+                    const copy = JSON.parse(JSON.stringify(el || {}));
+                    if (!copy.id) copy.id = 'q_' + Math.random().toString(36).substr(2, 9);
+                    return copy;
+                });
+                state.pages = [page];
+            }
+
+            state.elements = state.pages[0] ? state.pages[0].elements : [];
+
+            // Populate title/description inputs if present
+            const titleInput = document.getElementById('surveyTitle');
+            const descInput = document.getElementById('surveyDesc');
+            if (titleInput && serverSurvey.title) titleInput.value = serverSurvey.title;
+            if (descInput && serverSurvey.description) descInput.value = serverSurvey.description;
+
+            // If start/end date inputs exist, populate them (expect ISO strings)
+            try {
+                const startInput = document.getElementById('surveyStartDate');
+                const endInput = document.getElementById('surveyEndDate');
+                if (startInput && serverSurvey.startDate) startInput.value = new Date(serverSurvey.startDate).toISOString().slice(0, 16);
+                if (endInput && serverSurvey.endDate) endInput.value = new Date(serverSurvey.endDate).toISOString().slice(0, 16);
+            } catch (e) {}
+
+            // Also populate settings (limit, role, hidden) from server-provided `formModel` if available
+            try {
+                const fm = {!! isset($formModel) ? json_encode($formModel, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) : 'null' !!};
+                if (fm) {
+                    // Limit
+                    const limitEl = document.getElementById('surveyLimit');
+                    if (limitEl && typeof fm.Form_limit !== 'undefined' && fm.Form_limit !== null) {
+                        limitEl.value = parseInt(fm.Form_limit, 10) || 0;
+                    }
+
+                    // Dates: prefer Form model dates when present
+                    const startEl = document.getElementById('surveyStartDate');
+                    const endEl = document.getElementById('surveyEndDate');
+                    if (startEl && fm.Form_start_date) {
+                        try { startEl.value = new Date(fm.Form_start_date).toISOString().slice(0,16); } catch (e) {}
+                    }
+                    if (endEl && fm.Form_end_date) {
+                        try { endEl.value = new Date(fm.Form_end_date).toISOString().slice(0,16); } catch (e) {}
+                    }
+
+                    // Hidden / status (treat non-active (1) as draft/hidden flag if appropriate)
+                    const hiddenEl = document.getElementById('surveyHidden');
+                    if (hiddenEl && typeof fm.Form_status !== 'undefined') {
+                        // keep checkbox semantics — if status is draft (3) consider checked for hidden UI
+                        hiddenEl.checked = (parseInt(fm.Form_status,10) !== 1);
+                    }
+
+                    // Roles: if pivoted roles were eager-loaded, prefer them
+                    const roleEl = document.getElementById('surveyRole');
+                    if (roleEl && fm.roles && Array.isArray(fm.roles) && fm.roles.length) {
+                        // try select first role id if present
+                        const rid = fm.roles[0].Role_id || fm.roles[0].id || null;
+                        if (rid) {
+                            roleEl.value = rid;
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            // Render UI to reflect hydrated state — wait until `render` is defined
+            const ensureRenderThen = (cb, attempts = 0) => {
+                if (typeof render === 'function') {
+                    try { cb(); } catch (e) { console.warn('Error while running hydrated render:', e); }
+                    return;
+                }
+                if (attempts > 50) {
+                    console.warn('render() not available after waiting; skipping hydrated render.');
+                    return;
+                }
+                setTimeout(() => ensureRenderThen(cb, attempts + 1), 50);
+            };
+            ensureRenderThen(() => {
+                try { renderPagesBar(); } catch (e) {}
+                try { render(); } catch (e) {}
+            });
+        }
+    } catch (e) {
+        // fail silently — builder will show default empty page
+        console.warn('Failed to hydrate server survey:', e);
+    }
+    // Debug: log server survey so we can inspect why elements may be missing
+    try {
+        const _dbg = {!! isset($survey) ? json_encode($survey, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) : 'null' !!};
+        if (_dbg) console.debug('Server survey payload (hydration):', _dbg);
+        if (_dbg && (!_dbg.pages || (_dbg.pages && _dbg.pages.length && _dbg.pages.every(p => !p.elements || p.elements.length === 0)) ) ) {
+            console.warn('Server survey has no elements in pages; check Form_json structure.');
+        }
+    } catch (ee) {}
+
     // DOM Elements
     const dropZone = document.getElementById('dropZone');
     const emptyState = document.getElementById('emptyState');

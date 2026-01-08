@@ -598,6 +598,9 @@ class SurveyController extends Controller
         // ใช้ User ID ที่มาจาก request (ผู้ล็อกอิน) ถ้าไม่มีให้ใช้ 1 เป็นค่าเริ่มต้น
         $userId = $this->currentUserId ?: 1;
 
+        // อ่านค่า course (ถ้ามี) — จะถูกเก็บลงคอลัมน์ `course` ของตาราง Form
+        $course = $payload['course'] ?? ($request->input('course') ?? null);
+
         // อ่านสถานะจาก frontend (active/draft)
         $statusStr = strtolower($payload['status'] ?? ($request->input('status') ?? 'draft'));
         // ค่าเริ่มต้น: draft -> 3
@@ -671,6 +674,7 @@ class SurveyController extends Controller
             'User_id' => $userId,
             'Form_view_count' => 0,
             'Form_json' => $formJson,
+            'course' => $course,
         ]);
 
         // ผูกบทบาทกับฟอร์มจากพาราม `role` ที่ส่งมา
@@ -1134,6 +1138,10 @@ class SurveyController extends Controller
             $form->Form_start_date = $startDate;
             $form->Form_end_date = $endDate;
             $form->Form_json = $formJson;
+            // update optional course field if provided
+            if (array_key_exists('course', $payload)) {
+                $form->course = $payload['course'];
+            }
             $form->save();
 
             // sync roles

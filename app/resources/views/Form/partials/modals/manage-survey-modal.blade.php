@@ -77,13 +77,22 @@
                 </div>
             </div>
 
-            <div class="relative">
+            <div id="surveyCourseContainer" class="mt-2 hidden">
+                <label class="block text-xs text-gray-500 mb-1">รหัส/คำอธิบาย (course)</label>
+                <input type="text" id="surveyCourse" maxlength="32" placeholder="กรอกรหัสเมื่อเลือกซ่อน เช่น ABC123"
+                    value="{{ isset($formModel) ? ($formModel->course ?? '') : '' }}"
+                    class="w-full rounded px-3 py-2 text-sm focus:outline-none"
+                    style="border:1px solid var(--color-black); background: var(--color-secondary); color: var(--color-black)">
+                <p class="text-[10px] text-gray-400 mt-1">กรุณากรอกข้อความสั้น ๆ จะถูกเก็บในคอลัมน์ `course`</p>
+            </div>
+
+            <!-- <div class="relative">
                 <input type="text" id="surveyLink" value="https://BuuLib001..." readonly
                     class="w-full rounded-full pl-4 pr-20 py-2 text-sm"
                     style="border:1px solid var(--color-black); color: var(--color-gray-dark); background: var(--color-gray-light)">
                 <button id="copyLinkBtn" class="absolute right-1 top-1 bottom-1 px-4 rounded-full text-xs transition"
                     style="background: var(--color-third); color: var(--color-secondary)">คัดลอก</button>
-            </div>
+            </div> -->
 
             <div class="flex gap-2">
                 <button id="confirmDraftBtn" class="flex-1 py-2 rounded transition font-medium"

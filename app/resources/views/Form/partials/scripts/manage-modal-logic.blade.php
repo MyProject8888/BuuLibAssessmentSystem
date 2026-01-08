@@ -105,6 +105,7 @@
         const limit = document.getElementById('surveyLimit') ? document.getElementById('surveyLimit').value : 0;
         const role = document.getElementById('surveyRole') ? document.getElementById('surveyRole').value : null;
         const hidden = document.getElementById('surveyHidden') ? document.getElementById('surveyHidden').checked : false;
+        const course = document.getElementById('surveyCourse') ? (document.getElementById('surveyCourse').value || '').trim() : null;
 
         return {
             title,
@@ -115,9 +116,31 @@
             endDate,
             limit,
             role,
-            hidden
+            hidden,
+            course
         };
     };
+
+    // Toggle course input visibility when hidden toggle changes
+    (function () {
+        const hiddenEl = document.getElementById('surveyHidden');
+        const courseContainer = document.getElementById('surveyCourseContainer');
+        const courseInput = document.getElementById('surveyCourse');
+        if (!hiddenEl || !courseContainer) return;
+        const syncVisibility = () => {
+            if (hiddenEl.checked) {
+                courseContainer.classList.remove('hidden');
+                courseContainer.classList.add('block');
+                if (courseInput) courseInput.focus();
+            } else {
+                courseContainer.classList.add('hidden');
+                courseContainer.classList.remove('block');
+            }
+        };
+        // initial state
+        syncVisibility();
+        hiddenEl.addEventListener('change', syncVisibility);
+    })();
 
     const submitSurvey = async (status) => {
         const title = (document.getElementById('surveyTitle').value || '').trim();

@@ -95,6 +95,6 @@
 </script>
 
 {{-- Load User Management JavaScript --}}
-<script src="{{ asset('js/user-management.js') }}"></script>
+<script src="{{ asset('js/user-management.js') }}?v={{ time() }}"></script>
 
 @endsection

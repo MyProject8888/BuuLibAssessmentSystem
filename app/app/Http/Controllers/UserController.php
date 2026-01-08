@@ -346,15 +346,24 @@ class UserController extends Controller
 
                 $allDuplicates = [];
 
+                // รูปแบบใหม่: array ของ object ที่มี name และ row
                 if (!empty($duplicateUsers)) {
                     foreach ($duplicateUsers as $user) {
-                        $allDuplicates[] = ['name' => $user, 'type' => 'database'];
+                        $allDuplicates[] = [
+                            'name' => $user['name'],
+                            'row' => $user['row'],
+                            'type' => 'database'
+                        ];
                     }
                 }
 
                 if (!empty($duplicateInFile)) {
                     foreach ($duplicateInFile as $user) {
-                        $allDuplicates[] = ['name' => $user, 'type' => 'file'];
+                        $allDuplicates[] = [
+                            'name' => $user['name'],
+                            'row' => $user['row'],
+                            'type' => 'file'
+                        ];
                     }
                 }
 

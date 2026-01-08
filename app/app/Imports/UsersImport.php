@@ -16,21 +16,26 @@ class UsersImport implements ToCollection, WithHeadingRow
      * จำนวนแถวที่นำเข้าสำเร็จ
      */
     protected $importedCount = 0;
-    
+
     /**
      * จำนวนแถวทั้งหมดที่ประมวลผล
      */
     protected $totalCount = 0;
 
     /**
-     * รายชื่อ user ที่ซ้ำกับในฐานข้อมูล
+     * รายชื่อ user ที่ซ้ำกับในฐานข้อมูล (พร้อมเลขแถว)
      */
     protected $duplicateUsers = [];
 
     /**
-     * รายชื่อ user ที่ซ้ำกันในไฟล์
+     * รายชื่อ user ที่ซ้ำกันในไฟล์ (พร้อมเลขแถว)
      */
     protected $duplicateInFile = [];
+
+    /**
+     * รายการ error ต่างๆ (พร้อมเลขแถว)
+     */
+    protected $rowErrors = [];
 
     /**
      * Process collection of rows
@@ -39,8 +44,10 @@ class UsersImport implements ToCollection, WithHeadingRow
     {
         $usersToImport = [];
         $userNamesInFile = [];
+        $rowNumber = 1; // เริ่มจากแถว 1 (หลัง header)
 
         foreach ($rows as $row) {
+            $rowNumber++; // เพิ่มทุกครั้งรวมถึงแถวว่าง (เพื่อให้ตรงกับเลขแถวใน Excel)
             $r = array_change_key_case($row->toArray(), CASE_LOWER);
 
             // ข้ามแถวที่ว่างทั้งหมด
@@ -57,27 +64,35 @@ class UsersImport implements ToCollection, WithHeadingRow
 
             $userName = $r['user_name'] ?? $r['user'] ?? null;
             if (empty($userName)) {
+                $this->rowErrors[] = [
+                    'row' => $rowNumber,
+                    'message' => 'ไม่มีชื่อผู้ใช้ (User_name)'
+                ];
                 continue;
             }
 
             $this->totalCount++;
 
             // ตรวจสอบซ้ำในไฟล์
-            if (in_array($userName, $userNamesInFile)) {
-                if (!in_array($userName, $this->duplicateInFile)) {
-                    $this->duplicateInFile[] = $userName;
-                }
+            if (in_array($userName, array_column($userNamesInFile, 'name'))) {
+                $this->duplicateInFile[] = [
+                    'name' => $userName,
+                    'row' => $rowNumber
+                ];
                 continue;
             }
-            $userNamesInFile[] = $userName;
+            $userNamesInFile[] = ['name' => $userName, 'row' => $rowNumber];
 
             // ตรวจสอบซ้ำในฐานข้อมูล
             if (User::where('User_name', $userName)->exists()) {
-                $this->duplicateUsers[] = $userName;
+                $this->duplicateUsers[] = [
+                    'name' => $userName,
+                    'row' => $rowNumber
+                ];
                 continue;
             }
 
-            $usersToImport[] = $r;
+            $usersToImport[] = ['data' => $r, 'row' => $rowNumber];
         }
 
         // ถ้ามี duplicate ไม่ต้อง import
@@ -86,8 +101,8 @@ class UsersImport implements ToCollection, WithHeadingRow
         }
 
         // Import users ที่ผ่านการตรวจสอบ
-        foreach ($usersToImport as $r) {
-            $this->createUser($r);
+        foreach ($usersToImport as $item) {
+            $this->createUser($item['data']);
             $this->importedCount++;
         }
     }
@@ -153,7 +168,7 @@ class UsersImport implements ToCollection, WithHeadingRow
     }
 
     /**
-     * ดึงรายชื่อ user ที่ซ้ำกับในฐานข้อมูล
+     * ดึงรายชื่อ user ที่ซ้ำกับในฐานข้อมูล (พร้อมเลขแถว)
      */
     public function getDuplicateUsers(): array
     {
@@ -161,11 +176,19 @@ class UsersImport implements ToCollection, WithHeadingRow
     }
 
     /**
-     * ดึงรายชื่อ user ที่ซ้ำกันในไฟล์
+     * ดึงรายชื่อ user ที่ซ้ำกันในไฟล์ (พร้อมเลขแถว)
      */
     public function getDuplicateInFile(): array
     {
         return $this->duplicateInFile;
+    }
+
+    /**
+     * ดึง row errors ทั้งหมด
+     */
+    public function getRowErrors(): array
+    {
+        return $this->rowErrors;
     }
 
     /**
@@ -174,5 +197,13 @@ class UsersImport implements ToCollection, WithHeadingRow
     public function hasDuplicates(): bool
     {
         return !empty($this->duplicateUsers) || !empty($this->duplicateInFile);
+    }
+
+    /**
+     * ตรวจสอบว่ามี error หรือไม่
+     */
+    public function hasErrors(): bool
+    {
+        return !empty($this->rowErrors);
     }
 }

@@ -95,23 +95,27 @@
 
 {{-- Import Preview Modal --}}
 <div id="importPreviewModal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="z-index: 10000;">
-    <div class="bg-white rounded-lg max-w-3xl w-full p-4 shadow-xl">
-        <div class="flex justify-between items-center mb-3">
-            <h3 class="font-bold text-lg">Preview จากไฟล์</h3>
+    <div class="bg-white rounded-lg max-w-4xl w-full p-4 shadow-xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="flex justify-between items-center mb-3 flex-shrink-0">
+            <h3 class="font-bold text-lg">Preview ข้อมูลจากไฟล์</h3>
             <button type="button" onclick="closePreview()"
                 class="text-gray-500 hover:text-gray-800 text-xl font-bold">&times;</button>
         </div>
-        <div class="overflow-auto max-h-80 border rounded">
+
+        {{-- Error/Success Summary --}}
+        <div id="importErrorSummary" class="hidden flex-shrink-0"></div>
+
+        <div class="overflow-auto flex-1 border rounded min-h-0">
             <table class="min-w-full text-sm" id="importPreviewTable">
-                <thead id="importPreviewHead" class="bg-[#FFD700] text-black"></thead>
+                <thead id="importPreviewHead" class="bg-[#FFD700] text-black sticky top-0"></thead>
                 <tbody id="importPreviewBody"></tbody>
             </table>
         </div>
-        <div class="mt-4 flex justify-end gap-3">
+        <div class="mt-4 flex justify-end gap-3 flex-shrink-0">
             <button type="button" onclick="cancelImportPreview()"
                 class="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg font-medium">ยกเลิก</button>
             <button type="button" id="confirmImportBtn" onclick="confirmImport()"
-                class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium">ยืนยันนำเข้า</button>
+                class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-all">ยืนยันนำเข้า</button>
         </div>
     </div>
 </div>

@@ -282,13 +282,79 @@ function doPreview(input) {
 function renderPreviewTable(headers, preview) {
     const thead = document.getElementById('importPreviewHead');
     const tbody = document.getElementById('importPreviewBody');
-    thead.innerHTML = '<tr>' + headers.map(h => `<th class="px-3 py-2 border text-left font-semibold">${h}</th>`).join('') + '<th class="px-3 py-2 border font-semibold">ข้อมูลที่ต้องใช้</th></tr>';
+    const errorSummary = document.getElementById('importErrorSummary');
+    const confirmBtn = document.getElementById('confirmImportBtn');
+
+    // หา errors ทั้งหมด
+    const errorRows = preview.filter(r => !r.valid);
+    const validRows = preview.filter(r => r.valid);
+
+    // แสดงสรุป errors ถ้ามี
+    if (errorSummary) {
+        if (errorRows.length > 0) {
+            let summaryHtml = `
+                <div class="bg-red-50 border border-red-300 rounded-lg px-4 py-2 mb-3 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                        </svg>
+                        <span class="text-red-800 font-semibold">พบข้อมูลไม่ถูกต้อง ${errorRows.length} แถว จาก ${preview.length} แถว</span>
+                    </div>
+                    <span class="text-red-600 text-sm">กรุณาแก้ไขไฟล์ Excel แล้วอัปโหลดใหม่</span>
+                </div>
+            `;
+            errorSummary.innerHTML = summaryHtml;
+            errorSummary.classList.remove('hidden');
+
+            // ปิดปุ่มยืนยันถ้ามี error
+            if (confirmBtn) {
+                confirmBtn.disabled = true;
+                confirmBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                confirmBtn.classList.remove('hover:bg-green-700');
+            }
+        } else {
+            // แสดงข้อความว่าข้อมูลถูกต้องทั้งหมด
+            errorSummary.innerHTML = `
+                <div class="bg-green-50 border border-green-300 rounded-lg px-4 py-2 mb-3 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                    <span class="text-green-800 font-semibold">ข้อมูลถูกต้องทั้งหมด ${preview.length} แถว พร้อมนำเข้า</span>
+                </div>
+            `;
+            errorSummary.classList.remove('hidden');
+
+            // เปิดปุ่มยืนยัน
+            if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                confirmBtn.classList.add('hover:bg-green-700');
+            }
+        }
+    }
+
+    // สร้าง header พร้อมคอลัมน์เลขแถว
+    thead.innerHTML = '<tr><th class="px-3 py-2 border text-center font-semibold w-16">แถวที่</th>' + headers.map(h => `<th class="px-3 py-2 border text-left font-semibold">${h}</th>`).join('') + '<th class="px-3 py-2 border font-semibold min-w-[200px]">สถานะ</th></tr>';
+
+    // สร้าง body พร้อมเลขแถว
     tbody.innerHTML = preview.map(r => {
+        const rowClass = r.valid ? '' : 'bg-red-50';
+        const rowNumClass = r.valid ? 'text-gray-700' : 'text-red-700 font-bold';
         const cols = headers.map(h => `<td class="px-3 py-2 border bg-white">${(r.data[h] ?? '')}</td>`).join('');
         const status = r.valid
-            ? `<td class="px-3 py-2 border bg-green-50 text-green-600 font-medium">ข้อมูลถูกต้อง</td>`
-            : `<td class="px-3 py-2 border bg-red-50 text-red-600">${r.errors.join('; ')}</td>`;
-        return `<tr>${cols}${status}</tr>`;
+            ? `<td class="px-3 py-2 border bg-green-50 text-green-600 font-medium">
+                <span class="flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                    ถูกต้อง
+                </span>
+               </td>`
+            : `<td class="px-3 py-2 border bg-red-50 text-red-600">
+                <span class="flex items-start gap-1">
+                    <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+                    <span>${r.errors.join('; ')}</span>
+                </span>
+               </td>`;
+        return `<tr class="${rowClass}"><td class="px-3 py-2 border text-center ${rowNumClass}">${r.row}</td>${cols}${status}</tr>`;
     }).join('');
 }
 
@@ -420,6 +486,14 @@ function resetImportForm() {
     if (confirmBtn) {
         confirmBtn.disabled = false;
         confirmBtn.innerHTML = 'ยืนยันนำเข้า';
+        confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        confirmBtn.classList.add('hover:bg-green-700');
+    }
+    // reset error summary
+    const errorSummary = document.getElementById('importErrorSummary');
+    if (errorSummary) {
+        errorSummary.innerHTML = '';
+        errorSummary.classList.add('hidden');
     }
     // ปิด preview modal
     hidePreviewModal();
@@ -512,14 +586,19 @@ function showImportErrorModal(message, errorType, duplicateUsers, duplicateInFil
                     </p>
                     <div class="bg-red-50 border border-red-200 rounded-lg p-3 max-h-40 overflow-y-auto">
                         <ul class="space-y-1">
-                            ${duplicateUsers.map(user => `
+                            ${duplicateUsers.map(user => {
+                                // รองรับทั้งรูปแบบ object (มี row) และ string
+                                const userName = typeof user === 'object' ? user.name : user;
+                                const rowNum = typeof user === 'object' && user.row ? user.row : null;
+                                return `
                                 <li class="flex items-center gap-2 text-red-700">
                                     <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                         <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
                                     </svg>
-                                    <span class="font-medium">${user}</span>
+                                    ${rowNum ? `<span class="text-red-800 font-semibold">แถวที่ ${rowNum}:</span>` : ''}
+                                    <span class="font-medium">${userName}</span>
                                 </li>
-                            `).join('')}
+                            `}).join('')}
                         </ul>
                     </div>
                 </div>
@@ -537,14 +616,19 @@ function showImportErrorModal(message, errorType, duplicateUsers, duplicateInFil
                     </p>
                     <div class="bg-orange-50 border border-orange-200 rounded-lg p-3 max-h-40 overflow-y-auto">
                         <ul class="space-y-1">
-                            ${duplicateInFile.map(user => `
+                            ${duplicateInFile.map(user => {
+                                // รองรับทั้งรูปแบบ object (มี row) และ string
+                                const userName = typeof user === 'object' ? user.name : user;
+                                const rowNum = typeof user === 'object' && user.row ? user.row : null;
+                                return `
                                 <li class="flex items-center gap-2 text-orange-700">
                                     <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                         <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
                                     </svg>
-                                    <span class="font-medium">${user}</span>
+                                    ${rowNum ? `<span class="text-orange-800 font-semibold">แถวที่ ${rowNum}:</span>` : ''}
+                                    <span class="font-medium">${userName}</span>
                                 </li>
-                            `).join('')}
+                            `}).join('')}
                         </ul>
                     </div>
                 </div>

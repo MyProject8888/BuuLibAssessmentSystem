@@ -89,7 +89,9 @@
                 `).join('') + `</div>`;
             } else if (el.type === 'rating') {
                 let stars = '';
-                for (let i = 1; i <= (el.max || 5); i++) {
+                const start = el.start || 1;
+                const max = el.max || (start + 4);
+                for (let i = start; i <= max; i++) {
                     stars += `<label class="cursor-pointer inline-flex items-center justify-center px-1">
                         <input type="radio" name="${el.id||el.name}" value="${i}" class="sr-only peer">
                         <div class="w-12 h-12 rounded-full border-2 border-gray-200 flex items-center justify-center text-lg font-medium text-gray-600 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-600 hover:border-blue-400 transition">

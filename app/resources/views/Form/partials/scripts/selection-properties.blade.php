@@ -73,7 +73,37 @@
 
         if (el.type === 'rating') {
             ratingGroup.classList.remove('hidden');
-            propRatingMax.textContent = String(el.max || 5);
+            const start = el.start || 1;
+            const max = (typeof el.max === 'number') ? el.max : (start + 4);
+            // compute count and clamp
+            const rawCount = max - start + 1;
+            const count = Math.max(1, Math.min(6, rawCount));
+            propRatingStart.value = start;
+            propRatingCount.value = count;
+            propRatingMax.textContent = String(start + count - 1);
+
+            // wire inputs (replace previous handlers)
+            propRatingStart.onchange = function(ev) {
+                const s = Math.max(1, parseInt(this.value || '1'));
+                el.start = s;
+                const maxAllowedCount = 6;
+                let c = Math.max(1, Math.min(maxAllowedCount, parseInt(propRatingCount.value || '1')));
+                propRatingCount.value = c;
+                el.max = s + c - 1;
+                render();
+                selectElement(el.id);
+            };
+
+            propRatingCount.onchange = function(ev) {
+                const cIn = Math.max(1, Math.min(6, parseInt(this.value || '1')));
+                const s = el.start || 1;
+                const maxAllowedCount = 6;
+                const c = Math.min(cIn, maxAllowedCount);
+                this.value = c;
+                el.max = s + c - 1;
+                render();
+                selectElement(el.id);
+            };
         } else {
             ratingGroup.classList.add('hidden');
         }

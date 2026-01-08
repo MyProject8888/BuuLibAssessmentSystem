@@ -62,7 +62,9 @@
             s += `</div>`;
         } else if (c.type === 'rating') {
             s += `<div class="flex items-center justify-center gap-3">`;
-            for (var i = 1; i <= (c.max || 5); i++) {
+            var startVal = c.start || 1;
+            var maxVal = c.max || (startVal + 4);
+            for (var i = startVal; i <= maxVal; i++) {
                 s +=
                     `<div class="px-1"><div class="w-12 h-12 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 font-medium">${i}</div></div>`;
             }

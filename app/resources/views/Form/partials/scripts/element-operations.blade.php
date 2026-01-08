@@ -29,6 +29,7 @@
         if (type === 'textarea') el.label = '';
         if (type === 'rating') {
             el.label = '';
+            el.start = 1;
             el.max = 5;
         }
         if (type === 'slider') {
@@ -93,6 +94,7 @@
         if (type === 'textarea') el.label = '';
         if (type === 'rating') {
             el.label = '';
+            el.start = 1;
             el.max = 5;
         }
         if (type === 'slider') {
@@ -345,7 +347,9 @@
                     `<div class="aspect-video bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400">วางลิงก์ YouTube เพื่อดูตัวอย่าง</div>`;
             } else if (el.type === 'rating') {
                 let chips = '';
-                for (let i = 1; i <= (el.max || 5); i++) {
+                const start = el.start || 1;
+                const max = el.max || (start + 4);
+                for (let i = start; i <= max; i++) {
                     chips +=
                         `<div class="px-1"><div class="w-12 h-12 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 font-medium">${i}</div></div>`;
                 }

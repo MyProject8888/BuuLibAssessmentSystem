@@ -59,14 +59,35 @@
             {{-- Rating controls --}}
             <div id="ratingGroup" class="hidden space-y-2">
                 <label class="block text-xs font-semibold text-gray-700">Rating Scale</label>
-                <div class="flex items-center gap-3">
-                    <button id="ratingDecrease" type="button"
-                        class="px-3 py-1 bg-white border border-gray-300 rounded text-sm text-gray-700">-</button>
-                    <div class="text-sm text-gray-700">Max: <span id="propRatingMax">5</span></div>
-                    <button id="ratingIncrease" type="button"
-                        class="px-3 py-1 bg-white border border-gray-300 rounded text-sm text-gray-700">+</button>
+
+                <div class="grid grid-cols-3 gap-3 items-center">
+                    <div class="space-y-1">
+                        <label class="text-xs font-semibold text-gray-600">Start</label>
+                        <input id="propRatingStart" type="number" min="1" value="1"
+                            class="w-full px-2 py-1 bg-white border border-gray-200 rounded text-sm text-gray-700">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-xs font-semibold text-gray-600">Count</label>
+                        <div class="flex items-center gap-2">
+                            <input id="propRatingCount" type="number" min="1" max="6" value="5"
+                                class="w-20 px-2 py-1 bg-white border border-gray-200 rounded text-sm text-gray-700">
+                            <!-- <div class="flex gap-1">
+                                <button id="ratingDecrease" type="button"
+                                    class="w-8 h-8 flex items-center justify-center bg-white border border-gray-300 rounded text-sm text-gray-700">-</button>
+                                <button id="ratingIncrease" type="button"
+                                    class="w-8 h-8 flex items-center justify-center bg-white border border-gray-300 rounded text-sm text-gray-700">+</button>
+                            </div> -->
+                        </div>
+                    </div>
+
+                    <div class="text-right">
+                        <label class="text-xs font-semibold text-gray-600">Max</label>
+                        <div class="text-sm font-medium text-gray-700"> <span id="propRatingMax">5</span></div>
+                    </div>
                 </div>
-                <p class="text-xs text-gray-400">ปรับจำนวนคะแนนสูงสุด (1-10)</p>
+
+                <p class="text-xs text-gray-400 mt-2">กำหนดจำนวนตัวเลือกได้สูงสุด 6 ตัว — Max = Start + Count - 1</p>
             </div>
 
             {{-- Slider controls --}}

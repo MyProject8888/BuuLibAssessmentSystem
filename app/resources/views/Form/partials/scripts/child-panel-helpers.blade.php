@@ -20,6 +20,7 @@
         if (type === 'textarea') child.label = '';
         if (type === 'rating') {
             child.label = '';
+            child.start = 1;
             child.max = 5;
         }
         if (type === 'slider') {
@@ -113,18 +114,25 @@
     if (ratingDecrease && ratingIncrease && propRatingMax) {
         ratingDecrease.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            const el = state.elements.find(e => e.id === selectedId);
+            const el = state.elements.find(e => e.id === selectedId) || {};
             if (!el || el.type !== 'rating') return;
-            el.max = Math.max(1, (el.max || 5) - 1);
+            const start = el.start || 1;
+            const curCount = (typeof el.max === 'number') ? (el.max - start + 1) : 5;
+            const newCount = Math.max(1, curCount - 1);
+            el.max = start + newCount - 1;
             render();
             selectElement(el.id);
         });
 
         ratingIncrease.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            const el = state.elements.find(e => e.id === selectedId);
+            const el = state.elements.find(e => e.id === selectedId) || {};
             if (!el || el.type !== 'rating') return;
-            el.max = Math.min(10, (el.max || 5) + 1);
+            const start = el.start || 1;
+            const curCount = (typeof el.max === 'number') ? (el.max - start + 1) : 5;
+                const maxAllowed = 6;
+            const newCount = Math.min(maxAllowed, curCount + 1);
+            el.max = start + newCount - 1;
             render();
             selectElement(el.id);
         });

@@ -189,7 +189,9 @@
                 
             case 'rating':
                 html += `<div class="flex items-center justify-center gap-3 py-4">`;
-                for (let i = 1; i <= (el.max || 5); i++) {
+                const startVal = el.start || 1;
+                const maxVal = el.max || (startVal + 4);
+                for (let i = startVal; i <= maxVal; i++) {
                     html += `<button type="button" class="rating-button" onclick="selectRating('${el.id}', ${i})" data-rating="${el.id}-${i}">
                         ${i}
                     </button>`;

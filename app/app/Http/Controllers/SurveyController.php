@@ -381,15 +381,6 @@ class SurveyController extends Controller
             }
             // การเรียงลำดับผลลัพธ์ (sort)
             $sort = $request->query('sort');
-            if ($sort === 'participants') {
-                $query->orderBy('Form_view_count', 'desc');
-            } elseif ($sort === 'newest' || !$sort) {
-                $query->orderBy('Form_create_at', 'desc');
-            } elseif ($sort === 'oldest') {
-                $query->orderBy('Form_create_at', 'asc');
-            } else {
-                $query->orderBy('Form_create_at', 'desc');
-            }
 
             // คำนวนสถิติก่อนการแบ่งหน้า (pagination)
             // คืออะไร: ทำสำเนาของ query ปัจจุบันเพื่อคำนวนตัวเลขสรุป (total, active, pending, inactive)
@@ -404,6 +395,20 @@ class SurveyController extends Controller
                 sum(case when Form_status = 3 then 1 else 0 end) as draft,
                 sum(case when Form_status != 1 and Form_status != 2 and Form_status != 3 then 1 else 0 end) as inactive
             ')->first();
+
+            // หลังจากคำนวนสถิติ ให้เพิ่มนับจำนวน responses เพื่อใช้เรียงลำดับตามผู้ร่วมได้
+            $query = $query->withCount('responses');
+
+            // นำการเรียงลำดับมาใช้ตอนนี้ (หลังจากมี `responses_count`)
+            if ($sort === 'participants') {
+                $query->orderBy('responses_count', 'desc')->orderBy('Form_view_count', 'desc');
+            } elseif ($sort === 'newest' || !$sort) {
+                $query->orderBy('Form_create_at', 'desc');
+            } elseif ($sort === 'oldest') {
+                $query->orderBy('Form_create_at', 'asc');
+            } else {
+                $query->orderBy('Form_create_at', 'desc');
+            }
 
             $perPage = $request->input('per_page', 12);
             $forms = $query->paginate($perPage)->withQueryString();

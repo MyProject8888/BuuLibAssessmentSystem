@@ -1,54 +1,4 @@
 <?php
-/**
- * ===========================================================================================
- * ไฟล์: SurveyController.php
- * ===========================================================================================
- * คืออะไร: Controller หลักสำหรับจัดการแบบสอบถาม/แบบประเมิน
- * 
- * ทำไมต้องมี: เป็นสมองกลางควบคุมทุกการทำงานเกี่ยวกับแบบสอบถาม
- *              รับคำสั่งจากผู้ใช้ผ่าน HTTP Request แล้วประมวลผลและส่งข้อมูลกลับ
- * 
- * มาจากไหน: ถูกเรียกจาก routes/web.php เมื่อผู้ใช้เข้าถึง URL ที่เกี่ยวข้อง
- * 
- * หน้าที่หลัก:
- *    - create(): แสดงหน้าสร้างแบบสอบถาม
- *    - store(): บันทึกแบบสอบถามใหม่ลงฐานข้อมูล
- *    - list(): แสดงรายการแบบสอบถามทั้งหมด
- *    - take(): แสดงหน้ากรอกแบบสอบถาม (สำหรับผู้ตอบ)
- *    - submit(): รับคำตอบและบันทึกลงฐานข้อมูล
- *    - accept(): แสดงหน้าแจ้งว่าส่งสำเร็จ
- *    - edit(): แสดงหน้าแก้ไขแบบสอบถาม
- *    - update(): บันทึกการแก้ไขแบบสอบถาม
- *    - rolealert(): แสดงหน้าแจ้งเตือนเมื่อไม่มีสิทธิ์
- * 
- * Routes ที่เกี่ยวข้อง:
- *    GET  /Form/create           -> create()
- *    POST /save-survey           -> store()
- *    GET  /Form/list             -> list()
- *    GET  /Form/{uuid}           -> take()
- *    POST /Form/{uuid}/submit    -> submit()
- *    GET  /Form/{uuid}/accept    -> accept()
- *    GET  /Form/{uuid}/edit      -> edit()
- *    POST /Form/{uuid}/update    -> update()
- *    GET  /Form/rolealert        -> rolealert()
- * 
- * Models ที่ใช้:
- *    - Form: ข้อมูลแบบสอบถาม (ชื่อ, สถานะ, วันที่, JSON โครงสร้าง)
- *    - Response: การตอบกลับแต่ละครั้ง (ใครตอบ, เมื่อไหร่)
- *    - Answer: คำตอบแต่ละข้อ (เก็บเป็น JSON)
- *    - Role: บทบาทผู้ใช้ (สำหรับจำกัดการเข้าถึง)
- *    - User: ข้อมูลผู้ใช้
- * 
- * สถานะแบบสอบถาม (Form_status):
- *    - 0: inactive (ปิดรับคำตอบ)
- *    - 1: active (เปิดรับคำตอบ)
- *    - 2: pending (รอเปิดตามวันที่กำหนด)
- *    - 3: draft (แบบร่าง)
- */
-
-// ===========================================================================================
-// ส่วนที่ 1: Namespace และ Import Classes
-// ===========================================================================================
 
 // ประกาศพื้นที่ชื่อ (Namespace) เพื่อจัดกลุ่มคลาสนี้ไว้ใน App\Http\Controllers
 // ทำไม: ป้องกันชื่อคลาสซ้ำกัน และจัดระเบียบโครงสร้างโค้ดให้เป็นหมวดหมู่
@@ -76,10 +26,6 @@ use Illuminate\Support\Str;            // Str: ฟังก์ชันช่ว
 use Carbon\Carbon;                      // Carbon: จัดการวันที่และเวลาแบบละเอียด (timezone, format)
 use Illuminate\Support\Facades\Http;
 
-// ===========================================================================================
-// ส่วนที่ 2: Class Definition
-// ===========================================================================================
-
 /**
  * SurveyController - คอนโทรลเลอร์หลักสำหรับจัดการแบบฟอร์ม/แบบประเมิน
  * 
@@ -87,7 +33,7 @@ use Illuminate\Support\Facades\Http;
  *          รับคำสั่งจากผู้ใช้ผ่าน HTTP Request แล้วประมวลผลและส่งข้อมูลกลับไป
  * 
  * ทำไม: แยกโค้ดที่จัดการ business logic ออกจาก view (หน้าแสดงผล) 
- *       ทำให้โค้ดเป็นระเบียบและบำรุงรักษาได้ง่าย (MVC Pattern)
+ *       ทำให้โค้ดเป็นระเบียบและบำรุงรักษางได้ง่าย (MVC Pattern)
  * 
  * หน้าที่หลัก:
  * - สร้างแบบฟอร์มใหม่ (create, store)
@@ -98,9 +44,9 @@ use Illuminate\Support\Facades\Http;
  */
 class SurveyController extends Controller
 {
-    // ===========================================================================================
-    // ส่วนที่ 3: ตัวแปรระดับคลาส (Protected Properties)
-    // ===========================================================================================
+    // ========================================
+    // ตัวแปรระดับคลาส (Protected Properties)
+    // ========================================
     // คืออะไร: ตัวแปรเหล่านี้เก็บข้อมูลที่ใช้ร่วมกันในทุกเมธอดของคำขอเดียวกัน
     // ทำไม: ลดการเขียนโค้ดซ้ำ และทำให้การส่งผ่านข้อมูลระหว่างเมธอดง่ายขึ้น
     //       เมื่อเรียก initRequestContext() ครั้งเดียว ตัวแปรเหล่านี้จะพร้อมใช้งาน
@@ -177,11 +123,6 @@ class SurveyController extends Controller
 
         return $this;
     }
-
-    // ===========================================================================================
-    // ส่วนที่ 4: เมธอดตรวจสอบและอัปเดตสถานะแบบสอบถาม
-    // ===========================================================================================
-
     /**
      * ensureFormStatusUpToDate - อัปเดตสถานะของแบบฟอร์มให้เป็นปัจจุบัน
      *
@@ -191,15 +132,8 @@ class SurveyController extends Controller
      * ทำไม: เพื่อให้สถานะในฐานข้อมูลสอดคล้องกับเงื่อนไขเวลาและจำนวนผู้ตอบ
      *       ไม่ต้องให้ผู้สร้างฟอร์มมาดำเนินการด้วยตนเอง
      *
-     * การทำงาน:
-     *    1. นับจำนวนผู้ตอบปัจจุบัน
-     *    2. ตรวจสอบว่าครบ limit หรือยัง
-     *    3. ตรวจสอบว่าเลยวันสิ้นสุดหรือยัง
-     *    4. ตรวจสอบว่าถึงวันเริ่มต้นหรือยัง
-     *    5. อัปเดต Form_status ในฐานข้อมูลถ้าจำเป็น
-     *
      * คืนค่า: array ที่มีข้อมูลสถิติ เช่น จำนวนผู้ตอบ (participantsCount), ขีดจำกัด (limit)
-     *         และธงบอกว่าสถานะถูกปิดเพราะอะไร (closedByLimit, closedByTime)
+     * และธงบอกว่าสถานะถูกปิดเพราะอะไร (closedByLimit, closedByTime)
      */
     private function ensureFormStatusUpToDate($form)
     {
@@ -286,34 +220,12 @@ class SurveyController extends Controller
         ];
     }
 
-    // ===========================================================================================
-    // ส่วนที่ 5: เมธอดหลักสำหรับการสร้างและแสดงแบบสอบถาม
-    // ===========================================================================================
-
-    /**
-     * create - แสดงหน้าสร้างแบบสอบถามใหม่
-     * 
-     * คืออะไร: แสดง Form Builder ให้ผู้ใช้ออกแบบแบบสอบถาม
-     * Route: GET /Form/create
-     */
     public function create()
     {
 
         return view('Form/Create-survey');
     }
 
-    /**
-     * accept - แสดงหน้าแจ้งเตือนหลังส่งแบบสอบถาม
-     * 
-     * คืออะไร: แสดงหน้าบอกผลการส่งแบบสอบถาม (สำเร็จ/ปิดแล้ว/ไม่มีสิทธิ์)
-     * Route: GET /Form/{uuid}/accept
-     * 
-     * การทำงาน:
-     *    1. ตรวจสอบว่าผู้ใช้เคยส่งฟอร์มนี้หรือไม่
-     *    2. ตรวจสอบสถานะฟอร์ม (เปิด/ปิด)
-     *    3. ตรวจสอบสิทธิ์ตาม Role
-     *    4. แสดงหน้า Alert ที่เหมาะสม
-     */
     public function accept(\Illuminate\Http\Request $request, $uuid = null)
     {
         // เรียก helper เตรียมค่าร่วมของคำขอ (uuid, form id, user id, เวลา และ form ที่โหลดไว้)
@@ -422,23 +334,7 @@ class SurveyController extends Controller
         return view('Form.AlertPage.Alert', ['variant' => 'accept']);
     }
 
-    // ===========================================================================================
-    // ส่วนที่ 6: เมธอดแสดงรายการแบบสอบถาม
-    // ===========================================================================================
 
-    /**
-     * list - แสดงรายการแบบสอบถามทั้งหมด
-     * 
-     * คืออะไร: แสดงหน้า Dashboard รายการแบบสอบถาม พร้อมการค้นหา/กรอง/เรียงลำดับ
-     * Route: GET /Form/list
-     * 
-     * Query Parameters:
-     *    - filter: 'mine' = เฉพาะของฉัน
-     *    - status: 'active', 'pending', 'inactive'
-     *    - q: คำค้นหา (ชื่อแบบสอบถาม/ชื่อเจ้าของ)
-     *    - sort: 'participants', 'newest', 'oldest'
-     *    - per_page: จำนวนต่อหน้า (12, 24, 48, 100)
-     */
     public function list(\Illuminate\Http\Request $request)
     {
         // เรียก helper เพื่อเตรียมค่าร่วมก่อนทำงานกับรายการฟอร์ม
@@ -599,32 +495,10 @@ class SurveyController extends Controller
         ]);
     }
 
-    // ===========================================================================================
-    // ส่วนที่ 7: เมธอดบันทึกแบบสอบถามใหม่
-    // ===========================================================================================
-
     /**
-     * store - บันทึกแบบประเมินที่ออกแบบแล้วลงฐานข้อมูล
-     * 
-     * คืออะไร: รับ payload จาก frontend (Form Builder) แล้วบันทึกข้อมูลโครงสร้างเป็น JSON
-     * Route: POST /save-survey
-     * 
-     * Payload ที่รับ:
-     *    - title: ชื่อแบบสอบถาม
-     *    - description: คำอธิบาย
-     *    - pages: อาร์เรย์ของหน้า (ถ้ามีหลายหน้า)
-     *    - elements: อาร์เรย์ของคำถาม
-     *    - startDate: วันเริ่มต้น
-     *    - endDate: วันสิ้นสุด
-     *    - limit: จำกัดจำนวนผู้ตอบ
-     *    - role: บทบาทที่อนุญาต
-     *    - status: 'active' หรือ 'draft'
-     *    - course: รหัสวิชา (ถ้ามี)
-     * 
-     * Validation:
-     *    - ต้องมีชื่อแบบสอบถาม
-     *    - ต้องมีคำถามอย่างน้อย 1 ข้อ
-     *    - คำถามทุกข้อต้องมี label
+     * บันทึกแบบประเมินที่ออกแบบแล้วลงฐานข้อมูล (เฉพาะฟิลด์จำเป็นพื้นฐาน)
+     * คืออะไร: รับ payload จาก frontend แล้วบันทึกข้อมูลโครงสร้างแบบประเมินเป็น JSON
+     * ทำไม: ให้ผู้ใช้สามารถบันทึกแบบประเมินที่สร้างด้วยตัวสร้างฟอร์ม (builder)
      */
     public function store(Request $request)
     {
@@ -844,20 +718,10 @@ class SurveyController extends Controller
         return response()->json(['id' => $form->Form_id, 'uuid' => $form->Form_uuid, 'url' => $url], 201);
     }
 
-    // ===========================================================================================
-    // ส่วนที่ 8: เมธอดแสดงหน้ากรอกแบบสอบถาม
-    // ===========================================================================================
-
     /**
-     * take - แสดงแบบประเมินให้ผู้ตอบ (หน้ากรอกข้อมูล)
-     * 
-     * คืออะไร: โหลด JSON โครงสร้างจาก Form_json แล้วส่งไปยัง view สำหรับการกรอก
-     * Route: GET /Form/{uuid}
-     * 
-     * การตรวจสอบก่อนแสดง:
-     *    1. ตรวจสอบว่าฟอร์มยังเปิดรับคำตอบหรือไม่
-     *    2. ตรวจสอบสิทธิ์ตาม Role (ถ้ามีการจำกัด)
-     *    3. ตรวจสอบว่าผู้ใช้เคยตอบแล้วหรือยัง
+     * แสดงแบบประเมินให้ผู้ตอบ (หน้ากรอกข้อมูล)
+     * คืออะไร: โหลด JSON โครงสร้างจาก `Form_json` ถ้ามี แล้วส่งไปยัง view สำหรับการกรอก
+     * ทำไม: เพื่อแยกหน้าดีไซน์กับหน้ากรอกออกจากกัน และให้หน้า take ใช้งานข้อมูลที่เก็บไว้
      */
     public function take(Request $request, $uuid)
     {
@@ -938,29 +802,10 @@ class SurveyController extends Controller
         return view('Form.Form', ['survey' => $json, 'formModel' => $form]);
     }
 
-    // ===========================================================================================
-    // ส่วนที่ 9: เมธอดรับและบันทึกคำตอบ
-    // ===========================================================================================
-
     /**
-     * submit - รับส่งแบบประเมินที่กรอกเสร็จ (บันทึก Response และ Answer)
-     * 
-     * คืออะไร: ยอมรับ JSON ที่มีคำตอบหลายค่า แล้วบันทึกลงตาราง Response/Answer
-     * Route: POST /Form/{uuid}/submit
-     * 
-     * Payload ที่รับ:
-     *    - answers: อาร์เรย์ของคำตอบ
-     *      [
-     *        { question_id: 'q_xxx', answer: 'คำตอบ' },
-     *        { question_id: 'q_yyy', answer: ['ตัวเลือก1', 'ตัวเลือก2'] }
-     *      ]
-     * 
-     * การทำงาน:
-     *    1. ตรวจสอบว่าฟอร์มยังเปิดอยู่
-     *    2. สร้าง Response record (บันทึกว่าใครตอบ เมื่อไหร่)
-     *    3. สร้าง Answer record (บันทึกคำตอบทั้งหมดเป็น JSON)
-     *    4. อัปเดตสถานะฟอร์มถ้าครบ limit
-     *    5. บันทึก session สำหรับ guest
+     * รับส่งแบบประเมินที่กรอกเสร็จ (บันทึก Response และ Answer)
+     * คืออะไร: ยอมรับ JSON หรือฟอร์มที่มีคำตอบหลายค่า แล้วบันทึกลงตาราง Response/Answer
+     * ทำไม: แยกการบันทึกผลคำตอบให้อยู่ในธุรกรรม และให้ frontend ได้ URL เพื่อนำผู้ใช้ไปหน้ารับรอง
      */
     public function submit(Request $request, $uuid)
     {
@@ -1097,22 +942,9 @@ class SurveyController extends Controller
         }
     }
 
-    // ===========================================================================================
-    // ส่วนที่ 10: เมธอดแจ้งเตือนสิทธิ์
-    // ===========================================================================================
-
     /**
-     * rolealert - แสดงหน้าการแจ้งเตือนสิทธิ์
-     * 
-     * คืออะไร: หน้าจอที่บอกเหตุผลว่าทำไมผู้ใช้ไม่สามารถเข้าถึงฟอร์มได้
-     * Route: GET /Form/{uuid}/rolealert
-     * 
-     * สาเหตุที่พบบ่อย:
-     *    - บทบาทของผู้ใช้ไม่ตรงกับที่ฟอร์มกำหนด
-     *    - ผู้ใช้ยังไม่ได้ล็อกอิน
-     *    - ฟอร์มจำกัดเฉพาะกลุ่มผู้ใช้บางประเภท
-     * 
-     * View: Form.AlertPage.Alert (variant='role')
+     * แสดงหน้าการแจ้งเตือนสิทธิ์ เมื่อผู้ใช้ไม่มีสิทธิ์เข้าถึงฟอร์ม
+     * คืออะไร: หน้าจอที่บอกเหตุผลว่าทำไมไม่สามารถเข้าถึงฟอร์มได้ (เช่น บทบาทไม่ตรง)
      */
     public function rolealert($uuid = null)
     {
@@ -1123,22 +955,8 @@ class SurveyController extends Controller
         return view('Form.AlertPage.Alert', ['variant' => 'role', 'form' => $form]);
     }
 
-    // ===========================================================================================
-    // ส่วนที่ 11: เมธอดแก้ไขแบบสอบถาม
-    // ===========================================================================================
-
     /**
-     * edit - แสดงหน้าแก้ไขแบบประเมิน (reuse builder view)
-     * 
-     * คืออะไร: โหลดข้อมูลฟอร์มและแสดงในหน้า Create-survey เพื่อแก้ไข
-     * Route: GET /Form/{uuid}/edit
-     * 
-     * การตรวจสอบสิทธิ์:
-     *    1. Super Admin → แก้ไขได้ทุกฟอร์ม
-     *    2. Admin → แก้ไขได้เฉพาะฟอร์มของตัวเอง (ไม่ใช่ของ Super Admin)
-     *    3. ถ้ามีผู้ตอบแล้ว → ไม่อนุญาตให้แก้ไข
-     * 
-     * View: Form/Create-survey (ส่ง formModel และ survey JSON)
+     * แสดงหน้าแก้ไขแบบประเมิน (reuse builder view)
      */
     public function edit(Request $request, $uuid)
     {
@@ -1186,42 +1004,13 @@ class SurveyController extends Controller
         return view('Form/Create-survey', ['formModel' => $form, 'survey' => $json]);
     }
 
-    // ===========================================================================================
-    // ส่วนที่ 12: เมธอดบันทึกการแก้ไข
-    // ===========================================================================================
-
     /**
-     * update - บันทึกการแก้ไขแบบประเมิน
-     * 
-     * คืออะไร: รับข้อมูลที่แก้ไขจาก frontend และอัปเดตลง DB
-     * Route: PUT/PATCH /Form/{uuid}
-     * 
-     * Payload ที่รับ (คล้าย store):
-     *    - title: ชื่อแบบประเมิน
-     *    - description: คำอธิบาย
-     *    - pages/elements: โครงสร้างคำถาม
-     *    - status: 'active' หรือ 'draft'
-     *    - startDate/endDate: ช่วงเวลาเปิดรับ
-     *    - limit: จำนวนผู้ตอบสูงสุด
-     *    - role: การจำกัดตามบทบาท
-     * 
-     * การตรวจสอบสิทธิ์: เหมือน edit()
-     *    - Super Admin → แก้ไขได้ทุกฟอร์ม
-     *    - Admin → แก้ไขได้เฉพาะของตัวเอง
-     *    - มีผู้ตอบแล้ว → ห้ามแก้ไข
-     * 
-     * ข้อจำกัด:
-     *    - ต้องมีคำถามอย่างน้อย 1 ข้อ
-     *    - ชื่อต้องไม่ว่างเปล่า
+     * บันทึกการแก้ไขแบบประเมิน
      */
     public function update(Request $request, $uuid)
     {
-        // เตรียมค่าร่วมสำหรับการอัปเดตฟอร์ม
         $this->initRequestContext($request, $uuid);
         $form = $this->currentForm ?: Form::where('Form_uuid', $uuid)->firstOrFail();
-
-        // ===== ตรวจสอบสิทธิ์การแก้ไข (Permission Check) =====
-        // คืออะไร: ตรวจสอบว่าผู้ใช้ปัจจุบันมีสิทธิ์แก้ไขฟอร์มนี้หรือไม่
 
         // basic permission check (reuse same logic as edit)
         $currentUser = Auth::user();
@@ -1245,20 +1034,17 @@ class SurveyController extends Controller
             return response()->json(['error' => 'forbidden', 'message' => 'คุณไม่มีสิทธิ์แก้ไขแบบประเมินนี้'], 403);
         }
 
-        // ===== รับข้อมูลจาก Payload =====
-        // คืออะไร: อ่านค่าที่ส่งมาจาก frontend (JSON body หรือ form data)
         $payload = $request->json()->all() ?: $request->all();
         $title = $payload['title'] ?? ($request->input('title') ?? $form->Form_name);
         $description = $payload['description'] ?? ($request->input('description') ?? ($form->Form_json['description'] ?? ''));
         $pages = $payload['pages'] ?? ($request->input('pages') ?? ($form->Form_json['pages'] ?? null));
         $elements = $payload['elements'] ?? ($request->input('elements') ?? ($form->Form_json['elements'] ?? null));
 
-        // ===== ตรวจสอบความถูกต้องของข้อมูล (Validation) =====
+        // validation: title + at least one question
         if (trim((string)$title) === '') {
             return response()->json(['error' => 'Title is required'], 422);
         }
 
-        // สร้างโครงสร้าง JSON สำหรับเก็บในฐานข้อมูล
         $formJson = [
             'title' => $title,
             'description' => $description,
@@ -1266,9 +1052,7 @@ class SurveyController extends Controller
             'elements' => $elements,
         ];
 
-        // ===== นับจำนวนคำถาม (Question Counter) =====
-        // คืออะไร: เดินสำรวจ elements เพื่อนับว่ามีคำถามกี่ข้อ
-        // ทำไม: ต้องมีคำถามอย่างน้อย 1 ข้อจึงจะบันทึกได้
+        // quick question count walk (reuse simplified walker)
         $totalQuestions = 0;
         $walkElements = function ($els) use (&$walkElements, &$totalQuestions) {
             if (!is_array($els)) return;
@@ -1298,17 +1082,15 @@ class SurveyController extends Controller
             return response()->json(['error' => 'No questions', 'message' => 'ต้องมีคำถามอย่างน้อย 1 ข้อ'], 422);
         }
 
-        // ===== จัดการสถานะฟอร์ม (Status Handling) =====
-        // คืออะไร: แปลงสถานะที่ร้องขอเป็นค่าตัวเลขสำหรับ DB
-        // หมายเหตุ: ถ้า active แต่ start date อยู่ในอนาคต จะเปลี่ยนเป็น pending (2)
+        // status handling (keep requested value, real stored numeric status may change
+        // depending on start date — scheduled starts should be pending)
         $statusStr = strtolower($payload['status'] ?? ($request->input('status') ?? 'draft'));
         $statusNum = ($statusStr === 'active') ? 1 : 3;
         if ($statusNum === 3 && strpos($title, '[ร่าง]') !== 0) {
             $title = '[ร่าง] ' . $title;
         }
 
-        // ===== จัดการวันที่ (Date Parsing) =====
-        // คืออะไร: แปลงวันที่จาก payload เป็น Asia/Bangkok timezone
+        // parse dates
         $startDate = $form->Form_start_date;
         if (isset($payload['startDate']) && trim((string)($payload['startDate'] ?? '')) !== '') {
             try {
@@ -1333,8 +1115,7 @@ class SurveyController extends Controller
             }
         }
 
-        // ตรวจสอบว่า start date อยู่ในอนาคตหรือไม่
-        // ถ้าใช่ → เปลี่ยนสถานะเป็น pending (2) แทน active (1)
+        // If requested active but start date is in the future, mark pending (2)
         if ($statusStr === 'active') {
             try {
                 $startCheck = Carbon::parse($startDate, 'Asia/Bangkok')->timezone('Asia/Bangkok');
@@ -1348,26 +1129,22 @@ class SurveyController extends Controller
             }
         }
 
-        // ===== เริ่ม Transaction บันทึกข้อมูล =====
-        // คืออะไร: ใช้ transaction เพื่อให้การบันทึกทั้งหมดสำเร็จพร้อมกันหรือ rollback ทั้งหมด
         try {
             DB::beginTransaction();
 
-            // อัปเดตข้อมูลฟอร์ม
             $form->Form_name = $title;
             $form->Form_status = $statusNum;
             $form->Form_limit = intval($payload['limit'] ?? $form->Form_limit ?? 0);
             $form->Form_start_date = $startDate;
             $form->Form_end_date = $endDate;
             $form->Form_json = $formJson;
-            // อัปเดตรายวิชาถ้ามีการส่งมา
+            // update optional course field if provided
             if (array_key_exists('course', $payload)) {
                 $form->course = $payload['course'];
             }
             $form->save();
 
-            // ===== ซิงค์บทบาท (Role Sync) =====
-            // คืออะไร: อัปเดตความสัมพันธ์ระหว่างฟอร์มกับบทบาทในตาราง pivot
+            // sync roles
             $roleInput = $payload['role'] ?? ($request->input('role') ?? null);
             try {
                 if ($roleInput !== null && strtolower((string)$roleInput) !== 'all') {
@@ -1385,7 +1162,6 @@ class SurveyController extends Controller
                     }
                     if (!empty($roleIds)) $form->roles()->sync(array_values(array_unique($roleIds)));
                 } else {
-                    // กรณี 'all' หรือ null → ล้างการจำกัดบทบาททั้งหมด
                     $form->roles()->detach();
                 }
             } catch (\Exception $e) {

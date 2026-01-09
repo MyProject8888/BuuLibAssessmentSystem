@@ -1,39 +1,5 @@
-{{--
-/**
- * ===========================================================================================
- * ไฟล์: json-logic.blade.php
- * ===========================================================================================
- * คืออะไร: จัดการ Modal แสดง JSON โครงสร้างแบบสอบถาม
- * 
- * ทำไมต้องมี: ให้ผู้สร้างดู/คัดลอก JSON ของแบบสอบถามที่ออกแบบไว้
- *              เพื่อ:
- *              - Debug ตรวจสอบโครงสร้างข้อมูล
- *              - Export ไปใช้ที่อื่น
- *              - ทำความเข้าใจ format ข้อมูล
- * 
- * มาจากไหน: เปิดจากปุ่ม "JSON" ใน toolbar.blade.php
- * 
- * ฟังก์ชันหลัก:
- *    - buildSurveyJson(): สร้าง JSON จาก state ปัจจุบัน
- *    - updatePreviewAndJson(): อัพเดต Preview และ JSON พร้อมกัน
- *    - closeJsonModal(): ปิด modal
- *    - copyJsonBtn: คัดลอก JSON ไปยัง clipboard
- * 
- * โครงสร้าง JSON:
- *    {
- *      title: "ชื่อแบบสอบถาม",
- *      description: "คำอธิบาย",
- *      startDate: "วันเริ่ม",
- *      endDate: "วันสิ้นสุด",
- *      pages: [...] หรือ elements: [...]
- *    }
- */
---}}
-
 <script>
-    // ===========================================================================================
-    // ส่วนที่ 1: ประกาศตัวแปร DOM Elements
-    // ===========================================================================================
+    // JSON Modal Logic
     const jsonModal = document.getElementById('jsonModal');
     const jsonContent = document.getElementById('jsonContent');
     const viewJsonBtn = document.getElementById('viewJsonBtn');

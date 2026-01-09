@@ -1,42 +1,17 @@
-{{--
-/**
- * ===========================================================================================
- * ไฟล์: selection-properties.blade.php
- * ===========================================================================================
- * คืออะไร: จัดการแผง Properties ด้านขวา (แก้ไขคุณสมบัติ element ที่เลือก)
- * 
- * ทำไมต้องมี: เมื่อผู้ใช้คลิกเลือก element บน canvas ต้องแสดง:
- *              - Label, Placeholder
- *              - Required checkbox
- *              - ตัวเลือก (สำหรับ radio/checkbox/select)
- *              - การตั้งค่าพิเศษ (rating, slider, image, video, panel)
- *              - Skip Logic rules
- * 
- * มาจากไหน: ถูกเรียกเมื่อคลิกที่ element บน canvas
- * 
- * ฟังก์ชันหลัก:
- *    - selectElement(id): เลือก element และแสดง properties
- *    - deleteElement(id): ลบ element
- *    - moveCard(id, dir): เลื่อนลำดับ element
- *    - moveOption(elId, idx, dir): เลื่อนลำดับตัวเลือก
- *    - findPanelForId(id): หา panel ที่ครอบ element อยู่
- * 
- * Event Listeners:
- *    - propLabel: อัพเดต label เมื่อพิมพ์
- *    - propPlaceholder: อัพเดต placeholder เมื่อพิมพ์
- *    - propRequired: อัพเดต required checkbox
- */
---}}
-
 <script>
-    // ===========================================================================================
-    // ส่วนที่ 1: ฟังก์ชันค้นหา Panel
-    // ===========================================================================================
-    
-    /**
-     * หา paneldynamic ที่ครอบ element ปัจจุบันไว้
-     * ทำไมต้องมี: element ภายใน panel ต้องอัปเดตการตั้งค่าของ panel ที่ครอบอยู่
+    /*
+     * ไฟล์นี้ควบคุมแผง Properties (ด้านขวา) ของตัวแก้แบบฟอร์ม
+     * - ทำหน้าที่เลือก element ที่อยู่บน canvas และโชว์/แก้ไขคุณสมบัติ
+     * - ผูกค่า input ในแผงเข้ากับโครงข้อมูล `state.elements`
+     * - มีการจัดการกลุ่มพิเศษ (options, rating, slider, image, video, paneldynamic)
+     *
+     * หลักการ/เหตุผล:
+     * - แยกการหา element กับการอัพเดต UI ออกจากกัน (find* functions + render())
+     * - อัพเดตข้อมูลทันทีแล้วเรียก `render()` เพื่อให้ preview และ JSON สอดคล้องกัน
+     * - มีการป้องกันกรณีไม่มีการเลือก (ซ่อน panel และปิดปุ่ม FAB)
      */
+
+    // หา paneldynamic ที่ครอบ element ปัจจุบันไว้
     // ทำไมต้องมี: เพราะ element ภายใน panel ต้องอัปเดตการตั้งค่าของ panel ที่ครอบอยู่
     // วิธีทำงาน: เรียก helper ที่คืนทั้ง el และ parent แล้ววนขึ้นไปหา parent.type === 'paneldynamic'
     function findPanelForId(id) {

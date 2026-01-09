@@ -158,3 +158,100 @@ element.skipRules = [
 ]
 
 ================================================================================
+🔗 ตัวแปร Global ที่ใช้ร่วมกัน (Shared Variables)
+================================================================================
+ตัวแปรเหล่านี้ประกาศใน survey-state.blade.php และใช้ร่วมกันทุกไฟล์:
+
+ตัวแปร              ประเภท        หน้าที่                         ใช้ใน
+─────────────────────────────────────────────────────────────────────────────────
+state               Object        เก็บข้อมูลแบบสอบถามทั้งหมด       ทุกไฟล์
+state.pages         Array         หน้าทั้งหมด                     survey-state, manage-modal
+state.elements      Array         คำถามของหน้าปัจจุบัน             ทุกไฟล์
+selectedId          String/null   ID ของ element ที่เลือก          ทุกไฟล์
+currentPageIndex    Number        Index หน้าปัจจุบัน (0-based)     survey-state, skip-logic
+
+DOM References (ประกาศใน survey-state):
+─────────────────────────────────────────────────────────────────────────────────
+dropZone            HTMLElement   พื้นที่วางคำถาม                  drag-drop, element-ops
+emptyState          HTMLElement   ข้อความ "ยังไม่มีคำถาม"          element-ops
+propertiesPanel     HTMLElement   แผงคุณสมบัติด้านขวา              selection-properties
+noSelection         HTMLElement   ข้อความ "เลือกคำถาม"             selection-properties
+pagesBar            HTMLElement   แถบหน้าด้านล่าง                  survey-state
+
+================================================================================
+📦 ฟังก์ชันที่ใช้ร่วมกัน (Shared Functions)
+================================================================================
+ฟังก์ชัน                    ประกาศใน                    เรียกจาก
+─────────────────────────────────────────────────────────────────────────────────
+uid()                       drag-drop                   element-ops, child-panel
+toYouTubeEmbed(url)         drag-drop                   render-helpers, preview
+reIdTemplateElements(arr)   drag-drop                   element-ops, child-panel
+findElementRecursive(id)    drag-drop                   selection-props, child-panel
+render()                    element-operations          selection-props, child-panel
+selectElement(id)           selection-properties        element-ops, child-panel
+addElement(type)            element-operations          drag-drop
+addChildElement(pid,type)   child-panel-helpers         drag-drop
+renderSkipLogicUI(el)       skip-logic                  selection-properties
+buildSurveyJson()           json-logic                  manage-modal-logic
+
+================================================================================
+⚠️ Circular Dependencies (การพึ่งพาแบบวน)
+================================================================================
+ปัญหา: บางฟังก์ชันเรียกกันและกัน ทำให้ลำดับโหลดซับซ้อน
+
+render() ← selectElement() ← render()
+│                │
+└────────────────┘
+
+วิธีแก้ที่ใช้:
+- ใช้ setTimeout เพื่อรอให้ฟังก์ชันพร้อม
+- ฟังก์ชันที่ถูกเรียกต้องประกาศก่อน หรือใช้ function hoisting
+
+================================================================================
+✅ สถานะความสอดคล้อง (Consistency Check)
+================================================================================
+หัวข้อ                              สถานะ      หมายเหตุ
+─────────────────────────────────────────────────────────────────────────────────
+ชื่อตัวแปรสอดคล้องกัน               ✅ ดี      state, selectedId ใช้เหมือนกันทุกที่
+ไม่มีฟังก์ชันซ้ำซ้อน                ✅ ดี      uid(), render() ประกาศครั้งเดียว
+ลำดับโหลดถูกต้อง                    ✅ ดี      ตามลำดับใน Create-survey
+Circular dependency                 ⚠️ มี     แก้ด้วย setTimeout
+การแยกไฟล์ตาม concern               ✅ ดี      แต่ละไฟล์มีหน้าที่ชัดเจน
+
+================================================================================
+📁 แผนผังการเรียกใช้งาน (Call Flow)
+================================================================================
+                    ┌──────────────────────┐
+                    │   survey-state       │
+                    │ (State & DOM refs)   │
+                    └──────────┬───────────┘
+                               │
+          ┌────────────────────┼────────────────────┐
+          ▼                    ▼                    ▼
+┌─────────────────┐   ┌─────────────────┐   ┌─────────────────┐
+│    drag-drop    │   │ render-helpers  │   │     canvas      │
+│  (uid, helpers) │   │(renderChild...)│   │   (HTML zone)   │
+└────────┬────────┘   └────────┬────────┘   └─────────────────┘
+         │                     │
+         └──────────┬──────────┘
+                    ▼
+         ┌─────────────────────┐
+         │ element-operations  │
+         │ (addElement, render)│
+         └──────────┬──────────┘
+                    │
+    ┌───────────────┼───────────────┐
+    ▼               ▼               ▼
+┌───────────┐ ┌───────────┐ ┌───────────────┐
+│ selection │ │child-panel│ │   skip-logic  │
+│ properties│ │  helpers  │ │(renderSkipUI) │
+└───────────┘ └───────────┘ └───────────────┘
+                    │
+    ┌───────────────┼───────────────┐
+    ▼               ▼               ▼
+┌───────────┐ ┌───────────┐ ┌───────────────┐
+│preview-   │ │json-logic │ │manage-modal-  │
+│logic      │ │           │ │logic (save)   │
+└───────────┘ └───────────┘ └───────────────┘
+
+================================================================================

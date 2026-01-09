@@ -472,23 +472,23 @@
      * ทำไมต้องมี: ผู้ใช้มักต้องการสร้างคำถามคล้ายๆ กัน
      *              การ copy เร็วกว่าสร้างใหม่ทั้งหมด
      */
-    function duplicateElement(id, e) {
-        if (e) e.stopPropagation();  // หยุดไม่ให้ event ลุกลาม
-        const el = state.elements.find(e => e.id === id);
-        if (!el) return;
+    // function duplicateElement(id, e) {
+    //     if (e) e.stopPropagation();  // หยุดไม่ให้ event ลุกลาม
+    //     const el = state.elements.find(e => e.id === id);
+    //     if (!el) return;
 
-        // สร้างสำเนาลึก (deep copy) และกำหนด id ใหม่
-        const newEl = JSON.parse(JSON.stringify(el));
-        newEl.id = uid();
-        newEl.label += ' (Copy)';  // เพิ่มคำว่า (Copy) ที่ชื่อ
+    //     // สร้างสำเนาลึก (deep copy) และกำหนด id ใหม่
+    //     const newEl = JSON.parse(JSON.stringify(el));
+    //     newEl.id = uid();
+    //     newEl.label += ' (Copy)';  // เพิ่มคำว่า (Copy) ที่ชื่อ
 
-        // แทรกหลังคำถามต้นฉบับ
-        const idx = state.elements.findIndex(e => e.id === id);
-        state.elements.splice(idx + 1, 0, newEl);
+    //     // แทรกหลังคำถามต้นฉบับ
+    //     const idx = state.elements.findIndex(e => e.id === id);
+    //     state.elements.splice(idx + 1, 0, newEl);
 
-        render();
-        selectElement(newEl.id);  // เลือกคำถามใหม่ที่สร้าง
-    }
+    //     render();
+    //     selectElement(newEl.id);  // เลือกคำถามใหม่ที่สร้าง
+    // }
 
     /**
      * ===========================================================================================

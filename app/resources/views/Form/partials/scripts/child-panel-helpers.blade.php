@@ -174,11 +174,11 @@
 
     // Slider button handlers
     if (sliderGroup) {
-        function updateSliderDisplays(el) {
-            propSliderMin.textContent = String(el.min ?? 0);
-            propSliderMax.textContent = String(el.max ?? 100);
-            propSliderStep.textContent = String(el.step ?? 1);
-        }
+        // function updateSliderDisplays(el) {
+        //     propSliderMin.textContent = String(el.min ?? 0);
+        //     propSliderMax.textContent = String(el.max ?? 100);
+        //     propSliderStep.textContent = String(el.step ?? 1);
+        // }
 
         const clampStep = (v) => Math.max(1, Math.floor(v));
 

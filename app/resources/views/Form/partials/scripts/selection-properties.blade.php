@@ -260,11 +260,18 @@
          */
         if (el.type === 'paneldynamic') {
             panelSettingsGroup.classList.remove('hidden');
-            propPanelCount.value = el.panelCount || 1;
-            propPanelAllowAdd.checked = !!el.allowAdd;
-            propPanelAllowRemove.checked = !!el.allowRemove;
-            propPanelAddRowText.value = el.addRowText || el.addRowText === '' ? el.addRowText : (el.addRowText ?? el
-                .addRowText) || (el.addRowText = (el.addRowText || 'เพิ่มชุดคำถาม'));
+            
+            // ตั้งค่าเริ่มต้นถ้ายังไม่มี
+            if (typeof el.panelCount === 'undefined') el.panelCount = 1;
+            if (typeof el.allowAdd === 'undefined') el.allowAdd = true;
+            if (typeof el.allowRemove === 'undefined') el.allowRemove = true;
+            if (typeof el.addRowText === 'undefined') el.addRowText = 'เพิ่มชุดคำถาม';
+            
+            // แสดงค่าใน input
+            propPanelCount.value = el.panelCount;
+            propPanelAllowAdd.checked = el.allowAdd;
+            propPanelAllowRemove.checked = el.allowRemove;
+            propPanelAddRowText.value = el.addRowText;
         } else {
             panelSettingsGroup.classList.add('hidden');
         }

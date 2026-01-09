@@ -84,7 +84,7 @@
                         class="w-full bg-transparent border-none text-sm focus:ring-0 p-0"
                         placeholder="ใส่หัวข้อคำถาม">
                 </div>
-                <p class="text-[10px] text-gray-400">ให้คะแนนชาไข่มุก</p>
+                <!-- <p class="text-[10px] text-gray-400">ให้คะแนนชาไข่มุก</p> -->
             </div>
 
             {{-- รายละเอียดคำถาม (Placeholder) - คำอธิบายเพิ่มเติม --}}
@@ -94,7 +94,7 @@
                     <textarea id="propPlaceholder" rows="2"
                         class="w-full bg-transparent border-none text-sm focus:ring-0 p-0 resize-none" placeholder="คำอธิบายเพิ่มเติม"></textarea>
                 </div>
-                <p class="text-[10px] text-gray-400">หวานเจี๊ยบ</p>
+                <!-- <p class="text-[10px] text-gray-400">หวานเจี๊ยบ</p> -->
             </div>
 
             {{-- ===========================================================================================
@@ -247,20 +247,20 @@
                 <div id="panelSettingsGroup" class="hidden mt-4 space-y-3">
                     <label class="block text-xs font-semibold text-gray-700">Panel Settings</label>
                     <div class="flex items-center gap-2">
-                        <label class="text-sm text-gray-600 w-32">Instances</label>
+                        <label class="text-sm text-gray-600 w-32">จำนวนชุดที่แสดง</label>
                         <input id="propPanelCount" type="number" min="1" value="1"
                             class="w-24 px-2 py-1 border border-gray-200 rounded text-sm">
                     </div>
                     <div class="flex items-center gap-2">
                         <input id="propPanelAllowAdd" type="checkbox" class="w-5 h-5">
-                        <label class="text-sm text-gray-600">Allow respondent to add panels</label>
+                        <label class="text-sm text-gray-600">ผู้ตอบเพิ่มชุดได้</label>
                     </div>
                     <div class="flex items-center gap-2">
                         <input id="propPanelAllowRemove" type="checkbox" class="w-5 h-5">
-                        <label class="text-sm text-gray-600">Allow respondent to remove panels</label>
+                        <label class="text-sm text-gray-600">ผู้ตอบลบชุดได้</label>
                     </div>
                     <div>
-                        <label class="text-sm text-gray-600">Add button Text</label>
+                        <label class="text-sm text-gray-600">ชื่อปุ่มเพิ่มชุด</label>
                         <input id="propPanelAddRowText" type="text"
                             class="w-full px-2 py-1 border border-gray-200 rounded text-sm"
                             placeholder="เพิ่มชุดคำถาม">

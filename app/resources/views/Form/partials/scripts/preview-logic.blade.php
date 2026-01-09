@@ -265,15 +265,41 @@
             } else if (el.type === 'paneldynamic') {
                 // Render panel instances and recurse into templateElements
                 const count = parseInt(el.panelCount || 1, 10) || 1;
+                const allowAdd = el.allowAdd !== false; // default true
+                const allowRemove = el.allowRemove !== false; // default true
+                const addRowText = el.addRowText || 'เพิ่มชุดคำถาม';
+                
                 const panelContainer = document.createElement('div');
-                panelContainer.className = 'space-y-3';
+                panelContainer.className = 'paneldynamic-preview-container space-y-3';
+                panelContainer.dataset.panelId = el.id || el.name;
+                panelContainer.dataset.panelCount = count;
+                
                 for (let p = 0; p < count; p++) {
                     const instWrap = document.createElement('div');
-                    instWrap.className = 'p-4 bg-white border rounded-lg shadow-sm';
+                    instWrap.className = 'panel-instance p-4 bg-white border rounded-lg shadow-sm';
+                    instWrap.dataset.instanceIndex = p;
+                    
+                    // Header with title and remove button
+                    const header = document.createElement('div');
+                    header.className = 'flex justify-between items-center mb-3';
+                    
                     const title = document.createElement('div');
-                    title.className = 'font-semibold text-gray-700 mb-3';
+                    title.className = 'font-semibold text-gray-700';
                     title.textContent = `${el.label || el.name || 'Panel'} ${p+1}`;
-                    instWrap.appendChild(title);
+                    header.appendChild(title);
+                    
+                    // Remove button (only if allowRemove and more than 1 instance)
+                    if (allowRemove && count > 1) {
+                        const removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'text-red-500 hover:text-red-700 text-sm flex items-center gap-1';
+                        removeBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg><span>ลบชุดนี้</span>`;
+                        removeBtn.onclick = () => removePreviewPanelInstance(el.id || el.name, p);
+                        header.appendChild(removeBtn);
+                    }
+                    
+                    instWrap.appendChild(header);
+                    
                     // render children with composite numbering prefix and panel context for unique input names
                     (el.templateElements || []).forEach((child, cidx) => {
                         const childIndex = (el.templateElements || []).slice(0, cidx + 1 || []).filter(x => !x
@@ -285,6 +311,17 @@
                     });
                     panelContainer.appendChild(instWrap);
                 }
+                
+                // Add button
+                if (allowAdd) {
+                    const addBtn = document.createElement('button');
+                    addBtn.type = 'button';
+                    addBtn.className = 'add-panel-preview-btn w-full py-3 border-2 border-dashed border-blue-300 rounded-lg text-blue-600 hover:bg-blue-50 hover:border-blue-400 transition-colors flex items-center justify-center gap-2';
+                    addBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg><span>${addRowText}</span>`;
+                    addBtn.onclick = () => addPreviewPanelInstance(el.id || el.name);
+                    panelContainer.appendChild(addBtn);
+                }
+                
                 div.appendChild(panelContainer);
             }
 
@@ -362,6 +399,44 @@
     function previewHandleDragEnd(e) {
         if (this) this.classList.remove('dragging');
         _previewDraggedItem = null;
+    }
+
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 4.1: ฟังก์ชันเพิ่ม/ลบชุดคำถาม Panel Dynamic ใน Preview
+     * ===========================================================================================
+     */
+    function addPreviewPanelInstance(panelId) {
+        // หา element ใน state
+        const pages = getPreviewPages();
+        const page = pages[previewIndex];
+        if (!page) return;
+        
+        const el = page.elements.find(e => (e.id || e.name) === panelId);
+        if (!el || el.type !== 'paneldynamic') return;
+        
+        // เพิ่ม panelCount
+        el.panelCount = (parseInt(el.panelCount) || 1) + 1;
+        
+        // render ใหม่
+        renderPreviewPage();
+    }
+    
+    function removePreviewPanelInstance(panelId, instanceIndex) {
+        // หา element ใน state
+        const pages = getPreviewPages();
+        const page = pages[previewIndex];
+        if (!page) return;
+        
+        const el = page.elements.find(e => (e.id || e.name) === panelId);
+        if (!el || el.type !== 'paneldynamic') return;
+        
+        // ลด panelCount (minimum 1)
+        const currentCount = parseInt(el.panelCount) || 1;
+        if (currentCount > 1) {
+            el.panelCount = currentCount - 1;
+            renderPreviewPage();
+        }
     }
 
     /*

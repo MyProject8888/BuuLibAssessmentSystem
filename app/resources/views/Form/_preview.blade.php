@@ -304,6 +304,76 @@
     
     /**
      * ===========================================================================================
+     * ส่วนที่ 5.5.1: ฟังก์ชันเพิ่มชุดคำถาม Panel Dynamic
+     * ===========================================================================================
+     */
+    function addPanelInstance(panelId) {
+        // หา element ใน surveyData
+        const page = surveyData.pages[currentPageIndex];
+        if (!page) return;
+        
+        const el = page.elements.find(e => e.id === panelId);
+        if (!el || el.type !== 'paneldynamic') return;
+        
+        // เพิ่ม panelCount
+        el.panelCount = (el.panelCount || 1) + 1;
+        
+        // บันทึกคำตอบปัจจุบันก่อน re-render
+        saveCurrentPageAnswers();
+        
+        // render หน้าใหม่
+        renderPage(currentPageIndex);
+    }
+    
+    /**
+     * ===========================================================================================
+     * ส่วนที่ 5.5.2: ฟังก์ชันลบชุดคำถาม Panel Dynamic
+     * ===========================================================================================
+     */
+    function removePanelInstance(panelId, instanceIndex) {
+        // หา element ใน surveyData
+        const page = surveyData.pages[currentPageIndex];
+        if (!page) return;
+        
+        const el = page.elements.find(e => e.id === panelId);
+        if (!el || el.type !== 'paneldynamic') return;
+        
+        // ลด panelCount (minimum 1)
+        if (el.panelCount > 1) {
+            el.panelCount = el.panelCount - 1;
+            
+            // ลบคำตอบของ instance ที่ถูกลบออก
+            const keysToRemove = [];
+            for (const key in formAnswers) {
+                if (key.startsWith(`${panelId}_${instanceIndex}_`)) {
+                    keysToRemove.push(key);
+                }
+            }
+            keysToRemove.forEach(key => delete formAnswers[key]);
+            
+            // Re-index คำตอบของ instance ที่อยู่หลัง instance ที่ลบ
+            const tempAnswers = {};
+            for (const key in formAnswers) {
+                if (key.startsWith(`${panelId}_`)) {
+                    const parts = key.split('_');
+                    const idx = parseInt(parts[1]);
+                    if (idx > instanceIndex) {
+                        // ลด index ลง 1
+                        parts[1] = String(idx - 1);
+                        tempAnswers[parts.join('_')] = formAnswers[key];
+                        delete formAnswers[key];
+                    }
+                }
+            }
+            Object.assign(formAnswers, tempAnswers);
+            
+            // render หน้าใหม่
+            renderPage(currentPageIndex);
+        }
+    }
+    
+    /**
+     * ===========================================================================================
      * ส่วนที่ 5.6: สร้าง HTML สำหรับคำถามแต่ละประเภท (Render Element)
      * ===========================================================================================
      * คืออะไร: แปลงข้อมูลคำถาม (object) เป็น HTML string ตามประเภท
@@ -498,9 +568,22 @@
             case 'paneldynamic':
                 // Render panel instances
                 const panelCount = el.panelCount || 1;
+                const allowAdd = el.allowAdd !== false; // default true
+                const allowRemove = el.allowRemove !== false; // default true
+                const addRowText = el.addRowText || 'เพิ่มชุดคำถาม';
+                
+                html += `<div class="paneldynamic-container" data-panel-id="${el.id}" data-panel-count="${panelCount}">`;
+                
                 for (let pi = 0; pi < panelCount; pi++) {
-                    html += `<div class="p-4 bg-gray-50 rounded border border-gray-200 mb-4">
-                        <div class="text-sm text-gray-600 font-medium mb-4">ชุดที่ ${pi + 1}</div>
+                    html += `<div class="panel-instance p-4 bg-gray-50 rounded border border-gray-200 mb-4" data-instance-index="${pi}">
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="text-sm text-gray-600 font-medium">ชุดที่ ${pi + 1}</div>
+                            ${allowRemove && panelCount > 1 ? `
+                            <button type="button" class="remove-panel-btn text-red-500 hover:text-red-700 text-sm flex items-center gap-1" onclick="removePanelInstance('${el.id}', ${pi})">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                                <span>ลบชุดนี้</span>
+                            </button>` : ''}
+                        </div>
                         <div class="space-y-4">`;
                     
                     (el.templateElements || []).forEach((child, ci) => {
@@ -513,6 +596,16 @@
                     
                     html += `</div></div>`;
                 }
+                
+                // ปุ่มเพิ่มชุดคำถาม
+                if (allowAdd) {
+                    html += `<button type="button" class="add-panel-btn w-full py-3 border-2 border-dashed border-blue-300 rounded-lg text-blue-600 hover:bg-blue-50 hover:border-blue-400 transition-colors flex items-center justify-center gap-2" onclick="addPanelInstance('${el.id}')">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+                        <span>${addRowText}</span>
+                    </button>`;
+                }
+                
+                html += `</div>`;
                 break;
         }
         

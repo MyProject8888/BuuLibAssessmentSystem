@@ -358,10 +358,13 @@ class SurveyController extends Controller
                 if ($sf === 'active') {
                     $query->where('Form_status', 1);
                 } elseif ($sf === 'pending') {
-                    // Treat both 2 and 3 as pending/rad (draft or pending)
-                    $query->whereIn('Form_status', [2, 3]);
+                    // Treat 2 as pending
+                    $query->where('Form_status', 2);
+                } elseif ($sf === 'draft') {
+                    // Treat 3 as draft
+                    $query->where('Form_status', 3);
                 } elseif ($sf === 'inactive') {
-                    $query->whereNotIn('Form_status', [1, 2]);
+                    $query->whereNotIn('Form_status', [1, 2, 3]);
                 }
             }
 
@@ -397,7 +400,8 @@ class SurveyController extends Controller
             $statusStats = $statsQuery->selectRaw('
                 count(*) as total,
                 sum(case when Form_status = 1 then 1 else 0 end) as active,
-                sum(case when Form_status = 2 or Form_status = 3 then 1 else 0 end) as pending,
+                sum(case when Form_status = 2 then 1 else 0 end) as pending,
+                sum(case when Form_status = 3 then 1 else 0 end) as draft,
                 sum(case when Form_status != 1 and Form_status != 2 and Form_status != 3 then 1 else 0 end) as inactive
             ')->first();
 
@@ -421,9 +425,10 @@ class SurveyController extends Controller
                 // แปลงค่าเลขใน Form_status ให้เป็นสตริงสถานะที่หน้า view ใช้
                 $status = 'inactive';
                 if (isset($f->Form_status)) {
-                    // 1 = active, 2 or 3 = draft/pending, anything else = inactive
+                    // 1 = active, 2 = pending, 3 = draft, anything else = inactive
                     if ((int) $f->Form_status === 1) $status = 'active';
-                    elseif ((int) $f->Form_status === 2 || (int) $f->Form_status === 3) $status = 'pending';
+                    elseif ((int) $f->Form_status === 2) $status = 'pending';
+                    elseif ((int) $f->Form_status === 3) $status = 'draft';
                     else $status = 'inactive';
                 }
 
@@ -491,6 +496,7 @@ class SurveyController extends Controller
             'total' => $statusStats->total ?? 0,
             'activeCount' => $statusStats->active ?? 0,
             'pendingCount' => $statusStats->pending ?? 0,
+            'draftCount' => $statusStats->draft ?? 0,
             'inactiveCount' => $statusStats->inactive ?? 0
         ]);
     }

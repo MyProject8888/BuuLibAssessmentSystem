@@ -72,6 +72,7 @@
     if ($statusParamTop === 'active') { $statusLabel = 'ใช้งาน'; $statusDotClass = 'dot small green'; }
     elseif ($statusParamTop === 'pending') { $statusLabel = 'รอดำเนินการ'; $statusDotClass = 'dot small orange'; }
     elseif ($statusParamTop === 'inactive') { $statusLabel = 'ปิดใช้งาน'; $statusDotClass = 'dot small red'; }
+    elseif ($statusParamTop === 'draft') { $statusLabel = 'แบบร่าง'; $statusDotClass = ''; }
     else { $statusLabel = 'สถานะ'; $statusDotClass = 'dot small'; }
 
     $filterParamTop = request()->get('filter');
@@ -89,7 +90,9 @@
 
         {{-- Dropdown สถานะ --}}
         <button id="dropdownStatusButton" data-dropdown-toggle="dropdownStatus" data-dropdown-delay="500" class="inline-flex items-center justify-center text-black bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none" type="button">
-            @if($statusParamTop)
+            @if($statusParamTop === 'draft')
+            <i data-lucide="pencil" class="w-4 h-4 text-orange-500 me-2"></i>
+            @elseif($statusParamTop)
             <span class="{{ $statusDotClass }} me-2"></span>
             @endif
             {{ $statusLabel }}
@@ -109,6 +112,11 @@
                 </li>
                 <li>
                     <a href="{{ request()->fullUrlWithQuery(['status'=>'pending']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span class="dot small orange"></span>รอดำเนินการ</a>
+                </li>
+                <li>
+                    <a href="{{ request()->fullUrlWithQuery(['status'=>'draft']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">
+                        <i data-lucide="pencil" class="w-4 h-4 text-orange-500 me-2" style="margin-right: 0.5rem;"></i>แบบร่าง
+                    </a>
                 </li>
                 <li>
                     <a href="{{ request()->fullUrlWithQuery(['status'=>'inactive']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span class="dot small red"></span>ปิดใช้งาน</a>
@@ -165,7 +173,11 @@
         $total = $surveysCollection->count();
         $activeCount = $surveysCollection->where('status', 'active')->count();
         $pendingCount = $surveysCollection->where('status', 'pending')->count();
+        $draftCount = $surveysCollection->where('status', 'draft')->count();
         $inactiveCount = $surveysCollection->where('status', 'inactive')->count();
+        }
+        if (!isset($draftCount)) {
+            $draftCount = 0;
         }
         @endphp
         <div>ทั้งหมด : {{ $total }} รายการ</div>
@@ -173,8 +185,9 @@
         {{-- แสดงจำนวนแต่ละสถานะ --}}
         <div class="status-grid inline-grid grid-cols-3 gap-4">
             <div><span class="dot small green"></span>ใช้งาน ({{ $activeCount }})</div>
-            <div><span class="dot small orange"></span>รอดำเนินการ ({{ $pendingCount }})</div>
+            <div><span class="dot small orange"></span>รอดำเนินการ ({{ $pendingCount + $draftCount }})</div>
             <div><span class="dot small red"></span>ไม่ใช้งาน ({{ $inactiveCount }})</div>
+            <!-- <div><i data-lucide="pencil" class="w-3 h-3 text-orange-500 inline"></i> แบบร่าง ({{ $draftCount }})</div> -->
         </div>
 
         {{-- ===========================================================================================
@@ -214,7 +227,14 @@
         @php
         // กำหนดสีตามสถานะ
         $status = $survey->status ?? ($survey['status'] ?? 'pending');
-        $class = $status === 'active' ? 'status-green' : ($status === 'inactive' ? 'status-red' : 'status-orange');
+        $class = 'status-orange';
+        if ($status === 'active') {
+            $class = 'status-green';
+        } elseif ($status === 'inactive') {
+            $class = 'status-red';
+        } elseif ($status === 'draft') {
+            $class = 'status-orange';
+        }
         
         // ดึงข้อมูลแบบสอบถาม
         $name = $survey->title ?? $survey->name ?? 'ไม่ระบุชื่อ';
@@ -227,7 +247,11 @@
         <div class="survey-card {{ $class }}">
             {{-- ลิงก์ไปหน้า dashboard ของแบบสอบถามนั้น --}}
             <a href="{{ route('Form.subdashboard', $survey->id) }}" class="card-link block text-inherit no-underline">
-                <div class="status-dot" title="{{ $status }}"></div>
+                @if($status === 'draft')
+                    <i data-lucide="pencil" class="absolute top-4 right-4 w-4 h-4 text-orange-500" title="{{ $status }}"></i>
+                @else
+                    <div class="status-dot" title="{{ $status }}"></div>
+                @endif
                 <h4 class="card-title">{{ $name }}</h4>
                 <div class="card-content">
                     <div class="card-row">

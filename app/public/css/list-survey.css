@@ -135,6 +135,7 @@
 .dot.green { background: #22c55e; }
 .dot.orange { background: #f59e0b; }
 .dot.red { background: #ef4444; }
+.dot.gray { background: #9ca3af; }
 
 /* ===== SURVEY CARDS GRID ===== */
 .survey-grid {
@@ -275,6 +276,13 @@
 }
 .status-red .status-dot { background: #ef4444; }
 .status-red:hover { border-color: #dc2626; }
+
+.status-gray {
+    background: #ffffff;
+    border-left: 4px solid #9ca3af;
+}
+.status-gray .status-dot { background: #9ca3af; }
+.status-gray:hover { border-color: #6b7280; }
 
 /* View button - hidden */
 .view-btn {

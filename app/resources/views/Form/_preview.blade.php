@@ -888,13 +888,31 @@
         const answers = collectCurrentPageAnswers();
         console.log('Skip Logic - Collected answers:', answers);
         
-        for (const el of page.elements) {
-            if (!el.skipRules || el.skipRules.length === 0) continue;
+        /**
+         * ฟังก์ชันช่วยตรวจสอบ skip rules ของ element
+         * @returns {number|string|null} - page index, '__submit__', หรือ null ถ้าไม่มี rule ที่ตรง
+         */
+        function checkElementSkipRules(el, elementId) {
+            if (!el.skipRules || el.skipRules.length === 0) return null;
             
-            const answer = answers[el.id] || answers[el.name];
+            // ค้นหาคำตอบ - ลองหาทั้ง id ปกติและ id ที่มี prefix ของ panel
+            let answer = answers[elementId] || answers[el.id] || answers[el.name];
+            
+            // ถ้าหาไม่เจอโดยตรง ลองหาจาก pattern ที่เป็น panel child (parentId_instanceIdx_childId)
+            if (answer === undefined) {
+                for (const key of Object.keys(answers)) {
+                    // ตรวจสอบว่า key ลงท้ายด้วย _childId
+                    if (key.endsWith('_' + el.id) || key.includes('_' + el.id + '_')) {
+                        answer = answers[key];
+                        console.log('Found panel child answer for', el.id, ':', answer, 'from key:', key);
+                        break;
+                    }
+                }
+            }
+            
             console.log('Checking skip rules for element:', el.id, 'answer:', answer);
             
-            if (answer === undefined || answer === '') continue;
+            if (answer === undefined || answer === '') return null;
             
             for (const rule of el.skipRules) {
                 if (!rule.condition || !rule.targetPageId) continue;
@@ -911,6 +929,27 @@
                     const targetIndex = parseInt(rule.targetPageId, 10);
                     if (!isNaN(targetIndex) && targetIndex >= 0 && targetIndex < surveyData.pages.length) {
                         return targetIndex;
+                    }
+                }
+            }
+            
+            return null;
+        }
+        
+        // ตรวจสอบ elements ทั้งหมดในหน้า รวมถึง elements ภายใน panel
+        for (const el of page.elements) {
+            // ตรวจสอบ element หลัก
+            const result = checkElementSkipRules(el, el.id);
+            if (result !== null) return result;
+            
+            // ถ้าเป็น panel (paneldynamic) ให้ตรวจสอบ child elements ด้วย
+            if (el.type === 'paneldynamic' && el.templateElements && Array.isArray(el.templateElements)) {
+                const panelCount = el.panelCount || 1;
+                for (let pi = 0; pi < panelCount; pi++) {
+                    for (const child of el.templateElements) {
+                        const childId = `${el.id}_${pi}_${child.id}`;
+                        const childResult = checkElementSkipRules(child, childId);
+                        if (childResult !== null) return childResult;
                     }
                 }
             }

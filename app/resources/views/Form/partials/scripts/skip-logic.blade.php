@@ -524,28 +524,66 @@
         const answers = collectPreviewAnswers();
         console.log('All answers:', answers);
         
-        // Check each element on current page for skip rules
-        for (const el of currentPage.elements) {
-            console.log('Checking element:', el.id, 'skipRules:', el.skipRules);
+        /**
+         * ฟังก์ชันช่วยตรวจสอบ skip rules ของ element
+         * @returns {number|string|null} - page index, '__submit__', หรือ null ถ้าไม่มี rule ที่ตรง
+         */
+        function checkElementSkipRules(el, elementId) {
+            console.log('Checking element:', elementId, 'skipRules:', el.skipRules);
             
-            if (!el.skipRules || el.skipRules.length === 0) continue;
+            if (!el.skipRules || el.skipRules.length === 0) return null;
             
-            const elementAnswer = answers[el.id] || answers[el.name];
+            // ค้นหาคำตอบ - ลองหาทั้ง id ปกติและ id ที่มี prefix ของ panel
+            let elementAnswer = answers[elementId] || answers[el.id] || answers[el.name];
+            
+            // ถ้าหาไม่เจอโดยตรง ลองหาจาก pattern ที่เป็น panel child (parentId_instanceIdx_childId)
+            if (elementAnswer === undefined) {
+                for (const key of Object.keys(answers)) {
+                    // ตรวจสอบว่า key ลงท้ายด้วย _childId
+                    if (key.endsWith('_' + el.id) || key.includes('_' + el.id + '_')) {
+                        elementAnswer = answers[key];
+                        console.log('Found panel child answer for', el.id, ':', elementAnswer, 'from key:', key);
+                        break;
+                    }
+                }
+            }
+            
             console.log('Element answer for', el.id, ':', elementAnswer);
             
-            if (elementAnswer !== undefined && elementAnswer !== '') {
-                const targetPageId = evaluateSkipLogic(el, elementAnswer);
-                console.log('Target page ID:', targetPageId);
+            if (elementAnswer === undefined || elementAnswer === '') return null;
+            
+            const targetPageId = evaluateSkipLogic(el, elementAnswer);
+            console.log('Target page ID:', targetPageId);
+            
+            if (targetPageId) {
+                if (targetPageId === '__submit__') {
+                    return '__submit__';
+                }
                 
-                if (targetPageId) {
-                    if (targetPageId === '__submit__') {
-                        return '__submit__';
-                    }
-                    
-                    const targetIndex = getPageIndexById(targetPageId);
-                    console.log('Target index:', targetIndex);
-                    if (targetIndex !== -1 && targetIndex !== previewIndex) {
-                        return targetIndex;
+                const targetIndex = getPageIndexById(targetPageId);
+                console.log('Target index:', targetIndex);
+                if (targetIndex !== -1 && targetIndex !== previewIndex) {
+                    return targetIndex;
+                }
+            }
+            
+            return null;
+        }
+        
+        // Check each element on current page for skip rules (รวมถึง panel elements)
+        for (const el of currentPage.elements) {
+            // ตรวจสอบ element หลัก
+            const result = checkElementSkipRules(el, el.id);
+            if (result !== null) return result;
+            
+            // ถ้าเป็น panel (paneldynamic) ให้ตรวจสอบ child elements ด้วย
+            if (el.type === 'paneldynamic' && el.templateElements && Array.isArray(el.templateElements)) {
+                const panelCount = el.panelCount || 1;
+                for (let pi = 0; pi < panelCount; pi++) {
+                    for (const child of el.templateElements) {
+                        const childId = `${el.id}_${pi}_${child.id}`;
+                        const childResult = checkElementSkipRules(child, childId);
+                        if (childResult !== null) return childResult;
                     }
                 }
             }

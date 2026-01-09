@@ -97,10 +97,19 @@
          *    - video: YouTube embed
          *    - ranking: ลากจัดลำดับ
          *    - paneldynamic: ชุดคำถามซ้ำ (recursive)
+         * 
+         * @param el - element ที่จะ render
+         * @param prefix - หมายเลขลำดับที่จะแสดง
+         * @param panelContext - (optional) { panelId, instanceIndex } สำหรับ child elements ใน panel
          */
-        function renderEl(el, prefix) {
+        function renderEl(el, prefix, panelContext = null) {
             const div = document.createElement('div');
             div.className = 'space-y-3 mb-4';
+            
+            // สร้าง input name: ถ้าอยู่ใน panel ให้ใช้ composite ID
+            const inputName = panelContext 
+                ? `${panelContext.panelId}_${panelContext.instanceIndex}_${el.id || el.name}`
+                : (el.id || el.name);
 
             if (el.type === 'heading' || el.isHeading) {
                 div.innerHTML =
@@ -123,30 +132,30 @@
             // primitive controls
             if (el.type === 'text') {
                 div.innerHTML +=
-                    `<input type="text" class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500" placeholder="คำตอบของคุณ...">`;
+                    `<input type="text" name="${inputName}" class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500" placeholder="คำตอบของคุณ...">`;
             } else if (el.type === 'textarea') {
                 div.innerHTML +=
-                    `<textarea class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500" rows="3" placeholder="คำตอบของคุณ..."></textarea>`;
+                    `<textarea name="${inputName}" class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500" rows="3" placeholder="คำตอบของคุณ..."></textarea>`;
             } else if (el.type === 'select') {
                 const opts = (el.options || el.choices || []).map(o => `<option value="${o}">${o}</option>`).join('');
                 div.innerHTML +=
-                    `<select name="${el.id||el.name}" class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500"><option value="">กรุณาเลือก...</option>${opts}</select>`;
+                    `<select name="${inputName}" class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500"><option value="">กรุณาเลือก...</option>${opts}</select>`;
             } else if (el.type === 'multiselect') {
                 // render a multi-select with multiple attribute
                 const mopts = (el.options || el.choices || []).map(o => `<option>${o}</option>`).join('');
                 div.innerHTML +=
-                    `<select multiple class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">${mopts}</select>`;
+                    `<select name="${inputName}[]" multiple class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">${mopts}</select>`;
             } else if (el.type === 'radio') {
                 div.innerHTML += `<div class="space-y-2">` + (el.options || el.choices || []).map(opt => `
                     <label class="flex items-center gap-3 cursor-pointer">
-                        <input type="radio" name="${el.id||el.name}" value="${opt}" class="w-5 h-5 text-blue-600 border-gray-300 focus:ring-blue-500">
+                        <input type="radio" name="${inputName}" value="${opt}" class="w-5 h-5 text-blue-600 border-gray-300 focus:ring-blue-500">
                         <span class="text-gray-700">${opt}</span>
                     </label>
                 `).join('') + `</div>`;
             } else if (el.type === 'checkbox') {
                 div.innerHTML += `<div class="space-y-2">` + (el.options || el.choices || []).map(opt => `
                     <label class="flex items-center gap-3 cursor-pointer">
-                        <input type="checkbox" name="${el.id||el.name}" value="${opt}" class="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                        <input type="checkbox" name="${inputName}[]" value="${opt}" class="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
                         <span class="text-gray-700">${opt}</span>
                     </label>
                 `).join('') + `</div>`;
@@ -156,7 +165,7 @@
                 const max = el.max || (start + 4);
                 for (let i = start; i <= max; i++) {
                     stars += `<label class="cursor-pointer inline-flex items-center justify-center px-1">
-                        <input type="radio" name="${el.id||el.name}" value="${i}" class="sr-only peer">
+                        <input type="radio" name="${inputName}" value="${i}" class="sr-only peer">
                         <div class="w-12 h-12 rounded-full border-2 border-gray-200 flex items-center justify-center text-lg font-medium text-gray-600 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-600 hover:border-blue-400 transition">
                             ${i}
                         </div>
@@ -171,17 +180,17 @@
                     `<div class="aspect-video bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400">วางลิงก์ YouTube เพื่อดูตัวอย่าง</div>`;
             } else if (el.type === 'slider') {
                 div.innerHTML += `<div class="px-2 py-4">
-                    <input type="range" min="${el.min||0}" max="${el.max||100}" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    <input type="range" name="${inputName}" min="${el.min||0}" max="${el.max||100}" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
                     <div class="flex justify-between text-sm text-gray-500 mt-2"><span>${el.min||0}</span><span>${el.max||100}</span></div>
                 </div>`;
             } else if (el.type === 'boolean') {
                 div.innerHTML += `<div class="flex gap-6">
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="${el.id||el.name}" value="true" class="w-5 h-5 text-blue-600"> <span>${el.trueLabel || 'ใช่'}</span></label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="${el.id||el.name}" value="false" class="w-5 h-5 text-blue-600"> <span>${el.falseLabel || 'ไม่ใช่'}</span></label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="${inputName}" value="true" class="w-5 h-5 text-blue-600"> <span>${el.trueLabel || 'ใช่'}</span></label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="${inputName}" value="false" class="w-5 h-5 text-blue-600"> <span>${el.falseLabel || 'ไม่ใช่'}</span></label>
                 </div>`;
             } else if (el.type === 'file') {
                 div.innerHTML +=
-                    `<input type="file" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>`;
+                    `<input type="file" name="${inputName}" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>`;
             } else if (el.type === 'image') {
                 if (el.displayOnly) {
                     if (el.options && el.options.length) {
@@ -202,7 +211,7 @@
                     if (el.options && el.options.length) {
                         let imgs = el.options.map((src, i) => `
                             <label class="cursor-pointer block">
-                              <input type="radio" name="${el.id||el.name}" value="${i}" class="sr-only peer">
+                              <input type="radio" name="${inputName}" value="${i}" class="sr-only peer">
                               <div class="aspect-video rounded border overflow-hidden">
                                 <img src="${src}" alt="${el.alt||''}" class="w-full h-full object-cover" />
                               </div>
@@ -217,7 +226,7 @@
                 }
             } else if (el.type === 'ranking') {
                 // add id and ranking-item class to support drag/drop in modal preview
-                div.innerHTML += `<div id="ranking-${el.id}" class="space-y-2 border border-gray-200 rounded p-4 bg-gray-50">` + (el
+                div.innerHTML += `<div id="ranking-${inputName}" class="space-y-2 border border-gray-200 rounded p-4 bg-gray-50">` + (el
                     .options || []).map((opt, i) => `
                     <div class="ranking-item flex items-center gap-3 p-3 bg-white border border-gray-200 rounded shadow-sm" draggable="true">
                         <span class="text-gray-400 font-bold w-6 text-center">${i+1}</span>
@@ -236,12 +245,13 @@
                     title.className = 'font-semibold text-gray-700 mb-3';
                     title.textContent = `${el.label || el.name || 'Panel'} ${p+1}`;
                     instWrap.appendChild(title);
-                    // render children with composite numbering prefix
+                    // render children with composite numbering prefix and panel context for unique input names
                     (el.templateElements || []).forEach((child, cidx) => {
                         const childIndex = (el.templateElements || []).slice(0, cidx + 1 || []).filter(x => !x
                             .isHeading && !x.displayOnly).length;
                         const childPrefix = `${prefix}.${childIndex}`;
-                        const childNode = renderEl(child, childPrefix);
+                        // ส่ง panelContext ให้ child ใช้สร้าง composite input name
+                        const childNode = renderEl(child, childPrefix, { panelId: el.id || el.name, instanceIndex: p });
                         instWrap.appendChild(childNode);
                     });
                     panelContainer.appendChild(instWrap);

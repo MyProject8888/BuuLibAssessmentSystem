@@ -50,6 +50,9 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         Route::post('/users/import/preview', [UserController::class, 'importPreview'])->name('users.import.preview');
         Route::post('/users/import', [UserController::class, 'import'])->name('users.import');
         Route::get('/users/template', [UserController::class, 'downloadTemplate'])->name('users.template');
+        Route::get('/users/hidden', [UserController::class, 'hiddenUsers'])->name('users.hidden');
+        Route::get('/users/{id}/check-delete', [UserController::class, 'checkBeforeDelete'])->name('users.checkBeforeDelete');
+        Route::post('/users/{id}/restore', [UserController::class, 'restore'])->name('users.restore');
         Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
         Route::patch('/users/{id}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggleStatus');
         Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');

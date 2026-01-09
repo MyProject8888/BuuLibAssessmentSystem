@@ -2,10 +2,10 @@
 {{-- บรรทัดนี้เป็นหัวข้อของส่วน และจะไม่ถูกเรนเดอร์ใน HTML เพราะเป็น Blade comment --}}
 <div class="p-4">
     {{-- Wrapper หลักของแถบค้นหา + ปุ่ม: มี padding รอบด้าน --}}
-    <div class="rounded-lg shadow-md p-4 flex flex-col md:flex-row items-center gap-4"
+    <div class="rounded-lg shadow-md p-4 flex flex-col md:flex-row items-center justify-between gap-3"
         style="background-color: var(--color-third); border-radius: 0.5rem;">
-        {{-- กล่องฟอร์มค้นหา: ส่งเป็น GET ไปยัง route('users') --}}
-        <form action="{{ route('users') }}" method="GET" class="w-full md:w-2/3">
+        {{-- กล่องฟอร์มค้นหา: ส่งเป็น GET ไปยัง route('users') - ฝั่งซ้าย --}}
+        <form action="{{ route('users') }}" method="GET" class="w-full md:w-auto order-1" style="min-width: 320px;">
             {{-- ใช้ container แบบ relative เพื่อวางไอคอนค้นหาแบบ absolute ด้านใน --}}
             <div class="relative">
                 {{-- ไอคอนค้นหา (Lucide) ถูกวางแบบ absolute บน input กล่องค้นหา --}}
@@ -20,8 +20,8 @@
             </div>
         </form>
 
-        {{-- ฝั่งปุ่มตัวกรองและการกระทำ: จัดวางด้วย flex และจัดชิดขวา --}}
-        <div class="flex items-center gap-2 w-full md:w-1/3 justify-end">
+        {{-- ฝั่งปุ่มตัวกรองและการกระทำ - ฝั่งขวา --}}
+        <div class="flex items-center gap-2 w-full md:w-auto flex-wrap md:flex-nowrap justify-end order-2">
             {{-- กลุ่ม dropdown (ซ่อนบนจอเล็ก) ประกอบด้วย role, status, user type --}}
             <div class="hidden sm:flex items-center gap-2">
                 {{-- Role Dropdown: include partial ที่รับผิดชอบเมนูเลือก role --}}
@@ -34,17 +34,23 @@
                 @include('User_Management.partials.dropdown-user-type')
             </div>
 
+            {{-- ปุ่มดูผู้ใช้ที่ถูกซ่อน --}}
+            <a href="{{ route('users.hidden') }}" class="text-sm px-4 py-2.5 rounded flex items-center whitespace-nowrap bg-gray-500 hover:bg-gray-600 text-white transition-colors font-medium">
+                <i data-lucide="eye-off" class="w-4 h-4 mr-1.5 flex-shrink-0"></i>
+                ผู้ใช้ที่ซ่อน
+            </a>
+
             {{-- ปุ่ม Import: เรียกฟังก์ชัน JS showImportModal() เมื่อคลิก --}}
-            <button onclick="showImportModal()" class="btn-primary text-xs px-3 py-2.5 rounded flex items-center leading-normal" style="line-height: 1.75;">
+            <button onclick="showImportModal()" class="btn-primary text-sm px-4 py-2.5 rounded flex items-center whitespace-nowrap font-medium">
                 {{-- ไอคอน import (Lucide) --}}
-                <i data-lucide="import" class="w-4 h-4 mr-1"></i>
+                <i data-lucide="import" class="w-4 h-4 mr-1.5 flex-shrink-0"></i>
                 {{-- ป้ายปุ่มภาษาอังกฤษ (ไม่ต้องเปลี่ยนค่า input) --}}
                 Import
             </button>
             {{-- ปุ่มเพิ่มผู้ใช้: ใช้ data-modal attributes เพื่อเปิด modal createUserModal --}}
-            <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary text-xs px-3 py-2.5 rounded flex items-center leading-normal" style="line-height: 1.75;">
+            <button data-modal-target="createUserModal" data-modal-toggle="createUserModal" class="btn-primary text-sm px-4 py-2.5 rounded flex items-center whitespace-nowrap font-medium">
                 {{-- ไอคอน plus (Lucide) --}}
-                <i data-lucide="plus" class="w-4 h-4 mr-1"></i>
+                <i data-lucide="plus" class="w-4 h-4 mr-1.5 flex-shrink-0"></i>
                 {{-- ป้ายปุ่มภาษาไทย --}}
                 เพิ่มผู้ใช้ใหม่
             </button>

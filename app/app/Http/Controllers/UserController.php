@@ -16,7 +16,7 @@ class UserController extends Controller
 {
     public function index(Request $request)
     {
-        $query = User::with(['role']);
+        $query = User::with(['role'])->visible(); // แสดงเฉพาะผู้ใช้ที่ไม่ถูกซ่อน
 
         // Search functionality
         if ($request->filled('search')) {
@@ -140,13 +140,91 @@ class UserController extends Controller
         $user = User::findOrFail($id);
         $userName = $user->User_name;
         $userEmail = $user->User_Email;
+
+        // ตรวจสอบว่าผู้ใช้มีแบบประเมินที่สร้างไว้หรือไม่
+        if ($user->hasForms()) {
+            // มีแบบประเมิน → ซ่อนแทนการลบ
+            $user->update(['is_hidden' => 1, 'User_status' => '0']);
+
+            return response()->json([
+                'success' => true,
+                'action' => 'hidden',
+                'message' => "ผู้ใช้ \"{$userName}\" ถูกซ่อนเรียบร้อยแล้ว (เนื่องจากมีแบบประเมินที่สร้างไว้)"
+            ]);
+        }
+
+        // ไม่มีแบบประเมิน → ลบจริง
         $user->delete();
 
-        return redirect()->route('users')->with('success', "ลบผู้ใช้ \"{$userName}\" ({$userEmail}) สำเร็จ");
+        return response()->json([
+            'success' => true,
+            'action' => 'deleted',
+            'message' => "ลบผู้ใช้ \"{$userName}\" ({$userEmail}) สำเร็จ"
+        ]);
+    }
+
+    /**
+     * ตรวจสอบก่อนลบว่าผู้ใช้มีแบบประเมินหรือไม่
+     */
+    public function checkBeforeDelete($id)
+    {
+        $user = User::findOrFail($id);
+        $hasForms = $user->hasForms();
+        $formCount = $user->forms()->count();
+
+        return response()->json([
+            'success' => true,
+            'has_forms' => $hasForms,
+            'form_count' => $formCount,
+            'user_name' => $user->User_name,
+            'message' => $hasForms
+                ? "ผู้ใช้ \"{$user->User_name}\" มีแบบประเมินที่สร้างไว้ {$formCount} รายการ หากดำเนินการต่อ ผู้ใช้จะถูกซ่อนแทนการลบ"
+                : "ผู้ใช้ \"{$user->User_name}\" ไม่มีแบบประเมินที่สร้างไว้ สามารถลบได้"
+        ]);
+    }
+
+    /**
+     * กู้คืนผู้ใช้ที่ถูกซ่อน
+     */
+    public function restore($id)
+    {
+        $user = User::findOrFail($id);
+        $user->update(['is_hidden' => 0]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "กู้คืนผู้ใช้ \"{$user->User_name}\" เรียบร้อยแล้ว"
+        ]);
+    }
+
+    /**
+     * แสดงผู้ใช้ที่ถูกซ่อน
+     */
+    public function hiddenUsers(Request $request)
+    {
+        $query = User::with(['role'])->hidden();
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('User_name', 'like', "%{$search}%")
+                  ->orWhere('User_Email', 'like', "%{$search}%");
+            });
+        }
+
+        $users = $query->paginate(10)->appends($request->except('page'));
+
+        if ($request->ajax()) {
+            return view('User_Management.partials.hidden-users-table', compact('users'));
+        }
+
+        return view('User_Management.hidden_users', compact('users'));
     }
 
     /**
      * ลบผู้ใช้หลายรายการพร้อมกัน
+     * ถ้าผู้ใช้มีแบบประเมิน → ซ่อน
+     * ถ้าไม่มี → ลบจริง
      */
     public function bulkDestroy(Request $request)
     {
@@ -156,12 +234,43 @@ class UserController extends Controller
         ]);
 
         $userIds = $request->input('user_ids');
-        $deletedCount = User::whereIn('User_id', $userIds)->delete();
+        $deletedCount = 0;
+        $hiddenCount = 0;
+        $deletedUsers = [];
+        $hiddenUsers = [];
+
+        foreach ($userIds as $userId) {
+            $user = User::find($userId);
+            if ($user) {
+                if ($user->hasForms()) {
+                    // มีแบบประเมิน → ซ่อน
+                    $user->update(['is_hidden' => 1, 'User_status' => '0']);
+                    $hiddenCount++;
+                    $hiddenUsers[] = $user->User_name;
+                } else {
+                    // ไม่มีแบบประเมิน → ลบจริง
+                    $deletedUsers[] = $user->User_name;
+                    $user->delete();
+                    $deletedCount++;
+                }
+            }
+        }
+
+        $messages = [];
+        if ($deletedCount > 0) {
+            $messages[] = "ลบผู้ใช้แล้ว {$deletedCount} คน";
+        }
+        if ($hiddenCount > 0) {
+            $messages[] = "ซ่อนผู้ใช้แล้ว {$hiddenCount} คน (เนื่องจากมีแบบประเมินที่สร้างไว้)";
+        }
 
         return response()->json([
             'success' => true,
-            'message' => "ลบผู้ใช้สำเร็จ {$deletedCount} รายการ",
-            'deleted_count' => $deletedCount
+            'deleted_count' => $deletedCount,
+            'hidden_count' => $hiddenCount,
+            'deleted_users' => $deletedUsers,
+            'hidden_users' => $hiddenUsers,
+            'message' => implode(', ', $messages)
         ]);
     }
 

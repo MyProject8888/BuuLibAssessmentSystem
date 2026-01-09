@@ -88,9 +88,12 @@
         index: "{{ route('users') }}",
         toggleStatus: "{{ route('users.toggleStatus', ':id') }}",
         update: "{{ route('users.update', ':id') }}",
+        destroy: "{{ route('users.destroy', ':id') }}",
         import: "{{ route('users.import') }}",
         importPreview: "{{ route('users.import.preview') }}",
-        bulkDestroy: "{{ route('users.bulkDestroy') }}"
+        bulkDestroy: "{{ route('users.bulkDestroy') }}",
+        checkBeforeDelete: "{{ route('users.checkBeforeDelete', ':id') }}",
+        restore: "{{ route('users.restore', ':id') }}"
     };
 </script>
 

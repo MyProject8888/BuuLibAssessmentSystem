@@ -404,8 +404,12 @@
         propImageFiles.addEventListener('change', async (e) => {
             const files = Array.from(e.target.files || []);
             if (!files.length) return;
-            const el = state.elements.find(e => e.id === selectedId);
-            if (!el) return;
+            
+            // Use recursive finding to support nested elements (e.g. inside panels)
+            const found = findElementRecursiveWithParent(selectedId);
+            if (!found || !found.el) return;
+            const el = found.el;
+            
             el.options = el.options || [];
 
             try {

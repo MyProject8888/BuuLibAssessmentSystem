@@ -208,6 +208,58 @@
     let formAnswers = {};      // เก็บคำตอบทั้งหมดจากทุกหน้า (key: question_id, value: answer)
     let pageHistory = [];      // เก็บประวัติหน้าที่ไปมา - ใช้สำหรับปุ่ม "ก่อนหน้า" กรณี Skip Logic
     
+    // File Upload Handler (Global function for onchange)
+    async function handleFileUpload(input, elementId) {
+        const file = input.files[0];
+        if (!file) return;
+
+        const area = document.getElementById(`area-${elementId}`);
+        const content = document.getElementById(`content-${elementId}`);
+        const loading = document.getElementById(`loading-${elementId}`);
+        const text = document.getElementById(`filename-${elementId}`);
+        const hiddenInput = document.getElementById(`input-${elementId}`);
+
+        // Show loading
+        loading.classList.remove('hidden');
+        
+        const fd = new FormData();
+        fd.append('file', file);
+        
+        // Get CSRF token
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : null;
+
+        try {
+            const res = await fetch('/form/upload-file', {
+                method: 'POST',
+                headers: {
+                    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {})
+                },
+                body: fd
+            });
+
+            if (!res.ok) throw new Error('Upload failed');
+            
+            const data = await res.json();
+            
+            // Success
+            text.textContent = data.name || file.name;
+            text.classList.add('text-green-600', 'font-medium');
+            hiddenInput.value = data.url;
+            
+            // Add visual helper
+            area.classList.add('border-green-500', 'bg-green-50');
+            
+        } catch (error) {
+            console.error(error);
+            text.textContent = 'อัปโหลดล้มเหลว กรุณาลองใหม่';
+            text.classList.add('text-red-500');
+            input.value = ''; // Reset input
+        } finally {
+            loading.classList.add('hidden');
+        }
+    }
+    
     /**
      * ===========================================================================================
      * ส่วนที่ 5.3: ฟังก์ชันเริ่มต้นแบบสอบถาม (Initialize Form)
@@ -559,10 +611,17 @@
                 break;
                 
             case 'file':
-                html += `<div class="file-upload-area" onclick="document.getElementById('file-${el.id}').click()">
-                    <i data-lucide="upload-cloud" class="w-8 h-8 mx-auto mb-2 text-gray-400"></i>
-                    <p class="text-gray-500">คลิกเพื่ออัปโหลดไฟล์</p>
-                    <input type="file" id="file-${el.id}" name="${el.id}" class="hidden" ${el.required ? 'required' : ''}>
+                html += `<div class="file-upload-area relative" id="area-${el.id}" onclick="document.getElementById('file-${el.id}').click()">
+                    <div id="content-${el.id}">
+                        <i data-lucide="upload-cloud" class="w-8 h-8 mx-auto mb-2 text-gray-400"></i>
+                        <p class="text-gray-500" id="filename-${el.id}">คลิกเพื่ออัปโหลดไฟล์</p>
+                        <p class="text-xs text-gray-400 mt-1">ไฟล์ขนาดไม่เกิน 20MB</p>
+                    </div>
+                    <div id="loading-${el.id}" class="hidden absolute inset-0 flex items-center justify-center bg-white bg-opacity-80">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    </div>
+                    <input type="file" id="file-${el.id}" class="hidden" ${el.required ? 'required' : ''} onchange="handleFileUpload(this, '${el.id}')">
+                    <input type="hidden" name="${el.id}" id="input-${el.id}">
                 </div>`;
                 break;
                 

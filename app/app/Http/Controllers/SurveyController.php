@@ -1187,4 +1187,43 @@ class SurveyController extends Controller
             return response()->json(['error' => 'Failed to update form', 'exception' => $e->getMessage()], 500);
         }
     }
+
+    /**
+     * uploadMedia - Upload image from Builder
+     */
+    public function uploadMedia(Request $request) {
+        $request->validate([
+            'file' => 'required|image|max:10240', // 10MB max
+        ]);
+
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            // Store in storage/app/public/uploads -> public/storage/uploads
+            $path = $file->store('uploads', 'public');
+            return response()->json(['url' => asset('storage/' . $path)]);
+        }
+
+        return response()->json(['error' => 'No file uploaded'], 400);
+    }
+
+    /**
+     * uploadFile - Upload file from Respondent (Public/Guest)
+     */
+    public function uploadFile(Request $request) {
+        $request->validate([
+            'file' => 'required|file|max:20480', // 20MB max
+        ]);
+
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            // Store in text_files or uploads
+            $path = $file->store('uploads/responses', 'public');
+            return response()->json([
+                'url' => asset('storage/' . $path),
+                'name' => $file->getClientOriginalName()
+            ]);
+        }
+
+        return response()->json(['error' => 'No file uploaded'], 400);
+    }
 }

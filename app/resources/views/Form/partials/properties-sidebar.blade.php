@@ -197,6 +197,7 @@
             --}}
             <div id="imageUploadGroup" class="hidden space-y-2">
                 <label class="block text-xs font-semibold text-gray-700">รูปภาพ (อัปโหลดได้หลายรูป)</label>
+                <div class="text-[11px] text-gray-400 mb-1">รองรับ: jpg, png, max 10MB</div>
                 <input id="propImageFiles" type="file" accept="image/*" multiple
                     class="w-full text-sm text-gray-700">
                 {{-- propImagePreview: JavaScript จะสร้าง preview รูปที่นี่ --}}

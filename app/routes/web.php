@@ -41,6 +41,9 @@ Route::middleware('prevent-back')->controller(AuthController::class)->group(func
 // ทำไม: จำกัดการเข้าถึงเฉพาะผู้ใช้ที่ล็อกอินและตามบทบาทที่เหมาะสม
 Route::middleware(['auth', 'prevent-back'])->group(function () {
 
+    // Media Upload for Form Builder
+    Route::post('/upload-media', [SurveyController::class, 'uploadMedia'])->name('upload.media');
+
     // การจัดการผู้ใช้ (User Management) — จำกัดเฉพาะ Super Admin
     // คืออะไร: CRUD สำหรับผู้ใช้ และการนำเข้าข้อมูลเป็นชุด
     // ทำไม: ฟีเจอร์นี้ต้องการสิทธิ์สูงสุดจึงใช้ middleware `role:Super Admin`
@@ -107,6 +110,9 @@ Route::get('/alert/{uuid?}', [SurveyController::class, 'rolealert'])->name('role
 // Public routes for taking and submitting forms (allow guests when form has no role restriction)
 Route::get('/Form/{uuid}', [SurveyController::class, 'take'])->name('Form.take');
 Route::post('/Form/{uuid}/submit', [SurveyController::class, 'submit'])->name('Form.submit');
+// File upload for respondents
+Route::post('/form/upload-file', [SurveyController::class, 'uploadFile'])->name('form.upload-file');
+
 // Canonical accept route used by controllers/apps
 Route::get('/Form/{uuid}/accept', [SurveyController::class, 'accept'])->name('accept');
 // เปลี่ยนจาก id เป็น uuid

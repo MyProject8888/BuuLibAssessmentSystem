@@ -1,44 +1,81 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: element-operations.blade.php
+ * ===========================================================================================
+ * คืออะไร: สคริปต์หลักสำหรับเพิ่ม/ลบ/แสดงผล element บน canvas
+ *
+ * ทำไมต้องมี: เป็นแกนกลางของระบบสร้างแบบสอบถาม ควบคุม:
+ *    - การสร้าง element ใหม่ตาม type
+ *    - การแสดงผล (render) ทุก element บน canvas
+ *    - การจัดการ interaction (hover, click, drag)
+ *
+ * มาจากไหน: ถูกเรียกใช้ (include) ใน Create-survey.blade.php
+ *            ทำงานร่วมกับ survey-state.blade.php (ข้อมูล state)
+ *            และ render-helpers.blade.php (ฟังก์ชันช่วย render)
+ *
+ * ฟังก์ชันหลัก:
+ *    - addElement(type): สร้าง element ใหม่และเพิ่มท้าย array
+ *    - addElementAtIndex(type, index): สร้าง element และแทรกที่ตำแหน่งกำหนด
+ *    - render(): วาด element ทั้งหมดบน canvas ใหม่
+ *
+ * การทำงาน:
+ *    1. สร้าง object element พร้อมค่า default ตาม type
+ *    2. เพิ่มลง state.elements
+ *    3. เรียก render() เพื่อวาดใหม่
+ *    4. เรียก selectElement() เพื่อโฟกัส
+ */
+--}}
 <script>
     /*
-     * ไฟล์นี้เป็นจุดที่จัดการการเพิ่ม / ลบ / แสดง element บน canvas
-     * - สร้าง object element ค่าเริ่มต้นตาม `type`
-     * - รองรับการวางแบบ drag/drop และการแทรกที่ตำแหน่งเฉพาะ
-     *
+     * ===========================================================================================
+     * ส่วนที่ 1: ฟังก์ชันสร้าง Element (Create Functions)
+     * ===========================================================================================
+     * คืออะไร: จุดเริ่มต้นการเพิ่มคำถามใหม่ลงแบบสอบถาม
+     * 
      * หลักการ:
-     * - ตั้งค่า default properties ตามชนิด เพื่อให้ render() แสดงตัวอย่างที่เหมาะสม
-     * - หลังเพิ่มแล้วเรียก `selectElement` เพื่อโฟกัสและเปิด Properties panel
+     *    - ตั้งค่า default properties ตามชนิด
+     *    - หลังเพิ่มแล้วเรียก render() และ selectElement()
      */
 
-    // สร้าง element ใหม่ และ push เข้า state.elements
-    // ทำไมต้องตัด logic ตาม type: เพื่อให้ element มีค่าเริ่มต้นที่เหมาะสม (เช่น options สำหรับ radio)
+    /**
+     * addElement - สร้าง element ใหม่และเพิ่มท้าย array
+     * คืออะไร: สร้างคำถามใหม่ตาม type ที่กำหนด
+     * ทำไม: เมื่อผู้ใช้ลากหรือคลิกเครื่องมือจาก toolbox
+     * พารามิเตอร์: type - ชนิดของคำถาม เช่น 'text', 'radio', 'rating'
+     */
     function addElement(type) {
+        /*
+         * สร้าง element object พร้อมค่าเริ่มต้น
+         * ทำไม: ทุก element ต้องมี id, type, label, required, placeholder, options
+         */
         const el = {
-            id: uid(),
-            type,
-            label: '',
-            required: false,
-            placeholder: '',
-            options: []
+            id: uid(),           // สร้าง id เฉพาะ
+            type,                // ชนิดของคำถาม
+            label: '',           // ชื่อคำถาม
+            required: false,     // บังคับตอบหรือไม่
+            placeholder: '',     // ข้อความแนะนำ
+            options: []          // ตัวเลือก (สำหรับ radio, checkbox, select)
         };
 
-        if (type === 'text') el.label = '';
-        if (type === 'heading') {
+        if (type === 'text') el.label = '';               // ช่องพิมพ์บรรทัดเดียว
+        if (type === 'heading') {                         // หัวข้อ/ข้อความ
             el.label = '';
-            el.isHeading = true;
+            el.isHeading = true;  // ทำเครื่องหมายว่าเป็น heading
         }
-        if (type === 'textarea') el.label = '';
-        if (type === 'rating') {
+        if (type === 'textarea') el.label = '';           // ช่องพิมพ์หลายบรรทัด
+        if (type === 'rating') {                          // คะแนน (rating)
             el.label = '';
-            el.start = 1;
-            el.max = 5;
+            el.start = 1;   // เริ่มที่ 1
+            el.max = 5;     // สิ้นสุดที่ 5
         }
-        if (type === 'slider') {
+        if (type === 'slider') {                          // แถบเลื่อน (slider)
             el.label = '';
-            el.min = 0;
-            el.max = 100;
-            el.step = 1;
+            el.min = 0;     // ค่าต่ำสุด
+            el.max = 100;   // ค่าสูงสุด
+            el.step = 1;    // ขั้นเพิ่ม/ลด
         }
-        if (type === 'boolean') {
+        if (type === 'boolean') {                         // ใช่/ไม่ใช่ (boolean)
             el.label = '';
             el.trueLabel = 'ใช่';
             el.falseLabel = 'ไม่ใช่';
@@ -47,10 +84,10 @@
         if (type === 'image') el.label = '';
         if (type === 'video') {
             el.label = '';
-            el.displayOnly = true;
-            el.videoUrl = '';
+            el.displayOnly = true;  // เป็นแค่แสดง ไม่ต้องตอบ
+            el.videoUrl = '';       // URL YouTube
         }
-        // สำหรับ image_display ให้เปลี่ยน type เป็น image และทำเครื่องหมายเป็น display-only
+        // image_display: รูปภาพแสดงอย่างเดียว (ไม่ต้องเลือก)
         if (type === 'image_display') {
             el.type = 'image';
             el.label = '';
@@ -69,13 +106,22 @@
             el.options = ['ตัวเลือกที่ 1', 'ตัวเลือกที่ 2', 'ตัวเลือกที่ 3'];
         }
 
-        // ใส่ element ลง state แล้ว render preview ทันที
-        state.elements.push(el);
-        render();
-        // เลือก element ที่เพิ่มใหม่เพื่อให้ผู้ใช้ปรับแต่งได้ต่อ
-        selectElement(el.id);
+        /*
+         * เพิ่ม element ลง state และแสดงผล
+         */
+        state.elements.push(el);  // เพิ่มท้าย array
+        render();                  // วาด canvas ใหม่
+        selectElement(el.id);      // เลือก element ที่สร้าง
     }
 
+    /**
+     * addElementAtIndex - สร้าง element และแทรกที่ตำแหน่งกำหนด
+     * คืออะไร: เหมือน addElement แต่แทรกตรงตำแหน่งแทนที่เพิ่มท้าย
+     * ทำไม: เมื่อผู้ใช้ลากวางตรงตำแหน่งที่ต้องการ
+     * พารามิเตอร์:
+     *    - type: ชนิดของคำถาม
+     *    - index: ตำแหน่งที่จะแทรก (0-based)
+     */
     function addElementAtIndex(type, index) {
         const el = {
             id: uid(),
@@ -145,6 +191,24 @@
         selectElement(el.id);
     }
 
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 2: ฟังก์ชัน render - วาด element ทั้งหมดบน canvas
+     * ===========================================================================================
+     * คืออะไร: สร้าง HTML สำหรับทุก element ใน state.elements
+     * 
+     * ทำไมต้องมี: เป็นฟังก์ชันหลักที่เรียกทุกครั้งที่มีการเปลี่ยนแปลง:
+     *    - เพิ่ม/ลบ element
+     *    - เปลี่ยน label, placeholder, options
+     *    - เลื่อนลำดับ
+     * 
+     * การทำงาน:
+     *    1. ล้าง dropZone
+     *    2. ถ้าไม่มี element: แสดง emptyState
+     *    3. วน state.elements และสร้าง HTML ตาม type
+     *    4. ผูก event listeners
+     *    5. เรียก lucide.createIcons() เพื่อสร้างไอคอน
+     */
     function render() {
         dropZone.innerHTML = '';
         if (state.elements.length === 0) {

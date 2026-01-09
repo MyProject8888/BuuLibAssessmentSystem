@@ -1,20 +1,76 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: render-helpers.blade.php
+ * ===========================================================================================
+ * คืออะไร: ฟังก์ชันช่วยสร้าง HTML สำหรับแสดงผล element บน canvas
+ *
+ * ทำไมต้องมี: เมื่อสร้างหรือแก้ไขคำถาม ต้องมีตัวช่วยสร้าง HTML preview
+ *            ที่แสดงให้ผู้สร้างเห็นว่าคำถามจะหน้าตาเป็นอย่างไร
+ *
+ * มาจากไหน: ถูกเรียกใช้ (include) ใน Create-survey.blade.php
+ *            ทำงานร่วมกับ element-operations.blade.php (render() เรียกใช้)
+ *
+ * ฟังก์ชันหลัก:
+ *    - renderChildPreview(c, displayNum, parentId): สร้าง HTML สำหรับ element ย่อยใน panel
+ *    - renderPanelHTML(panel, prefix, parentArg): สร้าง HTML สำหรับ paneldynamic ทั้งก้อน
+ *
+ * การใช้งาน:
+ *    - เรียกจาก render() เมื่อต้องแสดง panel และ children
+ *    - รองรับการซ้อน panel (nested panels)
+ *    - แสดง preview ที่ไม่สามารถโต้ตอบได้ (disabled)
+ */
+--}}
 <script>
     /*
-     * ฟังก์ชันช่วย render HTML ของ element ย่อย (ใช้ภายใน panel)
-     * - `c`: object element
-     * - `displayNum`: หมายเลขที่ใช้แสดง badge (เช่น 1.1, 1.2)
-     * - `parentId`: id ของ panel ที่เป็น parent (ถ้ามี) — ใช้เพื่อผูกปุ่ม move/duplicate/delete ให้ถูก context
-     *
-     * ทำไมต้องแยก: เพื่อให้สามารถ reuse โค้ดการสร้าง preview สำหรับทั้ง panel ชั้นบนและ nested panels
-     * วิธี: คืน string HTML ที่เป็นตัวอย่างของแต่ละชนิด element โดยใช้ค่าใน `c` เป็นข้อมูล
+     * ===========================================================================================
+     * ส่วนที่ 1: renderChildPreview - สร้าง HTML สำหรับ element ย่อยใน panel
+     * ===========================================================================================
+     * คืออะไร: สร้าง HTML แสดงตัวอย่าง element ที่อยู่ภายใน panel
+     * 
+     * ทำไมต้องมี: element ใน panel ต้องแสดงปุ่มควบคุมต่างกัน (moveChild แทน moveCard)
+     *            และต้องแสดงหมายเลขลำดับแบบซ้อน เช่น 1.1, 1.2, 2.1
+     * 
+     * พารามิเตอร์:
+     *    - c: object ของ element ย่อย
+     *    - displayNum: หมายเลขแสดง เช่น "1.1", "1.2"
+     *    - parentId: id ของ panel ที่เป็นแม่ (ใช้ผูกปุ่มควบคุม)
+     * 
+     * คืนค่า: string HTML ที่พร้อมใส่ใน DOM
      */
     function renderChildPreview(c, displayNum, parentId) {
         if (!c) return '';
         var s = '';
+        
+        /*
+         * ส่วน 1.1: สร้าง Badge หมายเลข
+         * คืออะไร: วงกลมแสดงหมายเลขคำถาม เช่น "1.1", "1.2"
+         * ทำไม: ให้ผู้สร้างเห็นลำดับของคำถามย่อยใน panel
+         * เงื่อนไข: ไม่แสดง badge สำหรับ element ที่เป็นแค่แสดง (displayOnly)
+         */
         var childBadge = c.displayOnly ? '' :
             `<span class="flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-xs font-bold text-gray-500">${displayNum}</span>`;
+        
+        /*
+         * ส่วน 1.2: สร้าง Card Container
+         * คืออะไร: กล่องหลักของคำถามย่อย
+         * มีอะไร: กรอบ, พื้นหลังขาว, เส้นขอบโค้งมน, hover effect
+         * ทำไม onclick: เมื่อคลิกจะเลือก element นี้เพื่อแก้ไขใน Properties panel
+         */
         s +=
             `<div class="canvas-element p-6 bg-white rounded-lg border cursor-pointer relative group hover:shadow-md ${selectedId === c.id ? 'selected border-blue-600 ring-1 ring-blue-200' : 'border-gray-200'}" data-child-id="${c.id}" onclick="(function(ev){ ev.stopPropagation(); selectElement('${c.id}'); }).call(this,event)">`;
+        
+        /*
+         * ส่วน 1.3: Header และปุ่มควบคุม
+         * คืออะไร: ส่วนหัวของการ์ด ประกอบด้วย:
+         *    - Badge + Label: ด้านซ้าย
+         *    - ปุ่มควบคุม: ด้านขวา (แสดงเมื่อ hover)
+         *
+         * ปุ่มควบคุม:
+         *    - Move Up/Down: เลื่อนตำแหน่งขึ้น/ลง (เรียก moveChild)
+         *    - Duplicate: คัดลอก (เรียก duplicateChildElement)
+         *    - Delete: ลบ (เรียก deleteChildElement)
+         */
         s +=
             `<div class="flex justify-between items-start mb-3"><div class="flex items-center gap-3">${childBadge}<div class="text-sm text-gray-700 truncate">${c.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'}</div></div><div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">`;
         // Move Up
@@ -36,7 +92,25 @@
         else s +=
             `<button class="p-1 hover:bg-red-50 rounded text-red-500" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
         s += `</div></div>`;
-        // แสดงตัวอย่าง input ตามชนิด โดยไม่อนุญาตให้ผู้ใช้โต้ตอบ (disabled)
+        
+        /*
+         * ส่วน 1.4: Preview Content - แสดงตัวอย่าง input ตาม type
+         * คืออะไร: แสดง UI ตัวอย่างของแต่ละ type (ไม่สามารถโต้ตอบได้)
+         * ทำไม: ให้ผู้สร้างเห็นตัวอย่างคำถามก่อนบันทึก
+         * เงื่อนไข: pointer-events-none ป้องกันการคลิก/พิมพ์ใน preview
+         *
+         * รองรับ types:
+         *    - text, textarea: ช่องพิมพ์
+         *    - select, multiselect: dropdown
+         *    - radio, checkbox: ตัวเลือก
+         *    - rating: ปุ่มคะแนน
+         *    - slider: แถบเลื่อน
+         *    - boolean: ใช่/ไม่ใช่
+         *    - file: อัปโหลดไฟล์
+         *    - image: แสดงรูปภาพ
+         *    - video: แสดง YouTube embed
+         *    - ranking: ลากจัดลำดับ
+         */
         s += `<div class="pl-4 pointer-events-none opacity-80">`;
         if (c.type === 'text') s +=
             `<input type="text" class="w-full border-b border-gray-300 py-2 bg-transparent text-gray-600 placeholder-gray-300" placeholder="${c.placeholder||'คำตอบของคุณ...'}" disabled>`;
@@ -105,17 +179,39 @@
     }
 
     /*
-     * สร้าง HTML ของ panel ทั้งก้อน (top-level หรือ nested)
-     * - `panel`: object paneldynamic
-     * - `prefix`: หมายเลข prefix สำหรับแสดงลำดับ (เช่น 1, 1.1, 1.2)
-     * - อาร์กิวเมนต์ที่สาม (parentArg) จะถูกส่งเมื่อเป็น panel ย่อย เพื่อผูกปุ่ม move/duplicate/delete ให้เรียก moveChild/duplicateChildElement
-     *
-     * ทำไมต้องแยกเป็นฟังก์ชัน: เพื่อให้สามารถเรียกใช้ซ้ำสำหรับ nested panels และคำนวณ prefix ได้ถูกต้อง
+     * ===========================================================================================
+     * ส่วนที่ 2: renderPanelHTML - สร้าง HTML สำหรับ Panel Dynamic
+     * ===========================================================================================
+     * คืออะไร: สร้าง HTML ของ panel ทั้งก้อน (รวม children)
+     * 
+     * ทำไมต้องมี: panel มีโครงสร้างซับซ้อน ต้องแสดง:
+     *    - Header ของ panel
+     *    - Children (templateElements) ในแต่ละ instance
+     *    - Drop zone สำหรับเพิ่ม child ใหม่
+     * 
+     * พารามิเตอร์:
+     *    - panel: object ของ paneldynamic
+     *    - prefix: หมายเลขแสดง เช่น "1", "2"
+     *    - parentArg (optional): id ของ panel แม่ (ถ้าเป็น nested panel)
+     * 
+     * คืนค่า: string HTML ที่พร้อมใส่ใน DOM
      */
     function renderPanelHTML(panel, prefix) {
         var html = '';
+        
+        /*
+         * ส่วน 2.1: Panel Card Container
+         * คืออะไร: กล่องหลักของ panel
+         * มี: กรอบ, พื้นหลัง, hover effect, onclick สำหรับเลือก
+         */
         html +=
             `<div class="canvas-element p-6 bg-white rounded-lg border cursor-pointer relative group hover:shadow-md ${selectedId === panel.id ? 'selected border-blue-600 ring-1 ring-blue-200' : 'border-gray-200'}" data-panel-id="${panel.id}" onclick="(function(ev){ ev.stopPropagation(); selectElement('${panel.id}'); }).call(this,event)">`;
+        
+        /*
+         * ส่วน 2.2: Panel Header
+         * คืออะไร: Badge + Label + ปุ่มควบคุม
+         * เงื่อนไข: ถ้ามี parentArg จะใช้ปุ่ม moveChild, ถ้าไม่มีจะใช้ปุ่ม moveCard
+         */
         html +=
             `<div class="flex justify-between items-start mb-4"><div class="flex items-center gap-3"><span class="flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-xs font-bold text-gray-500">${prefix}</span><h4 class="font-medium text-gray-800 text-lg whitespace-nowrap overflow-hidden truncate">${panel.label} ${panel.required ? '<span class="text-red-500">*</span>' : ''}</h4></div><div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">`;
         var parentArg = typeof arguments[2] !== 'undefined' ? arguments[2] : null;
@@ -139,8 +235,14 @@
                 `<button class="p-1 hover:bg-red-50 rounded text-red-500" title="Delete" onclick="deleteElement('${panel.id}', event)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
         }
         html += `</div></div>`;
+        
+        /*
+         * ส่วน 2.3: Panel Instances - แสดงชุดคำถามย่อยตาม panelCount
+         * คืออะไร: แสดง template (คำถามย่อย) ซ้ำตามจำนวนชุด
+         * ทำไม: ถ้า panelCount = 2 จะแสดง "ชุดที่ 1" และ "ชุดที่ 2"
+         */
         html += `<div class="pl-0 pointer-events-auto space-y-3">`;
-        const instances = panel.panelCount || 1;
+        const instances = panel.panelCount || 1;  // จำนวนชุดที่ต้องแสดง
         for (var pi = 0; pi < instances; pi++) {
             html += `<div class="mt-2 p-0 bg-gray-50 rounded border border-gray-100">`;
             html +=
@@ -157,6 +259,12 @@
             html += `</div>`;
             html += `</div>`;
         }
+        
+        /*
+         * ส่วน 2.4: Drop Zone - พื้นที่รับการลากเพื่อเพิ่ม child
+         * คืออะไร: พื้นที่เส้นประสำหรับลากคำถามใหม่มาใส่ใน panel
+         * ทำไม: รองรับทั้งการย้าย element และการเพิ่มใหม่จาก toolbox
+         */
         html +=
             `<div class="mt-3 p-3 border-dashed border-2 border-gray-100 rounded text-center text-sm text-gray-500" data-panel-drop="${panel.id}" ondragover="event.preventDefault(); this.classList.add('ring-2','ring-blue-300');" ondragleave="this.classList.remove('ring-2','ring-blue-300');" ondrop="(function(ev){ ev.preventDefault(); ev.stopPropagation(); this.classList.remove('ring-2','ring-blue-300'); const moved = ev.dataTransfer.getData('move-card'); if (moved) { moveCardToPanel(moved, '${panel.id}'); return } const type = ev.dataTransfer.getData('type'); if (type) addChildElement('${panel.id}', type); }).call(this,event)">ลากเครื่องมือจากกล่องเครื่องมือมาวางที่นี่ เพื่อเพิ่มเป็นคำถามย่อยในชุด</div>`;
         html += `</div>`;

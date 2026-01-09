@@ -1,5 +1,51 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: child-panel-helpers.blade.php
+ * ===========================================================================================
+ * คืออะไร: ฟังก์ชันช่วยจัดการ element ย่อยภายใน panel (templateElements)
+ *
+ * ทำไมต้องมี: panel มีโครงสร้างซ้อน (nested) ต้องมีฟังก์ชันเฉพาะสำหรับ:
+ *    - เพิ่ม child element
+ *    - เลื่อนลำดับ child
+ *    - ลบ child
+ *    - คัดลอก child
+ *    - ย้าย element ไปใน panel
+ *
+ * มาจากไหน: ถูกเรียกใช้ (include) ใน Create-survey.blade.php
+ *            ทำงานร่วมกับ element-operations.blade.php
+ *
+ * ฟังก์ชันหลัก:
+ *    - addChildElement(parentId, type): เพิ่ม child ใน panel
+ *    - moveChild(parentId, childId, dir): เลื่อนลำดับ child
+ *    - deleteChildElement(parentId, childId): ลบ child
+ *    - duplicateChildElement(parentId, childId): คัดลอก child
+ *    - moveCardToPanel(cardId, panelId): ย้าย element ไปใน panel
+ *    - renderOptionsEditor(el): แสดง editor ตัวเลือก
+ *
+ * ส่วนเพิ่มเติม:
+ *    - Rating controls: ควบคุมจำนวนคะแนน
+ *    - Slider controls: ควบคุม min/max/step
+ *    - Image upload: อัปโหลดรูปภาพ
+ *    - Video URL: ใส่ลิงก์ YouTube
+ *    - Search/Filter: ค้นหาในเครื่องมือและคำถาม
+ */
+--}}
 <script>
-    // Child element helpers for panel template elements
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 1: ฟังก์ชันจัดการ Child Element
+     * ===========================================================================================
+     */
+
+    /**
+     * addChildElement - เพิ่ม element ย่อยใน panel
+     * คืออะไร: สร้าง element ใหม่และเพิ่มลง templateElements ของ panel
+     * ทำไม: panel ต้องมีคำถามย่อยภายใน
+     * พารามิเตอร์:
+     *    - parentId: id ของ panel
+     *    - type: ชนิดของคำถาม (default: 'text')
+     */
     function addChildElement(parentId, type = 'text') {
         const parent = findElementRecursive(parentId);
         if (!parent) return;
@@ -51,6 +97,15 @@
         selectElement(child.id);
     }
 
+    /**
+     * moveChild - เลื่อนลำดับ child element ขึ้น/ลง
+     * คืออะไร: สลับตำแหน่งใน templateElements
+     * ทำไม: ให้ผู้สร้างจัดเรียงคำถามย่อยใน panel
+     * พารามิเตอร์:
+     *    - parentId: id ของ panel
+     *    - childId: id ของ child ที่จะเลื่อน
+     *    - dir: 'up' หรือ 'down'
+     */
     function moveChild(parentId, childId, dir) {
         const parent = findElementRecursive(parentId);
         if (!parent || !parent.templateElements) return;
@@ -71,6 +126,11 @@
         }
     }
 
+    /**
+     * deleteChildElement - ลบ child element ออกจาก panel
+     * คืออะไร: เอา child ออกจาก templateElements
+     * ทำไม: ผู้สร้างต้องการลบคำถามย่อยที่ไม่ต้องการ
+     */
     function deleteChildElement(parentId, childId, ev) {
         if (ev) ev.stopPropagation();
         const parent = findElementRecursive(parentId);
@@ -80,6 +140,11 @@
         render();
     }
 
+    /**
+     * duplicateChildElement - คัดลอก child element
+     * คืออะไร: ทำสำเนา child และแทรกถัดไป
+     * ทำไม: ให้ผู้สร้างคัดลอกคำถามย่อยได้เร็ว
+     */
     function duplicateChildElement(parentId, childId, ev) {
         if (ev) ev.stopPropagation();
         const parent = findElementRecursive(parentId);
@@ -94,6 +159,14 @@
         selectElement(copy.id);
     }
 
+    /**
+     * moveCardToPanel - ย้าย element ไปใน panel
+     * คืออะไร: คัดลอก element และเพิ่มเป็น child ของ panel
+     * ทำไม: เมื่อผู้ใช้ลาก element มาวางใน drop zone ของ panel
+     * พารามิเตอร์:
+     *    - cardId: id ของ element ที่ลาก
+     *    - panelId: id ของ panel เป้าหมาย
+     */
     function moveCardToPanel(cardId, panelId) {
         const src = findElementRecursive(cardId);
         if (!src) return;
@@ -110,7 +183,14 @@
         selectElement(clone.id);
     }
 
-    // Rating controls handlers
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 2: Rating Controls - ควบคุมจำนวนคะแนน
+     * ===========================================================================================
+     * คืออะไร: ปุ่มเพิ่ม/ลดจำนวนคะแนน
+     * ทำไม: ให้ผู้สร้างกำหนดช่วงคะแนนได้ง่าย
+     * ข้อจำกัด: สูงสุด 6 คะแนน, ต่ำสุด 1 คะแนน
+     */
     if (ratingDecrease && ratingIncrease && propRatingMax) {
         ratingDecrease.addEventListener('click', (ev) => {
             ev.stopPropagation();
@@ -138,7 +218,13 @@
         });
     }
 
-    // Slider button handlers
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 3: Slider Controls - ควบคุมค่า min/max/step
+     * ===========================================================================================
+     * คืออะไร: ปุ่มเพิ่ม/ลดค่า min, max, step ของ slider
+     * ทำไม: ให้ผู้สร้างกำหนดช่วงค่าได้ง่าย
+     */
     if (sliderGroup) {
         function updateSliderDisplays(el) {
             propSliderMin.textContent = String(el.min ?? 0);
@@ -206,7 +292,17 @@
         });
     }
 
-    // Dynamic options editor
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 4: Options Editor - แก้ไขตัวเลือก
+     * ===========================================================================================
+     * คืออะไร: แสดงรายการตัวเลือกที่แก้ไขได้
+     * ทำไม: ให้ผู้สร้างเพิ่ม/ลบ/เรียงตัวเลือกได้
+     * คุณสมบัติ:
+     *    - ลากจัดเรียงตัวเลือกได้
+     *    - แก้ไขข้อความตัวเลือก
+     *    - ลบตัวเลือก
+     */
     function renderOptionsEditor(el) {
         optionsList.innerHTML = '';
         el.options = el.options || [];
@@ -278,6 +374,10 @@
         });
     }
 
+    /*
+     * ปุ่มเพิ่มตัวเลือกใหม่
+     * ทำไม: เพิ่มตัวเลือกว่างๆ แล้วให้ผู้สร้างแก้ไข
+     */
     if (addOptionBtn) {
         addOptionBtn.addEventListener('click', () => {
             const el = state.elements.find(e => e.id === selectedId);
@@ -293,7 +393,13 @@
         });
     }
 
-    // Handle image uploads
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 5: Image Upload - อัปโหลดรูปภาพ
+     * ===========================================================================================
+     * คืออะไร: อัปโหลดรูปภาพไปเซิร์ฟเวอร์และเก็บ URL
+     * ทำไม: คำถาม image ต้องมีรูปภาพให้เลือก
+     */
     if (propImageFiles) {
         propImageFiles.addEventListener('change', async (e) => {
             const files = Array.from(e.target.files || []);
@@ -330,7 +436,13 @@
         });
     }
 
-    // Handle video URL updates
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 6: Video URL Handler - จัดการ URL YouTube
+     * ===========================================================================================
+     * คืออะไร: เมื่อใส่ URL YouTube ให้แสดง preview ทันที
+     * ทำไม: ผู้สร้างเห็นตัวอย่างวิดีโอก่อนบันทึก
+     */
     if (propVideoUrl) {
         propVideoUrl.addEventListener('input', (ev) => {
             const fid = propId.value;
@@ -348,9 +460,15 @@
 
     deleteBtn.addEventListener('click', () => deleteElement(selectedId));
 
-    // Search / Filter
-    const toolSearch = document.getElementById('toolSearch');
-    const propSearch = document.getElementById('propSearch');
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 7: Search/Filter - ค้นหาเครื่องมือและคำถาม
+     * ===========================================================================================
+     * คืออะไร: กรองค้นหาเครื่องมือใน toolbox และคำถามบน canvas
+     * ทำไม: ช่วยให้หาเครื่องมือ/คำถามได้เร็วเมื่อมีเยอะ
+     */
+    const toolSearch = document.getElementById('toolSearch');    // ค้นหาใน toolbox
+    const propSearch = document.getElementById('propSearch');    // ค้นหาใน canvas
 
     if (toolSearch) {
         toolSearch.addEventListener('input', (e) => {

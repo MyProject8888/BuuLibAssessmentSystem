@@ -1,33 +1,94 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: _preview.blade.php
+ * ===========================================================================================
+ * คืออะไร: ส่วนแสดงผลแบบสอบถามสำหรับผู้ตอบ (ทั้ง preview และหน้าจริง)
+ * 
+ * ทำไมต้องมี: เป็นตัวแสดงผลหลักที่ผู้ตอบแบบสอบถามจะเห็น
+ *              รองรับทุกประเภทคำถาม และระบบหลายหน้า (multi-page)
+ * 
+ * มาจากไหน: ถูกเรียกใช้ (include) จาก:
+ *    - Form.blade.php สำหรับแสดงแบบสอบถามจริง
+ *    - preview-modal.blade.php สำหรับดูตัวอย่างในขณะสร้าง
+ * 
+ * ส่วนประกอบหลัก:
+ *    1. Survey Shell - กรอบหลักของแบบสอบถาม
+ *    2. surveyTitle/surveyDesc - ชื่อและคำอธิบาย
+ *    3. surveyForm - ฟอร์มคำถามที่ JavaScript จะสร้างเข้ามา
+ *    4. Navigation buttons - ปุ่มก่อนหน้า/ถัดไป/ส่ง
+ * 
+ * การทำงาน:
+ *    - JavaScript จะอ่านข้อมูลจาก $survey (จาก server)
+ *    - สร้าง HTML สำหรับแต่ละคำถามตามประเภท
+ *    - จัดการการนำทางระหว่างหน้า (รวมถึง Skip Logic)
+ *    - เมื่อส่ง จะส่งข้อมูลไปยัง server ผ่าน fetch API
+ */
+--}}
+
+{{-- ===========================================================================================
+     ส่วนที่ 1: โครงสร้างหลักของฟอร์ม (Survey Shell)
+     ===========================================================================================
+     คืออะไร: กรอบภายนอกของแบบสอบถาม มีแถบสีน้ำเงินด้านบนเป็นจุดเด่น
+     ทำไมต้องมี: ให้แบบสอบถามดูเป็นระเบียบ และแยกออกจากพื้นหลัง
+--}}
 <div class="Form" >
     <div class="max-w-3xl mx-auto py-8 px-4">
         <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell">
-            <!-- Blue top bar -->
+            {{-- แถบสีน้ำเงินด้านบน - เป็นเอกลักษณ์ของแบบสอบถาม --}}
             <div class="h-2 bg-blue-600 w-full"></div>
             
-            <!-- Form content -->
+            {{-- ===========================================================================================
+                 ส่วนที่ 2: เนื้อหาหลักของฟอร์ม
+                 ===========================================================================================
+                 คืออะไร: พื้นที่แสดงชื่อ คำอธิบาย และคำถามทั้งหมด
+            --}}
             <div class="p-8">
-                <!-- Survey Title and Description -->
+                {{-- ชื่อแบบสอบถาม - แสดงหัวข้อหลัก --}}
                 <h1 id="surveyTitle" class="text-2xl font-bold text-gray-900 mb-2">ชื่อแบบสำรวจ</h1>
+                {{-- คำอธิบาย - อธิบายจุดประสงค์ของแบบสอบถาม --}}
                 <p id="surveyDesc" class="text-gray-500 mb-8 pb-6 border-b border-gray-100">คำอธิบาย</p>
                 
-                <!-- Form Questions -->
+                {{-- ===========================================================================================
+                     ส่วนที่ 3: พื้นที่คำถาม (Form Questions)
+                     ===========================================================================================
+                     คืออะไร: container ที่ JavaScript จะสร้างคำถามลงไป
+                     ทำไมว่าง: เพราะคำถามถูกสร้างแบบ dynamic ตาม JSON ที่ได้จาก server
+                --}}
                 <form id="surveyForm" class="space-y-8">
-                    <!-- Questions will be dynamically rendered here -->
+                    {{-- คำถามจะถูกสร้างที่นี่โดย JavaScript --}}
                 </form>
             </div>
             
-            <!-- Footer with navigation -->
+            {{-- ===========================================================================================
+                 ส่วนที่ 4: Footer - ปุ่มนำทางและส่งข้อมูล
+                 ===========================================================================================
+                 คืออะไร: แถบด้านล่างที่มีปุ่มก่อนหน้า/ถัดไป/ส่งแบบสอบถาม
+                 ทำไมต้องมี: 
+                    - แบบสอบถามอาจมีหลายหน้า ต้องให้ผู้ตอบเดินทางไป-กลับได้
+                    - ปุ่มส่ง - เมื่อตอบครบแล้ว ส่งคำตอบไปยัง server
+                 การทำงาน:
+                    - JavaScript จะซ่อน/แสดงปุ่มตามหน้าปัจจุบัน
+                    - หน้าแรก: ซ่อนปุ่มก่อนหน้า
+                    - หน้าสุดท้าย: ซ่อนปุ่มถัดไป แสดงปุ่มส่ง
+            --}}
             <div class="bg-gray-50 px-8 py-4 border-t border-gray-100 flex justify-between items-center">
+                {{-- โลโก้/ลิขสิทธิ์ --}}
                 <span class="text-xs text-gray-400">Powered by BUU Library</span>
+                
+                {{-- กลุ่มปุ่มนำทาง --}}
                 <div class="flex items-center gap-2">
+                    {{-- ปุ่มก่อนหน้า - ซ่อนโดย default, แสดงเมื่อไม่ใช่หน้าแรก --}}
                     <button id="prevBtn" type="button"
                         class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-sm hidden">
                         ก่อนหน้า
                     </button>
+                    {{-- ปุ่มถัดไป - ซ่อนโดย default, แสดงเมื่อไม่ใช่หน้าสุดท้าย --}}
                     <button id="nextBtn" type="button"
                         class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium text-sm hidden">
                         ถัดไป
                     </button>
+                    {{-- ปุ่มส่งแบบสอบถาม - แสดงเมื่ออยู่หน้าสุดท้าย --}}
                     <button id="submitBtn" type="button"
                         class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium text-sm">
                         ส่งแบบสอบถาม
@@ -38,12 +99,43 @@
     </div>
 </div>
 
+{{-- ===========================================================================================
+     ส่วนที่ 5: JavaScript - ตัวจัดการแบบสอบถาม
+     ===========================================================================================
+     คืออะไร: โค้ด JavaScript ที่ควบคุมการทำงานทั้งหมดของแบบสอบถาม
+     
+     ทำไมต้องมี: 
+        - สร้างคำถามแบบ dynamic จาก JSON
+        - จัดการการนำทางระหว่างหน้า (รวม Skip Logic)
+        - รวบรวมและส่งคำตอบไป server
+     
+     โครงสร้างหลัก:
+        - surveyData: ข้อมูลแบบสอบถามจาก server
+        - currentPageIndex: หน้าปัจจุบันที่แสดง
+        - formAnswers: เก็บคำตอบทั้งหมดจากทุกหน้า
+        - pageHistory: เก็บประวัติการนำทาง (สำหรับปุ่มก่อนหน้า)
+--}}
 <script>
+    /**
+     * เริ่มต้น Lucide Icons
+     * ทำไมต้องมี: ใช้แสดงไอคอนสวยๆ เช่น ลูกศร, ดาว, อัพโหลด
+     */
     lucide.createIcons();
     
-    // Survey data: use server-provided `$survey` if available, otherwise fall back to a sample
+    /**
+     * ===========================================================================================
+     * ส่วนที่ 5.1: โหลดข้อมูลแบบสอบถาม (Survey Data)
+     * ===========================================================================================
+     * คืออะไร: นำข้อมูลแบบสอบถามจาก server มาใส่ตัวแปร surveyData
+     * 
+     * มาจากไหน: Controller ส่ง $survey มาทาง Blade template
+     *            แปลงเป็น JSON แล้วใส่ใน JavaScript
+     * 
+     * ถ้าไม่มีข้อมูล: ใช้ข้อมูลตัวอย่างแทน (สำหรับทดสอบ)
+     */
     let surveyData = {!! isset($survey) ? json_encode($survey, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) : 'null' !!};
 
+    // ถ้าไม่มีข้อมูลจาก server ใช้ข้อมูลตัวอย่างแทน (สำหรับทดสอบการแสดงผล)
     if (!surveyData) {
         surveyData = {
             title: "แบบสำรวจความพึงพอใจ",
@@ -80,20 +172,44 @@
         };
     }
     
-    let currentPageIndex = 0;
-    let formAnswers = {};
-    let pageHistory = []; // เก็บ history สำหรับปุ่มก่อนหน้า เมื่อใช้ skip logic
+    /**
+     * ===========================================================================================
+     * ส่วนที่ 5.2: ตัวแปรสถานะ (State Variables)
+     * ===========================================================================================
+     */
+    let currentPageIndex = 0;  // หน้าปัจจุบันที่กำลังแสดง (เริ่มจาก 0)
+    let formAnswers = {};      // เก็บคำตอบทั้งหมดจากทุกหน้า (key: question_id, value: answer)
+    let pageHistory = [];      // เก็บประวัติหน้าที่ไปมา - ใช้สำหรับปุ่ม "ก่อนหน้า" กรณี Skip Logic
     
-    // Initialize form
+    /**
+     * ===========================================================================================
+     * ส่วนที่ 5.3: ฟังก์ชันเริ่มต้นแบบสอบถาม (Initialize Form)
+     * ===========================================================================================
+     * คืออะไร: ตั้งค่าเริ่มต้นของแบบสอบถาม - ใส่ชื่อ คำอธิบาย และแสดงหน้าแรก
+     * 
+     * เมื่อไหร่ถูกเรียก: ตอนโหลดหน้าเสร็จ (DOMContentLoaded)
+     */
     function initForm() {
+        // ใส่ชื่อและคำอธิบายแบบสอบถาม
         document.getElementById('surveyTitle').textContent = surveyData.title;
         document.getElementById('surveyDesc').textContent = surveyData.description;
-        formAnswers = {}; // รีเซ็ตคำตอบ
-        renderPage(currentPageIndex);
+        formAnswers = {}; // รีเซ็ตคำตอบ (สำคัญ: ป้องกันคำตอบเก่าค้างอยู่)
+        renderPage(currentPageIndex); // แสดงหน้าแรก
     }
     
     /**
-     * บันทึกคำตอบจากหน้าปัจจุบันลงใน formAnswers
+     * ===========================================================================================
+     * ส่วนที่ 5.4: บันทึกคำตอบหน้าปัจจุบัน (Save Current Page Answers)
+     * ===========================================================================================
+     * คืออะไร: รวบรวมคำตอบจากฟอร์มหน้าปัจจุบันไปเก็บใน formAnswers
+     * 
+     * ทำไมต้องมี: 
+     *    - เมื่อเปลี่ยนหน้า ต้องเก็บคำตอบไว้ก่อน ไม่งั้นจะหาย
+     *    - เมื่อส่งแบบสอบถาม ต้องรวมคำตอบจากทุกหน้า
+     * 
+     * วิธีทำงาน:
+     *    - ดึงข้อมูลจาก FormData
+     *    - คำถามแบบเลือกหลายข้อ (checkbox) จะมี [] ต่อท้ายชื่อ
      */
     function saveCurrentPageAnswers() {
         const form = document.getElementById('surveyForm');
@@ -102,14 +218,16 @@
         const formData = new FormData(form);
         
         for (let [key, value] of formData.entries()) {
+            // ตรวจสอบว่าเป็น array (เช่น checkbox ที่เลือกได้หลายตัว)
             if (key.endsWith('[]')) {
                 const cleanKey = key.replace('[]', '');
                 if (!formAnswers[cleanKey]) formAnswers[cleanKey] = [];
-                // เช็กว่าค่านี้ยังไม่มีใน array
+                // เช็คว่าค่านี้ยังไม่มีใน array (ป้องกันซ้ำ)
                 if (!formAnswers[cleanKey].includes(value)) {
                     formAnswers[cleanKey].push(value);
                 }
             } else {
+                // คำถามปกติ - เก็บค่าเดียว
                 formAnswers[key] = value;
             }
         }
@@ -117,38 +235,80 @@
         console.log('Saved answers so far:', formAnswers);
     }
     
-    // Render a specific page
+    /**
+     * ===========================================================================================
+     * ส่วนที่ 5.5: แสดงหน้าที่กำหนด (Render Page)
+     * ===========================================================================================
+     * คืออะไร: สร้าง HTML สำหรับคำถามในหน้าที่ระบุ แล้วใส่ลงใน surveyForm
+     * 
+     * @param pageIndex - index ของหน้าที่ต้องการแสดง (เริ่มจาก 0)
+     * 
+     * วิธีทำงาน:
+     *    1. ล้างเนื้อหาเก่าใน surveyForm
+     *    2. วนลูปสร้าง HTML ของแต่ละคำถามด้วย renderElement()
+     *    3. อัพเดตปุ่มนำทาง (ก่อนหน้า/ถัดไป/ส่ง)
+     *    4. สร้าง Lucide icons และผูก event listeners
+     */
     function renderPage(pageIndex) {
         const surveyForm = document.getElementById('surveyForm');
         const page = surveyData.pages[pageIndex];
         
-        if (!page) return;
+        if (!page) return; // ถ้าไม่มีหน้านี้ ไม่ต้องทำอะไร
         
-        surveyForm.innerHTML = '';
+        surveyForm.innerHTML = ''; // ล้างเนื้อหาเก่า
         
-        // Render each element
+        // สร้าง HTML สำหรับแต่ละคำถามในหน้านี้
         page.elements.forEach((element, index) => {
             const questionDiv = document.createElement('div');
             questionDiv.className = 'space-y-3';
-            questionDiv.innerHTML = renderElement(element, index + 1);
+            questionDiv.innerHTML = renderElement(element, index + 1); // index + 1 เพราะเริ่มนับจาก 1
             surveyForm.appendChild(questionDiv);
         });
         
-        // Update navigation buttons
+        // อัพเดตการแสดง/ซ่อนปุ่มนำทาง
         updateNavigationButtons();
         
-        // Re-initialize icons
+        // สร้าง Lucide icons ใหม่ (เพราะมี icon ใน HTML ที่เพิ่งสร้าง)
         lucide.createIcons();
         
-        // Attach event listeners
+        // ผูก event listeners สำหรับ interactive elements (ranking drag/drop)
         attachEventListeners();
     }
     
-    // Render individual element
+    /**
+     * ===========================================================================================
+     * ส่วนที่ 5.6: สร้าง HTML สำหรับคำถามแต่ละประเภท (Render Element)
+     * ===========================================================================================
+     * คืออะไร: แปลงข้อมูลคำถาม (object) เป็น HTML string ตามประเภท
+     * 
+     * @param el - object ข้อมูลคำถาม (มี type, label, options, required ฯลฯ)
+     * @param displayNum - หมายเลขลำดับที่จะแสดง (เช่น 1, 2, 3)
+     * @returns HTML string สำหรับคำถามนั้น
+     * 
+     * รองรับประเภท:
+     *    - text: ช่องกรอกข้อความสั้น
+     *    - textarea: ช่องกรอกข้อความยาว
+     *    - radio: ตัวเลือกเดียว (วงกลม)
+     *    - checkbox: ตัวเลือกหลายข้อ (สี่เหลี่ยม)
+     *    - rating: ให้คะแนน (1-5)
+     *    - slider: ตัวเลื่อนเลือกค่า
+     *    - select: dropdown เลือกอันเดียว
+     *    - multiselect: dropdown เลือกหลายอัน
+     *    - boolean: ใช่/ไม่ใช่
+     *    - file: อัพโหลดไฟล์
+     *    - image: เลือกรูปภาพ
+     *    - ranking: จัดลำดับ (ลากได้)
+     *    - video: วิดีโอ YouTube
+     *    - paneldynamic: ชุดคำถามย่อย (ซ้ำได้)
+     */
     function renderElement(el, displayNum) {
         let html = '';
         
-        // Skip display-only elements
+        /**
+         * กรณีพิเศษ: element แบบ display-only (แสดงอย่างเดียว ไม่ต้องตอบ)
+         * - video: แสดงวิดีโอ YouTube embed
+         * - image: แสดงรูปภาพ
+         */
         if (el.displayOnly) {
             if (el.type === 'video') {
                 const embedUrl = toYouTubeEmbed(el.videoUrl);
@@ -167,18 +327,23 @@
             return html;
         }
         
-        // Question label
+        /**
+         * ส่วนหัวของคำถาม: หมายเลข + ข้อความคำถาม
+         * - displayNum: วงกลมแสดงลำดับ (1, 2, 3...)
+         * - label: ข้อความคำถาม
+         * - ดอกจัน (*): แสดงถ้าคำถามนี้บังคับตอบ
+         */
         html += `<div class="flex items-baseline gap-2 mb-3">
             <span class="flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-xs font-bold text-gray-500 flex-shrink-0">${displayNum}</span>
             <label class="text-gray-900 font-medium">${el.label}${el.required ? '<span class="required-asterisk">*</span>' : ''}</label>
         </div>`;
         
-        // Placeholder/description
+        // คำอธิบายเพิ่มเติม (placeholder) - ถ้ามี
         if (el.placeholder) {
             html += `<p class="text-sm text-gray-500 mb-3 ml-8">${el.placeholder}</p>`;
         }
         
-        // Render input based on type
+        // เริ่มสร้าง input ตามประเภท
         html += `<div class="ml-8">`;
         
         switch(el.type) {

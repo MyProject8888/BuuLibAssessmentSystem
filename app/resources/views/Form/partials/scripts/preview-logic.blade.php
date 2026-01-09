@@ -1,10 +1,48 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: preview-logic.blade.php
+ * ===========================================================================================
+ * คืออะไร: สคริปต์แสดงตัวอย่างแบบสอบถามใน modal preview
+ *
+ * ทำไมต้องมี: ให้ผู้สร้างเห็นว่าแบบสอบถามจะแสดงผลอย่างไรก่อนเผยแพร่
+ *            รองรับหลายหน้า (multi-page) และ Skip Logic
+ *
+ * มาจากไหน: ถูกเรียกใช้ (include) ใน Create-survey.blade.php
+ *            ทำงานร่วมกับ preview-modal.blade.php (UI)
+ *
+ * ฟังก์ชันหลัก:
+ *    - getPreviewPages(): ดึงรายการหน้าจาก state
+ *    - renderPreviewPage(): วาด element ของหน้าปัจจุบัน
+ *    - renderEl(el, prefix): สร้าง HTML สำหรับ element
+ *    - attachPreviewEventListeners(): ผูก event สำหรับ ranking
+ *
+ * การนำทาง:
+ *    - previewNextBtn: ไปหน้าถัดไป (รองรับ Skip Logic)
+ *    - previewPrevBtn: กลับหน้าก่อนหน้า (ใช้ history)
+ *    - previewSubmitBtn: จำลองการส่งแบบสอบถาม
+ *
+ * Skip Logic:
+ *    - เมื่อกดถัดไป จะเรียก evaluatePageSkipLogic()
+ *    - ถ้าตรงเงื่อนไข จะข้ามไปหน้าที่กำหนด
+ */
+--}}
 <script>
-    // Preview Logic: paginated preview (show one page at a time)
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 1: ตัวแปรและฟังก์ชันช่วย
+     * ===========================================================================================
+     */
     const previewModal = document.getElementById('previewModal');
     const previewPrevBtn = document.getElementById('previewPrevBtn');
     const previewNextBtn = document.getElementById('previewNextBtn');
     const previewSubmitBtn = document.getElementById('previewSubmitBtn');
 
+    /**
+     * getPreviewPages - ดึงรายการหน้าจาก state
+     * คืออะไร: แปลง state.pages เป็นรูปแบบที่ preview ใช้ได้
+     * คืนค่า: array ของ { name, elements }
+     */
     function getPreviewPages() {
         if (state.pages && state.pages.length) return state.pages.map(p => ({
             name: p.title || p.name || 'page',
@@ -16,8 +54,13 @@
         }];
     }
 
-    let previewIndex = 0;
-    let pageHistory = []; // เก็บ history ของหน้าที่เคยไป เพื่อให้ปุ่ม "ก่อนหน้า" กลับไปหน้าที่มาจริงๆ
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 2: ตัวแปรสถานะการนำทาง
+     * ===========================================================================================
+     */
+    let previewIndex = 0;     // ตำแหน่งหน้าปัจจุบัน (0-based)
+    let pageHistory = [];      // เก็บ history หน้าที่เคยไป เพื่อให้ปุ่ม "ก่อนหน้า" กลับไปหน้าที่มาจริงๆ
 
     function renderPreviewPage() {
         const pages = getPreviewPages();
@@ -35,7 +78,26 @@
             `<h3 class="font-semibold text-gray-700 mb-2">${page.name || 'หน้าที่ ' + (previewIndex+1)}</h3>`;
         form.appendChild(ph);
 
-        // helper to render a single element (and recurse for panels)
+        /*
+         * renderEl - สร้าง HTML สำหรับ element เดี่ยว
+         * คืออะไร: สร้าง div ที่มี input ตาม type
+         * พารามิเตอร์:
+         *    - el: object ของ element
+         *    - prefix: หมายเลขแสดง เช่น "1", "1.1"
+         * คืนค่า: div element ที่พร้อมใส่ใน form
+         *
+         * รองรับ types:
+         *    - text, textarea: ช่องพิมพ์
+         *    - select, multiselect, radio, checkbox: ตัวเลือก
+         *    - rating: คะแนน (peer-checked)
+         *    - slider: แถบเลื่อน (input range)
+         *    - boolean: ใช่/ไม่ใช่
+         *    - file: อัปโหลดไฟล์
+         *    - image: แสดงรูปภาพ (เลือกหรือแสดงอย่างเดียว)
+         *    - video: YouTube embed
+         *    - ranking: ลากจัดลำดับ
+         *    - paneldynamic: ชุดคำถามซ้ำ (recursive)
+         */
         function renderEl(el, prefix) {
             const div = document.createElement('div');
             div.className = 'space-y-3 mb-4';
@@ -214,8 +276,14 @@
         if (typeof attachPreviewEventListeners === 'function') attachPreviewEventListeners();
     }
 
-    // Ranking drag/drop handlers for modal preview
-    let _previewDraggedItem = null;
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 4: Ranking Drag/Drop - ลากจัดลำดับใน preview
+     * ===========================================================================================
+     * คืออะไร: ให้ผู้สร้างทดสอบลากจัดลำดับใน modal preview
+     * ทำไม: ranking ต้องทดสอบการทำงานจริง
+     */
+    let _previewDraggedItem = null;  // เก็บ item ที่กำลังลาก
 
     function attachPreviewEventListeners() {
         document.querySelectorAll('[id^="previewForm"], #previewForm').forEach(() => {});
@@ -257,24 +325,38 @@
         _previewDraggedItem = null;
     }
 
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 5: Event Listeners - ปุ่มนำทางและปิด
+     * ===========================================================================================
+     */
+
+    // ปุ่มเปิด Preview Modal
     document.getElementById('previewBtn').addEventListener('click', () => {
-        previewIndex = 0;
-        pageHistory = []; // Reset history เมื่อเปิด preview ใหม่
+        previewIndex = 0;       // เริ่มที่หน้าแรก
+        pageHistory = [];       // Reset history
         previewModal.classList.remove('hidden');
         previewModal.classList.add('flex');
         renderPreviewPage();
     });
 
+    // ปุ่มก่อนหน้า - ใช้ history เพื่อกลับไปหน้าที่มาจริงๆ
     if (previewPrevBtn) previewPrevBtn.addEventListener('click', () => {
         // ใช้ history เพื่อกลับไปหน้าที่มาจริงๆ
         if (pageHistory.length > 0) {
-            previewIndex = pageHistory.pop();
+            previewIndex = pageHistory.pop();  // ดึงหน้าก่อนหน้าออกจาก history
             console.log('Going back to page from history:', previewIndex);
             renderPreviewPage();
         }
     });
 
-    // Handle Next button with Skip Logic support
+    /*
+     * ปุ่มถัดไป - รองรับ Skip Logic
+     * การทำงาน:
+     *    1. เรียก evaluatePageSkipLogic() เพื่อตรวจสอบเงื่อนไข
+     *    2. ถ้าตรงเงื่อนไข: ข้ามไปหน้าที่กำหนด
+     *    3. ถ้าไม่ตรง: ไปหน้าถัดไป
+     */
     if (previewNextBtn) previewNextBtn.addEventListener('click', () => {
         const pages = getPreviewPages();
         const currentPageBeforeMove = previewIndex; // เก็บหน้าปัจจุบันก่อนย้าย

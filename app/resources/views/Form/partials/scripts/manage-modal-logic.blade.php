@@ -1,17 +1,54 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: manage-modal-logic.blade.php
+ * ===========================================================================================
+ * คืออะไร: สคริปต์จัดการ modal บันทึกแบบสอบถาม
+ *
+ * ทำไมต้องมี: ควบคุมการบันทึกแบบสอบถามไปยังเซิร์ฟเวอร์
+ *            รองรับทั้งสร้างใหม่และแก้ไขที่มีอยู่
+ *
+ * มาจากไหน: ถูกเรียกใช้ (include) ใน Create-survey.blade.php
+ *            ทำงานร่วมกับ manage-survey-modal.blade.php (UI)
+ *
+ * ฟังก์ชันหลัก:
+ *    - getSurveyPayload(): สร้าง payload สำหรับส่ง API
+ *    - submitSurvey(status): ส่งข้อมูลไป server
+ *
+ * การ validate:
+ *    - ต้องมีชื่อแบบสอบถาม
+ *    - ชื่อไม่เกิน 50 ตัวอักษร
+ *    - ต้องมีคำถามอย่างน้อย 1 ข้อ
+ *    - ทุกคำถามต้องมี label
+ *
+ * Status ที่รองรับ:
+ *    - 'active': เผยแพร่ทันที
+ *    - 'draft': บันทึกเป็นร่าง
+ */
+--}}
 <script>
-// Manage Survey Modal Logic
+/*
+ * ===========================================================================================
+ * ส่วนที่ 1: ตัวแปรและ Element References
+ * ===========================================================================================
+ */
 const manageSurveyModal = document.getElementById('manageSurveyModal');
 const closeManageModal = document.getElementById('closeManageModal');
 const confirmSaveBtn = document.getElementById('confirmSaveBtn');
-// copy link UI removed: no surveyLink or copy button present
 
-// Open modal on Save button click
+/*
+ * ===========================================================================================
+ * ส่วนที่ 2: Event Listeners - เปิด/ปิด Modal
+ * ===========================================================================================
+ */
+
+// เปิด modal เมื่อกดปุ่มบันทึก
 document.getElementById('saveBtn').addEventListener('click', () => {
     manageSurveyModal.classList.remove('hidden');
     manageSurveyModal.classList.add('flex');
 });
 
-// Close modal
+// ปิด modal
 if (closeManageModal) {
     closeManageModal.addEventListener('click', () => {
         manageSurveyModal.classList.add('hidden');
@@ -19,11 +56,20 @@ if (closeManageModal) {
     });
 }
 
-// copy link functionality removed — no-op
-
-// Shared submit logic used by both Save and Save-as-Draft
+/*
+ * ===========================================================================================
+ * ส่วนที่ 3: getSurveyPayload - สร้าง payload สำหรับส่ง API
+ * ===========================================================================================
+ * คืออะไร: รวบรวมข้อมูลและ validate ก่อนส่ง
+ * ทำไม: ป้องกันการส่งข้อมูลไม่ครบถ้วน
+ * คืนค่า: object payload หรือ null ถ้า validate ไม่ผ่าน
+ */
 const getSurveyPayload = (desc, title) => {
-    // Client-side validations
+    /*
+     * Validation ชื่อแบบสอบถาม:
+     * - ต้องมีชื่อ
+     * - ไม่เกิน 50 ตัวอักษร
+     */
     const maxTitle = 50;
     if (!title) {
         alert('กรุณาใส่ชื่อแบบประเมิน');
@@ -34,9 +80,15 @@ const getSurveyPayload = (desc, title) => {
         return null;
     }
 
-    // Walk elements/pages to ensure at least one labeled question
-    let totalQuestions = 0;
-    let unlabeled = 0;
+    /*
+     * Validation คำถาม:
+     * - ต้องมีคำถามอย่างน้อย 1 ข้อ
+     * - ทุกคำถามต้องมี label
+     *
+     * walk(): เดินตามโครงสร้างเพื่อนับคำถาม (รวม panel)
+     */
+    let totalQuestions = 0;  // จำนวนคำถามทั้งหมด
+    let unlabeled = 0;       // จำนวนคำถามที่ไม่มีชื่อ
     const walk = (els) => {
         if (!els || !Array.isArray(els)) return;
         els.forEach(el => {
@@ -69,10 +121,19 @@ const getSurveyPayload = (desc, title) => {
         return null;
     }
 
-    // Collect additional settings
+    /*
+     * รวบรวมการตั้งค่าเพิ่มเติม:
+     * - วันเริ่ม/สิ้นสุด: แปลงเป็น ISO format พร้อม timezone offset
+     * - จำนวนจำกัดผู้ตอบ
+     * - role: จำกัดตามบทบาท
+     * - hidden: ซ่อนจากหน้า list
+     * - course: รหัสวิชา (สำหรับ hidden)
+     */
     const rawStart = document.getElementById('surveyStartDate') ? document.getElementById('surveyStartDate').value :
         '';
     const rawEnd = document.getElementById('surveyEndDate') ? document.getElementById('surveyEndDate').value : '';
+    
+    // แปลงเป็น ISO format พร้อม timezone offset
     const toIsoWithOffset = (localStr) => {
         if (!localStr) return null;
         const withSeconds = localStr.length === 16 ? localStr + ':00' : localStr;
@@ -107,7 +168,13 @@ const getSurveyPayload = (desc, title) => {
     };
 };
 
-// Toggle course input visibility when hidden toggle changes
+/*
+ * ===========================================================================================
+ * ส่วนที่ 4: Toggle Course Input - แสดง/ซ่อนช่องรหัสวิชา
+ * ===========================================================================================
+ * คืออะไร: เมื่อเปิด hidden mode จะแสดงช่องใส่รหัสวิชา
+ * ทำไม: ต้องระบุรหัสวิชาเพื่อจำกัดการเข้าถึง
+ */
 (function() {
     const hiddenEl = document.getElementById('surveyHidden');
     const courseContainer = document.getElementById('surveyCourseContainer');
@@ -128,6 +195,19 @@ const getSurveyPayload = (desc, title) => {
     hiddenEl.addEventListener('change', syncVisibility);
 })();
 
+/*
+ * ===========================================================================================
+ * ส่วนที่ 5: submitSurvey - ส่งข้อมูลไป server
+ * ===========================================================================================
+ * คืออะไร: ส่ง payload ไป API endpoint
+ * พารามิเตอร์: status - 'active' หรือ 'draft'
+ *
+ * การทำงาน:
+ *    1. สร้าง payload โดย getSurveyPayload()
+ *    2. ตรวจสอบว่าเป็นการสร้างใหม่หรือแก้ไข
+ *    3. ส่ง POST request
+ *    4. ถ้าสำเร็จ: ไปหน้า list
+ */
 const submitSurvey = async (status) => {
     const title = (document.getElementById('surveyTitle').value || '').trim();
     const desc = (document.getElementById('surveyDesc').value || '').trim();
@@ -136,7 +216,11 @@ const submitSurvey = async (status) => {
     payload.status = status;
 
     try {
-        // If editing an existing form (server provided `formModel`), call the update endpoint
+        /*
+         * ตรวจว่าเป็นการสร้างใหม่หรือแก้ไข:
+         * - สร้างใหม่: POST /save-survey
+         * - แก้ไข: POST /Form/{uuid}/update
+         */
         let endpoint = '/save-survey';
         try {
             const fm = {!! isset($formModel) ? json_encode($formModel, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) : 'null' !!};
@@ -185,7 +269,11 @@ const submitSurvey = async (status) => {
     }
 };
 
-// Wire both buttons: Save -> active, Draft -> draft
+/*
+ * ===========================================================================================
+ * ส่วนที่ 6: Wire Buttons - ผูกปุ่มบันทึก/ร่าง
+ * ===========================================================================================
+ */
 const confirmDraftBtn = document.getElementById('confirmDraftBtn');
 if (confirmSaveBtn) {
     confirmSaveBtn.addEventListener('click', () => submitSurvey('active'));

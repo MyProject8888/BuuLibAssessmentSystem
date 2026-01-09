@@ -1,4 +1,102 @@
 ================================================================================
+📁 สรุปโครงสร้างไฟล์ในโฟลเดอร์ Form (ย่อและอ่านง่าย)
+================================================================================
+คำอธิบายสั้น ๆ: ไฟล์นี้สรุปหน้าที่ของแต่ละไฟล์/partial ในระบบสร้างแบบสอบถาม (Form Builder)
+จุดประสงค์: ช่วยให้ทีมเข้าใจการจัดวางไฟล์และการโหลดสคริปต์ได้เร็วขึ้น
+ปรับปรุงล่าสุด: 2026-01-09
+
+--------------------------------------------------------------------------------
+ไฟล์หลัก (Main)
+--------------------------------------------------------------------------------
+- Form.blade.php: หน้าแสดงแบบสอบถามสำหรับผู้ตอบ (/Form/{uuid}).
+- Create-survey.blade.php: หน้า UI สำหรับสร้าง/แก้ไขแบบสอบถาม (Form Builder).
+- List-survey.blade.php: รายการแบบสอบถามทั้งหมด (จัดการ แชร์ ลบ).
+- _preview.blade.php: ส่วนแสดงฟอร์มจริงที่ฝังใน Form.blade.php.
+
+--------------------------------------------------------------------------------
+HTML Partials (partials/)
+--------------------------------------------------------------------------------
+- toolbar.blade.php: ปุ่มเมนูบน (Preview, JSON, Save ฯลฯ).
+- toolbox-sidebar.blade.php: รายการเครื่องมือ (draggable items) สำหรับสร้างคำถาม.
+- canvas.blade.php: พื้นที่กลางสำหรับวางคำถาม (dropZone).
+- properties-sidebar.blade.php: แก้ไขคุณสมบัติของคำถาม (label, options, ฯลฯ).
+
+--------------------------------------------------------------------------------
+Modals (partials/modals/)
+--------------------------------------------------------------------------------
+- manage-survey-modal.blade.php: ตั้งค่าก่อนบันทึก (วันที่, จำกัดคน, บทบาท, ซ่อน).
+- preview-modal.blade.php: ดูตัวอย่างแบบสอบถาม (modal) แบบ interactive.
+- json-modal.blade.php: แสดง/คัดลอก JSON โครงสร้างแบบสอบถาม.
+
+--------------------------------------------------------------------------------
+JavaScript Partials (partials/scripts/) — ฟังก์ชันหลัก
+--------------------------------------------------------------------------------
+- survey-state.blade.php: เก็บ `state` (elements/pages) และ ref ของ DOM (ต้องโหลดก่อนทุกสคริปต์อื่น).
+- drag-drop.blade.php: ระบบลาก/วาง และ helper (uid, findElement, reIdTemplateElements).
+- render-helpers.blade.php: สร้าง HTML preview (renderChildPreview, renderPanelHTML).
+- element-operations.blade.php: addElement, addElementAtIndex, render, deleteElement, moveCard.
+- selection-properties.blade.php: ผูก Properties panel กับ element ที่เลือก (selectElement, event listeners).
+- child-panel-helpers.blade.php: จัดการ element ภายใน panel (addChildElement, moveChild, duplicateChild).
+- skip-logic.blade.php: แสดง/ประเมินเงื่อนไขข้ามหน้า (renderSkipLogicUI, evaluateSkipRules).
+- preview-logic.blade.php: แสดง modal preview แบบแบ่งหน้า (renderPreviewPage, navigation).
+- json-logic.blade.php: สร้าง JSON จาก `state` และจัดการ modal/copy.
+- manage-modal-logic.blade.php: สร้าง payload, validate, ส่งไป server (submitSurvey).
+
+--------------------------------------------------------------------------------
+ลำดับการโหลดสคริปต์ (สำคัญ)
+--------------------------------------------------------------------------------
+ต้องโหลดตามลำดับนี้เพื่อหลีกเลี่ยง error:
+1) survey-state.blade.php
+2) drag-drop.blade.php
+3) render-helpers.blade.php
+4) element-operations.blade.php
+5) selection-properties.blade.php
+6) child-panel-helpers.blade.php
+7) skip-logic.blade.php
+8) preview-logic.blade.php
+9) json-logic.blade.php
+10) manage-modal-logic.blade.php
+
+--------------------------------------------------------------------------------
+โครงสร้างข้อมูลที่สำคัญ (ตัวอย่าง)
+--------------------------------------------------------------------------------
+state.elements = [
+  {
+    id: "q_abc123",
+    type: "radio",
+    label: "คำถามตัวอย่าง",
+    required: false,
+    placeholder: "",
+    options: ["ตัวเลือก 1", "ตัวเลือก 2"],
+    skipRules: []
+  }
+]
+
+state.pages = [
+  { id: 'page_1', title: 'หน้า 1', elements: [ /* ... */ ] }
+]
+
+--------------------------------------------------------------------------------
+Skip logic (ตัวอย่างสั้น)
+--------------------------------------------------------------------------------
+element.skipRules = [
+  {
+    id: 'rule_1',
+    condition: { operator: 'equals', value: 'ตัวเลือก 1' },
+    action: 'skip_to_page',
+    targetPageId: 'page_3'
+  }
+]
+
+หมายเหตุสั้น ๆ และข้อแนะนำ
+- ถ้าจะเปลี่ยน schema ของ `state` ให้แก้ `survey-state.blade.php` เป็นหลัก
+- เพิ่มฟิลด์ที่ Properties: แก้ `properties-sidebar.blade.php` แล้วเชื่อมกับ `selection-properties.blade.php`
+- ขณะแก้สคริปต์ ควรตรวจสอบลำดับการโหลดตามรายการด้านบน
+
+--------------------------------------------------------------------------------
+ไฟล์นี้สรุปเวอร์ชันย่อเพื่อใช้อ้างอิงด่วน — หากต้องการเอกสารฉบับเต็มหรือตัวอย่าง JSON เพิ่มเติม บอกผมได้
+Last updated: 2026-01-09
+================================================================================
 📁 โครงสร้างไฟล์ใน Folder Form
 ================================================================================
 คืออะไร: เอกสารอธิบายโครงสร้างและหน้าที่ของไฟล์ทั้งหมดใน folder Form

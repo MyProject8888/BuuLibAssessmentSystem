@@ -1,22 +1,75 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: drag-drop.blade.php
+ * ===========================================================================================
+ * คืออะไร: สคริปต์จัดการระบบลากและวาง (Drag & Drop) สำหรับเพิ่มคำถามลงบน canvas
+ *
+ * ทำไมต้องมี: ให้ผู้สร้างแบบสอบถามเพิ่มคำถามได้สองวิธี:
+ *    1. ลากจาก toolbox มาวางบน canvas (เดสก์ท็อป)
+ *    2. คลิก/แตะที่ไอเท็มใน toolbox (มือถือ)
+ *
+ * มาจากไหน: ถูกเรียกใช้ (include) ใน Create-survey.blade.php
+ *            ทำงานร่วมกับ toolbox-sidebar.blade.php (UI) และ element-operations.blade.php (เพิ่ม element)
+ *
+ * ส่วนประกอบ:
+ *    - dragstart: เริ่มลากไอเท็มจาก toolbox
+ *    - dragover: เมื่อลากผ่าน dropZone ให้แสดง highlight
+ *    - drop: เมื่อปล่อยลงบน dropZone ให้เพิ่ม element
+ *    - click: สำหรับมือถือ - คลิกแล้วเพิ่มทันที
+ *
+ * ฟังก์ชันหลัก:
+ *    - getDropIndexFromEvent(e): คำนวณตำแหน่งที่ควรแทรก element
+ *    - uid(): สร้างรหัสสุ่มสำหรับ element ใหม่
+ *    - toYouTubeEmbed(url): แปลง URL YouTube เป็น embed format
+ *    - reIdTemplateElements(arr): สุ่ม id ใหม่เมื่อคัดลอก template
+ *    - findElementRecursive(id): ค้นหา element ในโครงสร้างซ้อน
+ *    - findElementRecursiveWithParent(id): ค้นหาพร้อม parent
+ */
+--}}
 <script>
-    // ลาก & วาง (Drag & Drop) - จัดการการเพิ่มคำถามโดยลากหรือแตะ
-    // คืออะไร: เปิดการใช้งาน dragstart/dragover/drop เพื่อให้สามารถลากเครื่องมือจากกล่องเครื่องมือ
-    // ทำไม: ให้ UI แบบลากแล้ววางสำหรับการสร้างแบบประเมินที่เป็นมิตรกับผู้ใช้ทั้งบนเดสก์ท็อปและมือถือ
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 1: ระบบลากและวาง (Drag & Drop System)
+     * ===========================================================================================
+     * คืออะไร: เปิดใช้งาน dragstart/dragover/drop สำหรับลากเครื่องมือจาก toolbox
+     * ทำไม: ให้ UI ที่เป็นมิตรกับผู้ใช้ทั้งบนเดสก์ท็อปและมือถือ
+     *
+     * การทำงาน:
+     *    1. ผู้ใช้ลากไอเท็ม (.draggable-item) จาก toolbox
+     *    2. ระหว่างลาก dropZone จะ highlight (bg-blue-50/50)
+     *    3. เมื่อปล่อย จะสร้าง element ใหม่ตาม type ที่ลาก
+     *    4. หรือผู้ใช้คลิกที่ไอเท็มก็เพิ่มได้เลย (สำหรับมือถือ)
+     */
     document.querySelectorAll('.draggable-item').forEach(item => {
+        /*
+         * ส่วน 1.1: Drag Start - เริ่มลาก
+         * คืออะไร: บันทึก type ของไอเทมที่ลากไว้ใน dataTransfer
+         * ทำไม: เพื่อให้ drop event รู้ว่าต้องสร้าง element ประเภทไหน
+         */
         item.addEventListener('dragstart', (e) => {
-            e.dataTransfer.setData('type', item.dataset.type);
-            e.dataTransfer.effectAllowed = 'copy';
+            e.dataTransfer.setData('type', item.dataset.type);  // เก็บ type เช่น 'text', 'radio', 'checkbox'
+            e.dataTransfer.effectAllowed = 'copy';               // แสดงไอคอนคัดลอก
         });
 
-        // แตะเพื่อเพิ่ม (สำหรับมือถือ): เมื่อแตะไอเท็มใน toolbox ให้เพิ่มองค์ประกอบลงในหน้า
-        // คืออะไร: รองรับทั้งการลากบนเดสก์ท็อปและการแตะเพื่อเพิ่มบนอุปกรณ์สัมผัส
-        // ทำไม: ผู้ใช้มือถือมักไม่สะดวกลาก จึงต้องมีทางเลือกแบบแตะ
+        /*
+         * ส่วน 1.2: Click to Add - คลิกเพื่อเพิ่ม (สำหรับมือถือ)
+         * คืออะไร: รองรับการแตะเพื่อเพิ่ม element ทันที
+         * ทำไม: ผู้ใช้มือถือมักไม่สะดวกลาก จึงต้องมีทางเลือกแบบแตะ
+         * การทำงาน:
+         *    1. ตรวจสอบว่ามี panel ที่เลือกอยู่หรือไม่
+         *    2. ถ้ามี: เพิ่มเป็น child ของ panel
+         *    3. ถ้าไม่มี: เพิ่มเป็น element หลัก
+         *    4. บนมือถือ: ปิด toolbox และเลื่อนไป element ใหม่
+         */
         item.addEventListener('click', (e) => {
             const type = item.dataset.type;
             if (type) {
-                // ตรวจสอบว่ามี panel ที่เลือกหรือไม่ หากมีให้เพิ่มเป็นลูกของ panel นั้น
-                // คืออะไร: ถ้าผู้ใช้เลือก paneldynamic ให้เพิ่มคำถามเป็น child ของ panel แทนการเพิ่มเป็นรายการหลัก
-                // ทำไม: เพื่อรองรับโครงสร้างคำถามแบบมีซับรายการภายใน panel
+                /*
+                 * ตรวจว่ามี panel ที่เลือกอยู่หรือไม่
+                 * ถ้าเลือก paneldynamic อยู่: เพิ่มเป็นคำถามย่อย (child)
+                 * ถ้าไม่มี: เพิ่มเป็นคำถามหลัก (top-level)
+                 */
                 const selectedPanel = state.elements.find(x => x.id === selectedId && x.type === 'paneldynamic');
                 if (selectedPanel) {
                     addChildElement(selectedPanel.id, type);
@@ -24,7 +77,11 @@
                     addElement(type);
                 }
                 
-                // บนมือถือ: ปิดแถบเครื่องมือหลังเพิ่ม เพื่อให้พื้นที่ canvas กว้างขึ้น
+                /*
+                 * บนมือถือ: ปิดแถบเครื่องมือหลังเพิ่ม
+                 * ทำไม: ให้พื้นที่ canvas กว้างขึ้น ผู้ใช้เห็นคำถามที่เพิ่มได้ชัดเจน
+                 * เงื่อนไข: เมื่อหน้าจอแคบกว่า 1024px (lg breakpoint)
+                 */
                 if (window.innerWidth < 1024) {
                     const toolboxSidebar = document.getElementById('toolboxSidebar');
                     if (toolboxSidebar) {
@@ -33,7 +90,11 @@
                     }
                 }
                 
-                // เลื่อนหน้าไปยังองค์ประกอบที่เพิ่มใหม่เพื่อให้ผู้ใช้เห็นทันที
+                /*
+                 * เลื่อนหน้าไปยัง element ที่เพิ่มใหม่
+                 * ทำไม: ให้ผู้ใช้เห็นคำถามที่เพิ่มทันที ไม่ต้องเลื่อนหาเอง
+                 * รอ 100ms: ให้ DOM อัปเดตเสร็จก่อน
+                 */
                 setTimeout(() => {
                     const dropZone = document.getElementById('dropZone');
                     if (dropZone && dropZone.lastElementChild) {
@@ -44,9 +105,14 @@
         });
     });
 
-    // คำนวนตำแหน่งที่จะวาง (index) โดยอิงตำแหน่ง Y ของเมาส์เทียบกับการ์ดคำถาม
-    // คืออะไร: หาดัชนีที่สอดคล้องกับตำแหน่งที่ผู้ใช้ต้องการแทรกองค์ประกอบ
-    // ทำไม: เพื่อให้การวางลงในตำแหน่งที่ผู้ใช้ตั้งใจ (ก่อน/หลังการ์ดที่ต้องการ)
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 2: คำนวณตำแหน่งการแทรก
+     * ===========================================================================================
+     * คืออะไร: หาตำแหน่ง (index) ที่ควรแทรก element ใหม่
+     * ทำไม: เพื่อให้ผู้ใช้วางคำถามได้ตรงตำแหน่งที่ต้องการ (ก่อน/หลังการ์ดที่ต้องการ)
+     * วิธีการ: เทียบตำแหน่ง Y ของเมาส์กับจุดกึ่งกลางของแต่ละการ์ด
+     */
     function getDropIndexFromEvent(e) {
         const cards = Array.from(dropZone.querySelectorAll('.canvas-element'));
         if (cards.length === 0) return 0;
@@ -58,22 +124,41 @@
         return cards.length;
     }
 
+    /*
+     * ส่วน 2.1: Drag Over - ลากผ่าน dropZone
+     * คืออะไร: highlight dropZone และบันทึกตำแหน่งแทรก
+     * ทำไม: ให้ feedback แก่ผู้ใช้ว่ากำลังลากอยู่ที่ไหน
+     */
     dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
-        dropZone.classList.add('bg-blue-50/50');
-        // แสดงตัวชี้ตำแหน่งการแทรก (ตัวเลือกเสริม)
+        dropZone.classList.add('bg-blue-50/50');  // highlight พื้นหลังสีฟ้าอ่อน
+        // เก็บตำแหน่งแทรกไว้ใน dataset
         const idx = getDropIndexFromEvent(e);
         dropZone.dataset.insertIndex = String(idx);
     });
 
+    /*
+     * ส่วน 2.2: Drag Leave - ลากออกจาก dropZone
+     * คืออะไร: เอา highlight ออกเมื่อลากออกจากพื้นที่
+     * เงื่อนไข: ตรวจสอบ contains เพื่อไม่ลบ highlight เมื่อย้ายไปยัง child element
+     */
     dropZone.addEventListener('dragleave', (e) => {
-        // ลบพื้นหลังเฉพาะเมื่อออกจาก dropZone จริง ๆ (ไม่ลบเมื่อย้ายไปยังลูกของ dropZone)
+        // ลบพื้นหลังเฉพาะเมื่อออกจาก dropZone จริงๆ (ไม่ลบเมื่อย้ายไปยังลูกของ dropZone)
         if (!dropZone.contains(e.relatedTarget)) {
             dropZone.classList.remove('bg-blue-50/50');
             delete dropZone.dataset.insertIndex;
         }
     });
 
+    /*
+     * ส่วน 2.3: Drop - ปล่อยลงบน dropZone
+     * คืออะไร: สร้าง element ใหม่หรือย้าย element ที่มีอยู่
+     * การทำงาน:
+     *    1. ตรวจว่าเป็นการย้าย (move-card) หรือเพิ่มใหม่ (type)
+     *    2. ถ้าย้าย: เลื่อนตำแหน่งใน array
+     *    3. ถ้าเพิ่ม: สร้าง element ตาม type
+     *    4. ตรวจว่าวางใน panel หรือ canvas หลัก
+     */
     dropZone.addEventListener('drop', (e) => {
         e.preventDefault();
         dropZone.classList.remove('bg-blue-50/50');
@@ -126,12 +211,28 @@
         }
     });
 
-    // สร้าง id แบบสุ่มสำหรับองค์ประกอบใน canvas
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 3: ฟังก์ชันช่วย (Utility Functions)
+     * ===========================================================================================
+     */
+
+    /**
+     * uid - สร้างรหัสเฉพาะสำหรับ element
+     * คืออะไร: สร้าง id แบบสุ่มที่ไม่ซ้ำกัน เช่น "q_abc123xyz"
+     * ทำไม: element ทุกตัวต้องมี id เฉพาะเพื่ออ้างอิงและเลือกได้ถูกต้อง
+     */
     function uid() {
-        return 'q_' + Math.random().toString(36).substr(2, 9);
+        return 'q_' + Math.random().toString(36).substr(2, 9);  // prefix 'q_' + random 9 ตัวอักษร
     }
 
-    // แปลงลิงก์ YouTube ให้เป็น URL แบบ embed
+    /**
+     * toYouTubeEmbed - แปลง URL YouTube เป็น embed format
+     * คืออะไร: แปลง URL เช่น 'https://www.youtube.com/watch?v=xyz' เป็น 'https://www.youtube.com/embed/xyz'
+     * ทำไม: เพื่อให้สามารถแสดงวิดีโอใน iframe ได้
+     * พารามิเตอร์: url - URL YouTube รูปแบบต่างๆ
+     * คืนค่า: embed URL หรือ null ถ้าแปลงไม่ได้
+     */
     function toYouTubeEmbed(url) {
         if (!url) return null;
         try {
@@ -143,9 +244,12 @@
         return null;
     }
 
-    // ทำสำเนา template elements และสุ่ม id ใหม่ให้แต่ละชิ้น
-    // คืออะไร: ใช้เมื่อคัดลอก template ของ panel เพื่อไม่ให้ id ซ้ำกัน
-    // ทำไม: ป้องกันปัญหา id ซ้ำที่อาจทำให้การเลือก/แก้ไขสับสน
+    /**
+     * reIdTemplateElements - สุ่ม id ใหม่ให้ template elements
+     * คืออะไร: ทำสำเนา array ของ elements และเปลี่ยน id ทั้งหมดให้เป็นค่าใหม่
+     * ทำไม: เมื่อคัดลอก panel จะได้ elements ที่ id ไม่ซ้ำกับของเดิม
+     * เมื่อไหร่: เมื่อ duplicate หรือ copy panel
+     */
     function reIdTemplateElements(arr) {
         if (!arr || !Array.isArray(arr)) return arr;
         return arr.map(function(item) {
@@ -158,9 +262,22 @@
         });
     }
 
-    // ค้นหาองค์ประกอบแบบรีเคอร์ซีฟตาม id
-    // คืออะไร: เดินโครงสร้าง state.elements และ templateElements เพื่อหา element ที่ต้องการ
-    // ทำไม: จำเป็นเมื่อต้องการเข้าถึงหรือแก้ไของค์ประกอบที่อาจอยู่ในซับลิสต์
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 4: ฟังก์ชันค้นหา Element (Search Functions)
+     * ===========================================================================================
+     */
+
+    /**
+     * findElementRecursive - ค้นหา element จาก id
+     * คืออะไร: ค้นหา element ที่ตรงกับ id ในโครงสร้างทั้งหมด (รวม nested)
+     * ทำไม: element อาจอยู่ใน top-level หรือภายใน panel (templateElements)
+     * วิธีการ: วน array และเรียกตัวเองสำหรับ templateElements
+     * พารามิเตอร์:
+     *    - id: รหัส element ที่ต้องการหา
+     *    - list: array ที่จะค้นหา (default: state.elements)
+     * คืนค่า: element object หรือ null
+     */
     function findElementRecursive(id, list) {
         list = list || state.elements;
         for (var i = 0; i < list.length; i++) {
@@ -174,6 +291,12 @@
         return null;
     }
 
+    /**
+     * findElementRecursiveWithParent - ค้นหา element พร้อม parent
+     * คืออะไร: ค้นหา element และคืนค่าทั้ง element, parent, และ list ที่อยู่
+     * ทำไม: เมื่อต้องการทราบว่า element อยู่ใน panel ไหน
+     * คืนค่า: { el: element, parent: parent_element, list: array } หรือ null
+     */
     function findElementRecursiveWithParent(id, list, parent) {
         list = list || state.elements;
         for (var i = 0; i < list.length; i++) {

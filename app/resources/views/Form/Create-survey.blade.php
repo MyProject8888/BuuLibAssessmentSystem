@@ -1,36 +1,94 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: Create-survey.blade.php
+ * ===========================================================================================
+ * คืออะไร: หน้าหลักสำหรับสร้างและแก้ไขแบบสอบถาม (Survey Builder)
+ * 
+ * ทำไมต้องมี: เป็นเครื่องมือให้ผู้ดูแลระบบ/ผู้สร้าง สามารถออกแบบแบบสอบถามได้
+ *              โดยไม่ต้องเขียนโค้ด (Drag & Drop / Point & Click)
+ * 
+ * มาจากไหน: 
+ *    - เข้าถึงผ่าน Route: /Form/create (สร้างใหม่)
+ *    - หรือ /Form/{id}/edit (แก้ไขแบบเดิม)
+ * 
+ * โครงสร้างหน้า (3 คอลัมน์):
+ *    1. Toolbox Sidebar (ซ้าย) - รายการประเภทคำถามให้ลาก
+ *    2. Canvas (กลาง) - พื้นที่วางคำถาม
+ *    3. Properties Sidebar (ขวา) - ตั้งค่าคำถามที่เลือก
+ * 
+ * ส่วนประกอบหลัก:
+ *    - Toolbar: แถบเครื่องมือด้านบน (บันทึก, ตัวอย่าง, JSON)
+ *    - Modals: หน้าต่างลอย (preview, JSON, จัดการ)
+ *    - Scripts: JavaScript สำหรับการทำงานทั้งหมด
+ */
+--}}
+
 @extends('Layouts.HeadLayout')
 
 @section('title', 'จัดการแบบสำรวจ')
 <title>ระบบบริหารการจัดการแบบประเมิน</title>
 
+{{-- โหลด CSS เฉพาะหน้านี้ - กำหนดรูปแบบการแสดงผล --}}
 @push('css')
     <link rel="stylesheet" href="{{ asset('css/create-survey.css') }}?v={{ time() }}">
 @endpush
+
+{{-- Lucide Icons - ใช้แสดงไอคอนสวยๆ ในหน้านี้ --}}
 <script src="https://unpkg.com/lucide@latest"></script>
 
+{{-- ===========================================================================================
+     ส่วนที่ 1: Content หลัก - โครงสร้าง 3 คอลัมน์
+     ===========================================================================================
+     การจัดวาง:
+        - ใช้ Flexbox จัดเป็น 3 ส่วน
+        - Sidebar ซ้าย-ขวา: ความกว้างคงที่ (hidden บนมือถือ)
+        - Canvas กลาง: ยืดหดตามพื้นที่ที่เหลือ
+--}}
 @section('content')
 <div class="flex flex-col h-[calc(100vh-5rem)]">
-    {{-- Toolbar / Sub-header --}}
+    {{-- แถบเครื่องมือด้านบน (Sub-header) --}}
     @include('Form.partials.toolbar')
 
     <div class="flex-1 flex overflow-hidden">
-        {{-- Left Sidebar: Toolbox --}}
+        {{-- Sidebar ซ้าย: รายการเครื่องมือ (ประเภทคำถามให้ลาก) --}}
         @include('Form.partials.toolbox-sidebar')
 
-        {{-- Center Canvas --}}
+        {{-- พื้นที่กลาง: Canvas สำหรับวางคำถาม --}}
         @include('Form.partials.canvas')
 
-        {{-- Right Sidebar: Properties --}}
+        {{-- Sidebar ขวา: แผงคุณสมบัติ (ตั้งค่าคำถามที่เลือก) --}}
         @include('Form.partials.properties-sidebar')
     </div>
 </div>
 
-{{-- Modals --}}
+{{-- ===========================================================================================
+     ส่วนที่ 2: Modals - หน้าต่างลอยต่างๆ
+     ===========================================================================================
+     ทำไมต้องมี: แสดงเนื้อหาเพิ่มเติมโดยไม่ต้องออกจากหน้า
+        - manage-survey-modal: ตั้งค่าก่อนบันทึก (วันที่, limit, บทบาท)
+        - preview-modal: ดูตัวอย่างแบบสอบถาม
+        - json-modal: ดูโครงสร้าง JSON (สำหรับ debug)
+--}}
 @include('Form.partials.modals.manage-survey-modal')
 @include('Form.partials.modals.preview-modal')
 @include('Form.partials.modals.json-modal')
 
-{{-- JavaScript --}}
+{{-- ===========================================================================================
+     ส่วนที่ 3: JavaScript Files - โค้ดควบคุมการทำงาน
+     ===========================================================================================
+     ลำดับการโหลดสำคัญ:
+        1. survey-state: สถานะหลัก (pages, elements, selectedId)
+        2. drag-drop: ลาก & วางคำถาม
+        3. render-helpers: ฟังก์ชันช่วยสร้าง HTML
+        4. element-operations: เพิ่ม/ลบ/แก้ไขคำถาม
+        5. selection-properties: แผงคุณสมบัติ
+        6. child-panel-helpers: จัดการคำถามย่อยใน Panel
+        7. skip-logic: เงื่อนไขข้ามหน้า
+        8. preview-logic: ระบบดูตัวอย่าง
+        9. json-logic: แสดง/คัดลอก JSON
+        10. manage-modal-logic: บันทึก/เผยแพร่
+--}}
 @include('Form.partials.scripts.survey-state')
 @include('Form.partials.scripts.drag-drop')
 @include('Form.partials.scripts.render-helpers')

@@ -102,6 +102,35 @@
          * @param prefix - หมายเลขลำดับที่จะแสดง
          * @param panelContext - (optional) { panelId, instanceIndex } สำหรับ child elements ใน panel
          */
+        // Helper: build input name (composite for panel children) and recursive traversal
+        if (typeof getInputName !== 'function') {
+            function getInputName(el, panelContext) {
+                if (panelContext && panelContext.panelId != null) {
+                    return `${panelContext.panelId}_${panelContext.instanceIndex}_${el.id || el.name}`;
+                }
+                return el.id || el.name;
+            }
+        }
+
+        if (typeof forEachElementRecursive !== 'function') {
+            function forEachElementRecursive(elements, cb, parent = null, panelContext = null) {
+                if (!elements || !Array.isArray(elements)) return;
+                elements.forEach(el => {
+                    cb(el, parent, panelContext);
+                    if (el.type === 'paneldynamic' && Array.isArray(el.templateElements)) {
+                        const count = parseInt(el.panelCount || 1, 10) || 1;
+                        for (let i = 0; i < count; i++) {
+                            forEachElementRecursive(el.templateElements, cb, el, { panelId: el.id || el.name, instanceIndex: i });
+                        }
+                    }
+                    // support nested pages/elements if present
+                    if (el.elements && Array.isArray(el.elements)) {
+                        forEachElementRecursive(el.elements, cb, el, panelContext);
+                    }
+                });
+            }
+        }
+
         function renderEl(el, prefix, panelContext = null) {
             const div = document.createElement('div');
             div.className = 'space-y-3 mb-4';

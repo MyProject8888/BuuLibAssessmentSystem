@@ -4,6 +4,117 @@
  */
 
 // ========================================
+// Toast Notification Functions
+// ========================================
+
+/**
+ * showToast: แสดง alert notification แบบ popup กลางจอ (เหมือนกับ MainLayout)
+ * @param {string} message - ข้อความที่จะแสดง
+ * @param {string} type - ประเภท: 'success', 'error', 'warning', 'info'
+ */
+function showToast(message, type = 'info') {
+    // ลบ alert เก่าถ้ามี
+    const oldBackdrop = document.getElementById('jsAlertBackdrop');
+    const oldContainer = document.getElementById('jsAlertContainer');
+    if (oldBackdrop) oldBackdrop.remove();
+    if (oldContainer) oldContainer.remove();
+
+    // กำหนดสีและไอคอนตามประเภท
+    const config = {
+        success: {
+            title: 'สำเร็จ!',
+            iconBg: '#dcfce7', // green-100
+            iconColor: '#22c55e', // green-500
+            titleColor: '#166534', // green-800
+            buttonBg: '#22c55e', // green-500
+            buttonHoverBg: '#16a34a', // green-600
+            icon: 'check-circle'
+        },
+        error: {
+            title: 'เกิดข้อผิดพลาด!',
+            iconBg: '#fee2e2', // red-100
+            iconColor: '#ef4444', // red-500
+            titleColor: '#991b1b', // red-800
+            buttonBg: '#ef4444', // red-500
+            buttonHoverBg: '#dc2626', // red-600
+            icon: 'alert-circle'
+        },
+        warning: {
+            title: 'แจ้งเตือน',
+            iconBg: '#fef3c7', // amber-100
+            iconColor: '#f59e0b', // amber-500
+            titleColor: '#92400e', // amber-800
+            buttonBg: '#f59e0b', // amber-500
+            buttonHoverBg: '#d97706', // amber-600
+            icon: 'alert-triangle'
+        },
+        info: {
+            title: 'ข้อมูล',
+            iconBg: '#dbeafe', // blue-100
+            iconColor: '#3b82f6', // blue-500
+            titleColor: '#1e40af', // blue-800
+            buttonBg: '#3b82f6', // blue-500
+            buttonHoverBg: '#2563eb', // blue-600
+            icon: 'info'
+        }
+    };
+
+    const c = config[type] || config.info;
+
+    // สร้าง backdrop
+    const backdrop = document.createElement('div');
+    backdrop.id = 'jsAlertBackdrop';
+    backdrop.className = 'fixed inset-0 z-[9999]';
+    backdrop.style.cssText = 'background-color: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);';
+    backdrop.onclick = closeJsAlert;
+
+    // สร้าง container
+    const container = document.createElement('div');
+    container.id = 'jsAlertContainer';
+    container.className = 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[99999] w-full max-w-sm sm:max-w-md px-4';
+
+    // สร้าง alert content
+    container.innerHTML = `
+        <div class="bg-white rounded-xl p-6 flex flex-col items-center gap-4 animate-slide-in" role="alert" style="box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);">
+            <div class="w-16 h-16 rounded-full flex items-center justify-center" style="background-color: ${c.iconBg};">
+                <i data-lucide="${c.icon}" class="w-10 h-10" style="color: ${c.iconColor};"></i>
+            </div>
+            <div class="text-center">
+                <p class="text-xl font-bold mb-2" style="color: ${c.titleColor};">${c.title}</p>
+                <p class="text-base" style="color: #4b5563;">${message}</p>
+            </div>
+            <button type="button" onclick="closeJsAlert()" class="mt-2 px-6 py-2 text-white font-semibold rounded-lg transition-colors" style="background-color: ${c.buttonBg};" onmouseover="this.style.backgroundColor='${c.buttonHoverBg}'" onmouseout="this.style.backgroundColor='${c.buttonBg}'">
+                ตกลง
+            </button>
+        </div>
+    `;
+
+    // เพิ่มเข้า DOM
+    document.body.appendChild(backdrop);
+    document.body.appendChild(container);
+    document.body.classList.add('alert-active');
+
+    // Initialize Lucide icons
+    if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+    }
+
+    // Auto close after 5 seconds
+    setTimeout(closeJsAlert, 5000);
+}
+
+/**
+ * closeJsAlert: ปิด alert popup
+ */
+function closeJsAlert() {
+    const backdrop = document.getElementById('jsAlertBackdrop');
+    const container = document.getElementById('jsAlertContainer');
+    if (backdrop) backdrop.remove();
+    if (container) container.remove();
+    document.body.classList.remove('alert-active');
+}
+
+// ========================================
 // Status Toggle Functions
 // ========================================
 
@@ -171,23 +282,197 @@ function openEditModal(user) {
 // Delete Modal Functions
 // ========================================
 
+let userToDelete = null;
+let deleteAction = 'delete'; // 'delete' or 'hide'
+
 /**
  * showDeleteConfirmModal: แสดง modal ยืนยันการลบผู้ใช้
+ * ตรวจสอบก่อนว่าผู้ใช้มีแบบประเมินหรือไม่
  */
-function showDeleteConfirmModal(userId, userName, deleteUrl) {
+async function showDeleteConfirmModal(userId, userName, deleteUrl) {
+    userToDelete = { id: userId, name: userName, url: deleteUrl };
+
     const modal = document.getElementById('deleteConfirmModal');
     const backdrop = document.getElementById('deleteConfirmBackdrop');
     const userNameEl = document.getElementById('deleteUserName');
-    const form = document.getElementById('deleteUserForm');
+    const loadingEl = document.getElementById('deleteModalLoading');
+    const contentEl = document.getElementById('deleteModalContent');
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
 
-    // แสดงชื่อผู้ใช้
-    userNameEl.textContent = userName;
-    // ตั้งค่า action URL ของ form
-    form.action = deleteUrl;
-
-    // แสดง modal
+    // แสดง modal พร้อม loading
     backdrop.classList.remove('hidden');
     modal.classList.remove('hidden');
+    loadingEl.classList.remove('hidden');
+    contentEl.classList.add('hidden');
+
+    // ซ่อนปุ่มยืนยันระหว่าง loading
+    if (confirmBtn) {
+        confirmBtn.classList.add('hidden');
+    }
+
+    try {
+        // ตรวจสอบว่าผู้ใช้มีแบบประเมินหรือไม่
+        const checkUrl = window.userRoutes.checkBeforeDelete.replace(':id', userId);
+        const response = await fetch(checkUrl, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        });
+
+        const data = await response.json();
+
+        // ซ่อน loading แสดง content
+        loadingEl.classList.add('hidden');
+        contentEl.classList.remove('hidden');
+
+        // แสดงชื่อผู้ใช้
+        userNameEl.textContent = userName;
+
+        const headerEl = document.getElementById('deleteModalHeader');
+        const titleEl = document.getElementById('deleteModalTitle');
+        const messageEl = document.getElementById('deleteModalMessage');
+        const userBoxEl = document.getElementById('deleteUserBox');
+        const hideInfoEl = document.getElementById('deleteHideInfo');
+        const formCountEl = document.getElementById('formCount');
+        const warningTextEl = document.getElementById('deleteWarningText');
+        const deleteIconEl = document.getElementById('deleteIconDelete');
+        const hideIconEl = document.getElementById('deleteIconHide');
+
+        if (data.has_forms) {
+            // มีแบบประเมิน → จะซ่อนแทน
+            deleteAction = 'hide';
+
+            // เปลี่ยน header เป็นสีเหลือง (ใช้ inline style เพื่อให้แน่ใจว่าทำงาน)
+            headerEl.style.background = 'linear-gradient(to right, #f59e0b, #d97706)';
+            titleEl.textContent = 'ยืนยันการซ่อนผู้ใช้';
+            titleEl.style.color = '#ffffff';
+            messageEl.textContent = 'ผู้ใช้นี้จะถูกซ่อนแทนการลบ';
+            messageEl.style.color = '#78350f';
+
+            // เปลี่ยนสี user box
+            userBoxEl.style.backgroundColor = '#fffbeb';
+            userBoxEl.style.borderColor = '#fcd34d';
+            userNameEl.style.color = '#b45309';
+
+            // แสดงข้อมูลเพิ่มเติม
+            hideInfoEl.classList.remove('hidden');
+            formCountEl.textContent = data.form_count;
+
+            // เปลี่ยนคำเตือน
+            warningTextEl.textContent = 'คุณสามารถกู้คืนผู้ใช้นี้ได้ในภายหลัง';
+            warningTextEl.style.color = '#6b7280';
+
+            // เปลี่ยนปุ่ม
+            confirmBtn.textContent = 'ยืนยันซ่อน';
+            confirmBtn.style.backgroundColor = '#d97706';
+            confirmBtn.style.color = '#ffffff';
+            confirmBtn.classList.remove('hidden');
+
+            // เปลี่ยน icon
+            deleteIconEl.classList.add('hidden');
+            hideIconEl.classList.remove('hidden');
+        } else {
+            // ไม่มีแบบประเมิน → ลบจริง
+            deleteAction = 'delete';
+
+            // Reset เป็นสีแดง (ใช้ inline style)
+            headerEl.style.background = 'linear-gradient(to right, #ef4444, #dc2626)';
+            titleEl.textContent = 'ยืนยันการลบผู้ใช้';
+            titleEl.style.color = '#ffffff';
+            messageEl.textContent = 'คุณต้องการลบผู้ใช้นี้หรือไม่?';
+            messageEl.style.color = '#4b5563';
+
+            // Reset สี user box
+            userBoxEl.style.backgroundColor = '#fef2f2';
+            userBoxEl.style.borderColor = '#fecaca';
+            userNameEl.style.color = '#b91c1c';
+
+            // ซ่อนข้อมูลเพิ่มเติม
+            hideInfoEl.classList.add('hidden');
+
+            // Reset คำเตือน
+            warningTextEl.textContent = 'การดำเนินการนี้ไม่สามารถย้อนกลับได้';
+            warningTextEl.style.color = '#6b7280';
+
+            // Reset ปุ่ม
+            confirmBtn.textContent = 'ยืนยันลบ';
+            confirmBtn.style.backgroundColor = '#dc2626';
+            confirmBtn.style.color = '#ffffff';
+            confirmBtn.classList.remove('hidden');
+
+            // Reset icon
+            deleteIconEl.classList.remove('hidden');
+            hideIconEl.classList.add('hidden');
+        }
+
+        // แสดงปุ่มยืนยันและเปิดใช้งาน
+        confirmBtn.classList.remove('hidden');
+        confirmBtn.disabled = false;
+
+    } catch (error) {
+        console.error('Error checking user:', error);
+        // Fallback - แสดง modal ลบปกติ
+        loadingEl.classList.add('hidden');
+        contentEl.classList.remove('hidden');
+        userNameEl.textContent = userName;
+        deleteAction = 'delete';
+        const btn = document.getElementById('confirmDeleteBtn');
+        if (btn) {
+            btn.classList.remove('hidden');
+            btn.disabled = false;
+        }
+    }
+}
+
+/**
+ * confirmDeleteUser: ยืนยันการลบ/ซ่อนผู้ใช้
+ */
+async function confirmDeleteUser() {
+    if (!userToDelete) return;
+
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
+    const originalText = confirmBtn.textContent;
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'กำลังดำเนินการ...';
+
+    try {
+        const deleteUrl = window.userRoutes.destroy.replace(':id', userToDelete.id);
+        const response = await fetch(deleteUrl, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': window.csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            closeDeleteConfirmModal();
+
+            // แสดง toast ตามประเภทการดำเนินการ
+            if (data.action === 'hidden') {
+                showToast(data.message, 'warning');
+            } else {
+                showToast(data.message, 'success');
+            }
+
+            // Refresh table
+            loadUsers();
+        } else {
+            showToast(data.message || 'เกิดข้อผิดพลาด', 'error');
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = originalText;
+        }
+
+    } catch (error) {
+        console.error('Error deleting user:', error);
+        showToast('เกิดข้อผิดพลาดในการดำเนินการ', 'error');
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = originalText;
+    }
 }
 
 /**
@@ -199,6 +484,10 @@ function closeDeleteConfirmModal() {
 
     if (modal) modal.classList.add('hidden');
     if (backdrop) backdrop.classList.add('hidden');
+
+    // Reset state
+    userToDelete = null;
+    deleteAction = 'delete';
 }
 
 // ========================================
@@ -1115,7 +1404,7 @@ function confirmBulkDelete() {
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
         </svg>
-        กำลังลบ...
+        กำลังดำเนินการ...
     `;
 
     // ส่ง request ลบ
@@ -1129,8 +1418,19 @@ function confirmBulkDelete() {
         success: function(response) {
             closeBulkDeleteModal();
 
-            // แสดง success alert
-            showSuccessAlert(`ลบผู้ใช้สำเร็จ ${response.deleted_count || selectedUserIds.length} รายการ`);
+            // สร้างข้อความตามผลลัพธ์
+            let message = response.message;
+            let alertType = 'success';
+
+            // ถ้ามีทั้งลบและซ่อน
+            if (response.hidden_count > 0 && response.deleted_count > 0) {
+                alertType = 'warning';
+            } else if (response.hidden_count > 0) {
+                alertType = 'warning';
+            }
+
+            // แสดง toast
+            showToast(message, alertType);
 
             // รีโหลดตาราง
             clearAllSelection();

@@ -20,7 +20,12 @@ class User extends Authenticatable
         'Role_id',
         'User_status',
         'User_type',
-        'User_created_at'
+        'User_created_at',
+        'is_hidden'
+    ];
+
+    protected $casts = [
+        'is_hidden' => 'boolean',
     ];
 
     protected $hidden = ['User_password']; // ซ่อนรหัสผ่านเวลาดึงข้อมูล
@@ -38,5 +43,29 @@ class User extends Authenticatable
     public function forms()
     {
         return $this->hasMany(Form::class, 'User_id', 'User_id');
+    }
+
+    /**
+     * ตรวจสอบว่าผู้ใช้มีแบบประเมินที่สร้างไว้หรือไม่
+     */
+    public function hasForms(): bool
+    {
+        return $this->forms()->exists();
+    }
+
+    /**
+     * Scope สำหรับแสดงเฉพาะผู้ใช้ที่ไม่ถูกซ่อน
+     */
+    public function scopeVisible($query)
+    {
+        return $query->where('is_hidden', 0);
+    }
+
+    /**
+     * Scope สำหรับแสดงเฉพาะผู้ใช้ที่ถูกซ่อน
+     */
+    public function scopeHidden($query)
+    {
+        return $query->where('is_hidden', 1);
     }
 }

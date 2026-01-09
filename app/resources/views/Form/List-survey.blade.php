@@ -393,5 +393,21 @@
 {{-- Share Dialog Component --}}
 @include('Form.share.ShareDialog')
 
+{{-- Loading Overlay --}}
+@include('Loading')
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        if (typeof window.showLoading === 'function') {
+            window.showLoading();
+        }
+    });
+    
+    window.addEventListener('load', function() {
+        if (typeof window.hideLoading === 'function') {
+           // Hide after a short delay
+           setTimeout(window.hideLoading, 500); 
+        }
+    });
+</script>
 
 @endsection

@@ -215,6 +215,9 @@ const submitSurvey = async (status) => {
     if (!payload) return;
     payload.status = status;
 
+    // เรียกใช้ loading
+    if (typeof window.showLoading === 'function') window.showLoading();
+
     try {
         /*
          * ตรวจว่าเป็นการสร้างใหม่หรือแก้ไข:
@@ -239,6 +242,7 @@ const submitSurvey = async (status) => {
         });
 
         if (!res.ok) {
+            if (typeof window.hideLoading === 'function') window.hideLoading();
             let text = '';
             try {
                 const j = await res.json();
@@ -260,10 +264,12 @@ const submitSurvey = async (status) => {
             data = await res.json();
         } catch (err) {}
 
+        if (typeof window.hideLoading === 'function') window.hideLoading();
         alert('บันทึกแบบสอบถามเรียบร้อยแล้ว! ID: ' + (data.id || 'n/a'));
         window.location.href = "{{ route('Form.list') }}";
 
     } catch (e) {
+        if (typeof window.hideLoading === 'function') window.hideLoading();
         console.error(e);
         alert('เกิดข้อผิดพลาดในการบันทึก (ไม่สามารถเชื่อมต่อไปยังเซิร์ฟเวอร์ได้)');
     }

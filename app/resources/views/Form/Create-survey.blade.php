@@ -100,4 +100,6 @@
 @include('Form.partials.scripts.json-logic')
 @include('Form.partials.scripts.manage-modal-logic')
 
+@include('Loading')
+
 @endsection

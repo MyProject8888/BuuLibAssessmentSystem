@@ -412,7 +412,25 @@
         const page = pages[previewIndex];
         if (!page) return;
         
-        const el = page.elements.find(e => (e.id || e.name) === panelId);
+        // ค้นหา element แบบ recursive (รองรับ nested panels)
+        let el = null;
+        if (typeof findElementRecursive === 'function') {
+            el = findElementRecursive(panelId, page.elements);
+        } else {
+            // Fallback manual recursive search
+             const findRec = (id, list) => {
+                for (let e of list) {
+                    if (e.id === id || e.name === id) return e;
+                    if (e.templateElements && Array.isArray(e.templateElements)) {
+                        const f = findRec(id, e.templateElements);
+                        if (f) return f;
+                    }
+                }
+                return null;
+             };
+             el = findRec(panelId, page.elements);
+        }
+        
         if (!el || el.type !== 'paneldynamic') return;
         
         // เพิ่ม panelCount
@@ -428,7 +446,25 @@
         const page = pages[previewIndex];
         if (!page) return;
         
-        const el = page.elements.find(e => (e.id || e.name) === panelId);
+        // ค้นหา element แบบ recursive (รองรับ nested panels)
+        let el = null;
+        if (typeof findElementRecursive === 'function') {
+            el = findElementRecursive(panelId, page.elements);
+        } else {
+             // Fallback manual recursive search
+             const findRec = (id, list) => {
+                for (let e of list) {
+                    if (e.id === id || e.name === id) return e;
+                    if (e.templateElements && Array.isArray(e.templateElements)) {
+                        const f = findRec(id, e.templateElements);
+                        if (f) return f;
+                    }
+                }
+                return null;
+             };
+             el = findRec(panelId, page.elements);
+        }
+        
         if (!el || el.type !== 'paneldynamic') return;
         
         // ลด panelCount (minimum 1)

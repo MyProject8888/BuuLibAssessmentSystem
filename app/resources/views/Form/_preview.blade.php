@@ -312,7 +312,20 @@
         const page = surveyData.pages[currentPageIndex];
         if (!page) return;
         
-        const el = page.elements.find(e => e.id === panelId);
+        // Recursive find function locally defined
+        const findRec = (id, list) => {
+            if (!list || !Array.isArray(list)) return null;
+            for (const item of list) {
+                if (item.id === id) return item;
+                if (item.templateElements && Array.isArray(item.templateElements)) {
+                    const found = findRec(id, item.templateElements);
+                    if (found) return found;
+                }
+            }
+            return null;
+        };
+        
+        const el = findRec(panelId, page.elements);
         if (!el || el.type !== 'paneldynamic') return;
         
         // เพิ่ม panelCount
@@ -335,7 +348,20 @@
         const page = surveyData.pages[currentPageIndex];
         if (!page) return;
         
-        const el = page.elements.find(e => e.id === panelId);
+        // Recursive find function locally defined
+        const findRec = (id, list) => {
+            if (!list || !Array.isArray(list)) return null;
+            for (const item of list) {
+                if (item.id === id) return item;
+                if (item.templateElements && Array.isArray(item.templateElements)) {
+                    const found = findRec(id, item.templateElements);
+                    if (found) return found;
+                }
+            }
+            return null;
+        };
+        
+        const el = findRec(panelId, page.elements);
         if (!el || el.type !== 'paneldynamic') return;
         
         // ลด panelCount (minimum 1)
@@ -572,14 +598,17 @@
                 const allowRemove = el.allowRemove !== false; // default true
                 const addRowText = el.addRowText || 'เพิ่มชุดคำถาม';
                 
-                html += `<div class="paneldynamic-container" data-panel-id="${el.id}" data-panel-count="${panelCount}">`;
+                // Use originalId if available (for nested panels), otherwise el.id
+                const logicId = el.originalId || el.id;
+                
+                html += `<div class="paneldynamic-container" data-panel-id="${logicId}" data-panel-count="${panelCount}">`;
                 
                 for (let pi = 0; pi < panelCount; pi++) {
                     html += `<div class="panel-instance p-4 bg-gray-50 rounded border border-gray-200 mb-4" data-instance-index="${pi}">
                         <div class="flex justify-between items-center mb-4">
                             <div class="text-sm text-gray-600 font-medium">ชุดที่ ${pi + 1}</div>
                             ${allowRemove && panelCount > 1 ? `
-                            <button type="button" class="remove-panel-btn text-red-500 hover:text-red-700 text-sm flex items-center gap-1" onclick="removePanelInstance('${el.id}', ${pi})">
+                            <button type="button" class="remove-panel-btn text-red-500 hover:text-red-700 text-sm flex items-center gap-1" onclick="removePanelInstance('${logicId}', ${pi})">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                 <span>ลบชุดนี้</span>
                             </button>` : ''}
@@ -588,9 +617,19 @@
                     
                     (el.templateElements || []).forEach((child, ci) => {
                             if (!child.displayOnly) {
-                                const childId = `${el.id}_${pi}_${child.id}`;
+                                // For nested elements, construct unique id based on current panel instance
+                                // format: panelInstanceId_childId
+                                // Since el.id is already the instance ID (because renderPanelElement sets it),
+                                // we can use it directly as prefix.
+                                const childId = `${el.id}_${child.id}`; // Wait, el.id is already unique for this level instance?
+                                
+                                // renderPanelElement calls: copy.id = id;
+                                // So 'el.id' passed here is "TopPanelId_0_NestedPanelId"
+                                // childID for child of nested panel will be "TopPanelId_0_NestedPanelId_childId"
+                                const childInstanceId = `${el.id}_${pi}_${child.id}`;
+                                
                                 // pass the parent's display number so children are numbered like "4.1", "4.2"
-                                html += renderPanelElement(child, childId, displayNum, ci + 1);
+                                html += renderPanelElement(child, childInstanceId, displayNum, ci + 1);
                         }
                     });
                     
@@ -599,7 +638,7 @@
                 
                 // ปุ่มเพิ่มชุดคำถาม
                 if (allowAdd) {
-                    html += `<button type="button" class="add-panel-btn w-full py-3 border-2 border-dashed border-blue-300 rounded-lg text-blue-600 hover:bg-blue-50 hover:border-blue-400 transition-colors flex items-center justify-center gap-2" onclick="addPanelInstance('${el.id}')">
+                    html += `<button type="button" class="add-panel-btn w-full py-3 border-2 border-dashed border-blue-300 rounded-lg text-blue-600 hover:bg-blue-50 hover:border-blue-400 transition-colors flex items-center justify-center gap-2" onclick="addPanelInstance('${logicId}')">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
                         <span>${addRowText}</span>
                     </button>`;
@@ -617,6 +656,41 @@
     // Render element inside panel by delegating to renderElement so markup, badge and spacing match exactly
     function renderPanelElement(el, id, panelNum, childNum) {
         const copy = Object.assign({}, el);
+        // Important: Keep original id for panel dynamic finding, but change name??
+        // Currently renderElement uses el.id for name=""
+        // If we change el.id, recursive nesting might break finding the child panel definition by ID.
+        // But for display logic (inputs), we need unique IDs.
+        
+        // Correct approach:
+        // 1. If 'el' is a panel dynamic, we MUST NOT change its ID, because addPanelInstance uses ID to find definition.
+        //    However, unique name is needed for instance tracking.
+        //    'addPanelInstance' searches by ID in the definition tree.
+        
+        if (el.type === 'paneldynamic') {
+             // For nested panels, we need to pass the original ID to addPanelInstance ??
+             // Actually, renderElement uses el.id in onclick="addPanelInstance('${el.id}')"
+             // If we change copy.id to "panel1_0_panel2", then addPanelInstance("panel1_0_panel2") will fail finding definition "panel2".
+             
+             // So for paneldynamic, we should keep the ID as original for logical operations,
+             // BUT we might need unique ID for DOM?
+             // Actually, renderElement uses el.id for "name" and for "onclick".
+             // We have a conflict:
+             // - onclick needs ORIGINAL definition ID.
+             // - name/id needs UNIQUE instance ID.
+             
+             // Let's modify renderElement to distinguish logical ID vs instance ID?
+             // Or, stick with the current recursive structure but when calling addPanelInstance, pass the original ID?
+             // But 'renderPanelElement' changes the ID here: copy.id = id;
+             
+             // If copy.id is changed, then onclick="addPanelInstance('${copy.id}')" will pass the modified ID.
+             // This is likely the bug! "panel1_0_panel2" is passed, but findRec looks for "panel2".
+             
+             // FIX: We need to modify renderElement to accept an override ID or something?
+             // OR, better, in renderElement's paneldynamic case, use a property 'originalId' if available?
+             
+             copy.originalId = el.id; 
+        }
+        
         copy.id = id; // ensure unique input `name`
         const displayNum = `${panelNum}.${childNum}`;
         return renderElement(copy, displayNum);

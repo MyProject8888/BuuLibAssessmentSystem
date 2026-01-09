@@ -1,5 +1,39 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: child-panel-helpers.blade.php
+ * ===========================================================================================
+ * คืออะไร: ฟังก์ชันจัดการ element ย่อยภายใน Panel Dynamic
+ * 
+ * ทำไมต้องมี: Panel Dynamic เป็นคำถามแบบกลุ่มที่มีคำถามย่อยหลายข้อ
+ *              ต้องมีฟังก์ชันเฉพาะสำหรับ:
+ *              - เพิ่ม/ลบ/คัดลอก element ย่อย
+ *              - เลื่อนลำดับขึ้น/ลง
+ *              - จัดการ Rating/Slider controls
+ *              - แก้ไข Options (ตัวเลือก)
+ * 
+ * มาจากไหน: ถูกเรียกเมื่อผู้ใช้ทำงานกับ Panel Dynamic ใน Form Builder
+ * 
+ * ฟังก์ชันหลัก:
+ *    - addChildElement(parentId, type): เพิ่ม element ย่อยใน panel
+ *    - moveChild(parentId, childId, dir): เลื่อนลำดับ element ย่อย
+ *    - deleteChildElement(parentId, childId): ลบ element ย่อย
+ *    - duplicateChildElement(parentId, childId): คัดลอก element ย่อย
+ *    - moveCardToPanel(cardId, panelId): ย้าย card เข้า panel
+ *    - renderOptionsEditor(el): แสดง UI แก้ไขตัวเลือก
+ */
+--}}
+
 <script>
-    // Child element helpers for panel template elements
+    // ===========================================================================================
+    // ส่วนที่ 1: ฟังก์ชันจัดการ Child Elements ใน Panel
+    // ===========================================================================================
+    
+    /**
+     * เพิ่ม element ย่อยใน panel
+     * @param parentId - ID ของ panel ที่จะเพิ่ม element เข้าไป
+     * @param type - ประเภท element (text, radio, checkbox, rating ฯลฯ)
+     */
     function addChildElement(parentId, type = 'text') {
         const parent = findElementRecursive(parentId);
         if (!parent) return;

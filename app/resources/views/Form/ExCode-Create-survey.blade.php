@@ -1,3 +1,26 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: ExCode-Create-survey.blade.php
+ * ===========================================================================================
+ * คืออะไร: ไฟล์สำรองโค้ดเก่า (Example/Backup Code)
+ * 
+ * ทำไมต้องมี: เก็บโค้ดเก่าไว้อ้างอิงก่อนที่จะแยกไฟล์เป็น partials
+ *              ไม่ได้ใช้งานจริง เก็บไว้เป็น reference
+ * 
+ * หมายเหตุ: ไฟล์นี้ถูก comment out ทั้งหมด
+ *              ใช้ Create-survey.blade.php แทน
+ * 
+ * ดูไฟล์ที่ใช้จริง:
+ *    - Create-survey.blade.php: โครงสร้างหลัก + ใช้ partials
+ *    - partials/toolbar.blade.php
+ *    - partials/toolbox-sidebar.blade.php
+ *    - partials/canvas.blade.php
+ *    - partials/properties-sidebar.blade.php
+ *    - partials/scripts/*.blade.php
+ */
+--}}
+
 {{-- @extends('Layouts.HeadLayout')
 
 @section('title', 'จัดการแบบสำรวจ')

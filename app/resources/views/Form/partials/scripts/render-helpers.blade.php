@@ -1,12 +1,39 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: render-helpers.blade.php
+ * ===========================================================================================
+ * คืออะไร: ฟังก์ชันช่วยสร้าง HTML สำหรับแสดงตัวอย่าง element บน canvas
+ * 
+ * ทำไมต้องมี: แยกโค้ดการสร้าง HTML ออกมาเพื่อ:
+ *              - ใช้ซ้ำได้ทั้ง element หลักและ element ใน panel
+ *              - ลดความซับซ้อนของไฟล์อื่น
+ *              - ง่ายต่อการแก้ไขรูปแบบการแสดงผล
+ * 
+ * มาจากไหน: ถูกเรียกจาก element-operations.blade.php และ child-panel-helpers.blade.php
+ * 
+ * ฟังก์ชันหลัก:
+ *    - renderChildPreview(c, displayNum, parentId): สร้าง HTML ของ element ย่อย
+ *    - renderPanelHTML(panel, prefix): สร้าง HTML ของ Panel Dynamic ทั้งก้อน
+ * 
+ * รองรับ Element Types:
+ *    - text, textarea, select, multiselect
+ *    - radio, checkbox, rating, slider
+ *    - boolean, file, image, video, ranking
+ */
+--}}
+
 <script>
-    /*
-     * ฟังก์ชันช่วย render HTML ของ element ย่อย (ใช้ภายใน panel)
-     * - `c`: object element
-     * - `displayNum`: หมายเลขที่ใช้แสดง badge (เช่น 1.1, 1.2)
-     * - `parentId`: id ของ panel ที่เป็น parent (ถ้ามี) — ใช้เพื่อผูกปุ่ม move/duplicate/delete ให้ถูก context
-     *
-     * ทำไมต้องแยก: เพื่อให้สามารถ reuse โค้ดการสร้าง preview สำหรับทั้ง panel ชั้นบนและ nested panels
-     * วิธี: คืน string HTML ที่เป็นตัวอย่างของแต่ละชนิด element โดยใช้ค่าใน `c` เป็นข้อมูล
+    // ===========================================================================================
+    // ส่วนที่ 1: renderChildPreview - สร้าง HTML ของ element ย่อย
+    // ===========================================================================================
+    
+    /**
+     * สร้าง HTML ของ element ย่อย (ใช้ภายใน panel)
+     * @param c - object element ที่จะ render
+     * @param displayNum - หมายเลขที่ใช้แสดง badge (เช่น 1.1, 1.2)
+     * @param parentId - id ของ panel ที่เป็น parent
+     * @returns string HTML
      */
     function renderChildPreview(c, displayNum, parentId) {
         if (!c) return '';

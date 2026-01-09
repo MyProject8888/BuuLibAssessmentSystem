@@ -1,3 +1,30 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: ShareDialog.blade.php
+ * ===========================================================================================
+ * คืออะไร: Modal สำหรับแชร์ลิงก์แบบสอบถาม
+ * 
+ * ทำไมต้องมี: ให้ผู้ใช้สามารถ:
+ *              - ดูลิงก์แบบสอบถาม
+ *              - คัดลอกลิงก์ไป clipboard
+ *              - ดู QR Code สำหรับสแกน
+ * 
+ * มาจากไหน: เปิดจากปุ่มแชร์ใน List-survey.blade.php
+ *              เรียกผ่าน window.showShareDialog(url)
+ * 
+ * ส่วนประกอบ:
+ *    1. Modal container - หน้าต่างแสดงลิงก์และ QR
+ *    2. URL Input - ช่องแสดงลิงก์ (readonly)
+ *    3. Copy button - คัดลอกลิงก์
+ *    4. QR Code - สร้างจาก QRLib
+ * 
+ * Dependencies:
+ *    - window.QRLib: ไลบรารีสร้าง QR Code (bundle จาก app.js)
+ *    - Tailwind/Flowbite: สไตล์
+ */
+--}}
+
 <!-- Share Dialog Partial (Tailwind/Flowbite style) -->
 <div id="shareDialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4 overflow-x-hidden overflow-y-auto md:inset-0 h-full max-h-full">
     <div class="relative w-full max-w-md max-h-full">

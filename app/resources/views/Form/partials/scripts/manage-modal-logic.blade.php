@@ -1,5 +1,37 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: manage-modal-logic.blade.php
+ * ===========================================================================================
+ * คืออะไร: จัดการ Modal บันทึกแบบสอบถาม และส่งข้อมูลไปยัง Server
+ * 
+ * ทำไมต้องมี: เป็นจุดรวมสำหรับ:
+ *              - ตรวจสอบความถูกต้องก่อนบันทึก (validation)
+ *              - รวบรวมการตั้งค่า (วันที่, limit, role, hidden)
+ *              - ส่งข้อมูลไป API /save-survey หรือ /Form/{uuid}/update
+ * 
+ * มาจากไหน: เปิดจากปุ่ม "บันทึก" ใน toolbar.blade.php
+ * 
+ * ฟังก์ชันหลัก:
+ *    - getSurveyPayload(): รวบรวมข้อมูลทั้งหมดเป็น object
+ *    - submitSurvey(status): ส่งข้อมูลไป server (active/draft)
+ *    - syncVisibility(): แสดง/ซ่อน course input ตาม hidden toggle
+ * 
+ * การ Validation:
+ *    - ต้องมีชื่อแบบสอบถาม (ไม่เกิน 50 ตัวอักษร)
+ *    - ต้องมีคำถามอย่างน้อย 1 ข้อ
+ *    - คำถามทุกข้อต้องมี label
+ * 
+ * Endpoints:
+ *    - POST /save-survey: สร้างใหม่
+ *    - POST /Form/{uuid}/update: แก้ไขที่มีอยู่
+ */
+--}}
+
 <script>
-// Manage Survey Modal Logic
+// ===========================================================================================
+// ส่วนที่ 1: ประกาศตัวแปร DOM Elements
+// ===========================================================================================
 const manageSurveyModal = document.getElementById('manageSurveyModal');
 const closeManageModal = document.getElementById('closeManageModal');
 const confirmSaveBtn = document.getElementById('confirmSaveBtn');

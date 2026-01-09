@@ -1,14 +1,39 @@
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: Form.blade.php
+ * ===========================================================================================
+ * คืออะไร: หน้าสำหรับผู้ตอบแบบประเมิน (Public Survey Page)
+ * 
+ * ทำไมต้องมี: เป็นหน้าที่ผู้ใช้ทั่วไปเข้ามาตอบแบบสอบถาม
+ *              แตกต่างจาก Create-survey ที่ใช้สำหรับสร้าง/แก้ไข
+ * 
+ * มาจากไหน: เมื่อผู้ตอบกดเข้ามาจากลิงก์แบบสอบถาม
+ *            Route: /Form/{uuid}
+ * 
+ * ส่วนประกอบหลัก:
+ *    1. CSS Styles - จัดรูปแบบ form elements (radio, checkbox, slider ฯลฯ)
+ *    2. _preview.blade.php - แสดงแบบฟอร์มจริงให้ผู้ตอบ
+ * 
+ * หมายเหตุ: ใช้ Layout แบบ HeadLayout เพราะไม่ต้องแสดง menu bar
+ */
+--}}
+
 @extends('Layouts.HeadLayout')
 
 @section('title', 'แบบประเมิน')
 <title>ทำแบบประเมิน</title>
 
+{{-- ===========================================================================================
+     ส่วนที่ 1: CSS Styles
+     ===========================================================================================
+     คืออะไร: กำหนดรูปแบบการแสดงผลสำหรับ form elements ต่างๆ
+     ทำไมต้องมี: ให้ฟอร์มสวยงาม ใช้งานง่ายสำหรับผู้ตอบ
+--}}
 @push('css')
 <style>
+{{-- Container หลักของฟอร์ม - จำกัดความสูงไม่ให้เกินหน้าจอ --}}
 .Form {
-    /* Constrain the form container height and allow internal scrolling
-       so long surveys don't expand the whole page. Adjust the
-       subtraction value to account for your app chrome if needed. */
     max-height: calc(100vh - 4rem);
     overflow-y: auto;
 }
@@ -19,12 +44,15 @@
 
 
 
+{{-- ดอกจันสีแดง แสดงว่าคำถามนี้ต้องตอบ (บังคับ) --}}
 .required-asterisk {
     color: #ef4444;
     margin-left: 4px;
 }
 
-/* Custom styles for form elements */
+{{-- ===========================================================================================
+     ส่วนที่ 2: Styles สำหรับ Input ทั่วไป
+     =========================================================================================== --}}
 .form-control {
     width: 100%;
     padding: 0.5rem 0.75rem;
@@ -33,12 +61,16 @@
     font-size: 0.875rem;
 }
 
+{{-- Focus state - ไฮไลท์เมื่อกำลังพิมพ์ --}}
 .form-control:focus {
     outline: none;
     border-color: #3b82f6;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
+{{-- ===========================================================================================
+     ส่วนที่ 3: Styles สำหรับ Radio และ Checkbox
+     =========================================================================================== --}}
 .radio-option,
 .checkbox-option {
     display: flex;
@@ -50,11 +82,13 @@
     transition: background-color 0.2s;
 }
 
+{{-- Hover effect - เปลี่ยนสีพื้นหลังเมื่อเอาเมาส์ชี้ --}}
 .radio-option:hover,
 .checkbox-option:hover {
     background-color: #f9fafb;
 }
 
+{{-- Radio button วงกลม --}}
 .radio-circle {
     width: 1.25rem;
     height: 1.25rem;
@@ -66,6 +100,7 @@
     flex-shrink: 0;
 }
 
+{{-- Radio เมื่อถูกเลือก - แสดงจุดสีน้ำเงินตรงกลาง --}}
 .radio-circle.checked {
     border-color: #3b82f6;
 }
@@ -78,6 +113,7 @@
     background-color: #3b82f6;
 }
 
+{{-- Checkbox สี่เหลี่ยม --}}
 .checkbox-square {
     width: 1.25rem;
     height: 1.25rem;
@@ -89,6 +125,7 @@
     flex-shrink: 0;
 }
 
+{{-- Checkbox เมื่อถูกเลือก - แสดงเครื่องหมายถูก --}}
 .checkbox-square.checked {
     background-color: #3b82f6;
     border-color: #3b82f6;
@@ -101,6 +138,9 @@
     font-weight: bold;
 }
 
+{{-- ===========================================================================================
+     ส่วนที่ 4: Styles สำหรับ Rating (ปุ่มให้คะแนน 1-5)
+     =========================================================================================== --}}
 .rating-button {
     width: 3rem;
     height: 3rem;
@@ -114,17 +154,22 @@
     transition: all 0.2s;
 }
 
+{{-- Hover - เมื่อเอาเมาส์ชี้ --}}
 .rating-button:hover {
     border-color: #3b82f6;
     background-color: #eff6ff;
 }
 
+{{-- Selected - เมื่อถูกเลือก --}}
 .rating-button.selected {
     background-color: #3b82f6;
     border-color: #3b82f6;
     color: white;
 }
 
+{{-- ===========================================================================================
+     ส่วนที่ 5: Styles สำหรับ Slider (แถบเลื่อน)
+     =========================================================================================== --}}
 .slider-container {
     width: 100%;
     padding: 1rem 0;
@@ -139,6 +184,7 @@
     -webkit-appearance: none;
 }
 
+{{-- ปุ่มเลื่อนสำหรับ Chrome/Safari --}}
 .slider-input::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
@@ -151,6 +197,7 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
+{{-- ปุ่มเลื่อนสำหรับ Firefox --}}
 .slider-input::-moz-range-thumb {
     width: 1rem;
     height: 1rem;
@@ -161,6 +208,9 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
+{{-- ===========================================================================================
+     ส่วนที่ 6: Styles สำหรับ File Upload
+     =========================================================================================== --}}
 .file-upload-area {
     border: 2px dashed #d1d5db;
     border-radius: 0.5rem;
@@ -175,6 +225,9 @@
     background-color: #f9fafb;
 }
 
+{{-- ===========================================================================================
+     ส่วนที่ 7: Styles สำหรับ Image Picker (เลือกรูปภาพ)
+     =========================================================================================== --}}
 .image-picker-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -191,10 +244,12 @@
     transition: all 0.2s;
 }
 
+{{-- Hover - เมื่อเอาเมาส์ชี้ --}}
 .image-option:hover {
     border-color: #93c5fd;
 }
 
+{{-- Selected - เมื่อถูกเลือก --}}
 .image-option.selected {
     border-color: #3b82f6;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
@@ -206,6 +261,9 @@
     object-fit: cover;
 }
 
+{{-- ===========================================================================================
+     ส่วนที่ 8: Styles สำหรับ Ranking (ลำดับความสำคัญ)
+     =========================================================================================== --}}
 .ranking-item {
     display: flex;
     align-items: center;
@@ -223,6 +281,7 @@
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+{{-- สถานะกำลังลาก --}}
 .ranking-item.dragging {
     opacity: 0.5;
 }
@@ -231,6 +290,12 @@
 
 <script src="https://unpkg.com/lucide@latest"></script>
 
+{{-- ===========================================================================================
+     ส่วนที่ 9: Content หลัก
+     ===========================================================================================
+     คืออะไร: แสดงฟอร์มจริงให้ผู้ตอบกรอก
+     มาจากไหน: include จาก _preview.blade.php ซึ่งมี logic การแสดงคำถามแต่ละหน้า
+--}}
 @section('content')
 @include('Form._preview')
 @endsection

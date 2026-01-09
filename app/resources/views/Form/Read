@@ -1,28 +1,160 @@
-โครงสร้างไฟล์ที่สร้างใหม่
-HTML Partials (partials/)
-ไฟล์	                                  หน้าที่
-toolbar.blade.php	                  แถบเครื่องมือด้านบน (กลับ, ออกแบบ, ดูตัวอย่าง, JSON, บันทึก)
-toolbox-sidebar.blade.php	          Sidebar ซ้ายสำหรับลาก tools
-canvas.blade.php	                  พื้นที่ตรงกลางสำหรับออกแบบ survey
-properties-sidebar.blade.php	      Sidebar ขวาสำหรับแก้ไข properties
+================================================================================
+📁 โครงสร้างไฟล์ใน Folder Form
+================================================================================
+คืออะไร: เอกสารอธิบายโครงสร้างและหน้าที่ของไฟล์ทั้งหมดใน folder Form
+ทำไมต้องมี: ช่วยให้นักพัฒนาเข้าใจระบบได้เร็วขึ้น
+ปรับปรุงล่าสุด: มกราคม 2026
 
+================================================================================
+📄 ไฟล์หลัก (Main Files)
+================================================================================
+ไฟล์                          หน้าที่                                    เรียกจาก
+─────────────────────────────────────────────────────────────────────────────────
+Form.blade.php                หน้าตอบแบบสอบถาม (สำหรับผู้ตอบ)           /Form/{uuid}
+Create-survey.blade.php       หน้าสร้าง/แก้ไขแบบสอบถาม (Form Builder)   /Form/create
+List-survey.blade.php         หน้ารายการแบบสอบถามทั้งหมด                /Form/list
+_preview.blade.php            แสดงฟอร์มจริงให้ผู้ตอบ (include จาก Form) Form.blade.php
+ExCode-Create-survey.blade.php ไฟล์สำรองโค้ดเก่า (ไม่ได้ใช้งาน)         -
 
-Modal Partials (partials/modals/)
-ไฟล์	                                  หน้าที่
-manage-survey-modal.blade.php	      Modal ตั้งค่า survey (วันที่, จำกัดผู้ตอบ, สถานะ)
-preview-modal.blade.php	              Modal ดูตัวอย่างแบบสำรวจ
-json-modal.blade.php	              Modal ดู JSON
+================================================================================
+🎨 HTML Partials (partials/)
+================================================================================
+ไฟล์                          หน้าที่                                    ใช้ใน
+─────────────────────────────────────────────────────────────────────────────────
+toolbar.blade.php             แถบเครื่องมือด้านบน                        Create-survey
+                              (กลับ, ออกแบบ, ดูตัวอย่าง, JSON, บันทึก)
+                              
+toolbox-sidebar.blade.php     Sidebar ซ้าย - ลาก tools เพิ่มคำถาม       Create-survey
+                              (radio, checkbox, rating, slider ฯลฯ)
+                              
+canvas.blade.php              พื้นที่ตรงกลาง - วางคำถาม                  Create-survey
+                              (dropZone, FAB buttons, page tabs)
+                              
+properties-sidebar.blade.php  Sidebar ขวา - แก้ไขคุณสมบัติคำถาม         Create-survey
+                              (label, placeholder, required, options)
 
+================================================================================
+🪟 Modal Partials (partials/modals/)
+================================================================================
+ไฟล์                          หน้าที่                                    เปิดจาก
+─────────────────────────────────────────────────────────────────────────────────
+manage-survey-modal.blade.php Modal ตั้งค่า survey ก่อนบันทึก           ปุ่ม "บันทึก"
+                              (วันที่เริ่ม/สิ้นสุด, จำกัดคน, บทบาท, ซ่อน)
+                              
+preview-modal.blade.php       Modal ดูตัวอย่างแบบสอบถาม                 ปุ่ม "ดูตัวอย่าง"
+                              (ทดสอบการตอบก่อนเผยแพร่)
+                              
+json-modal.blade.php          Modal ดู JSON โครงสร้างข้อมูล             ปุ่ม "JSON"
+                              (debug, export, ตรวจสอบ format)
 
+================================================================================
+⚙️ JavaScript Partials (partials/scripts/)
+================================================================================
+ไฟล์                          หน้าที่                                    ฟังก์ชันหลัก
+─────────────────────────────────────────────────────────────────────────────────
+survey-state.blade.php        จัดการ State และ DOM elements             state, elements,
+                              หน้า/zoom handlers                        pages, hydrate()
+                              
+drag-drop.blade.php           ระบบลาก-วาง (Drag & Drop)                 dragstart, drop,
+                              uid(), helper functions                   uid(), findElement()
+                              
+render-helpers.blade.php      สร้าง HTML สำหรับแสดง element             renderChildPreview(),
+                              บน canvas                                 renderPanelHTML()
+                              
+element-operations.blade.php  เพิ่ม/ลบ element บน canvas                addElement(),
+                              render ใหม่เมื่อมีการเปลี่ยนแปลง            render()
+                              
+selection-properties.blade.php จัดการแผง Properties ด้านขวา             selectElement(),
+                              เลือก/ลบ/ย้าย element                      deleteElement()
+                              
+child-panel-helpers.blade.php จัดการ element ย่อยใน Panel               addChildElement(),
+                              rating/slider controls                    moveChild()
+                              
+skip-logic.blade.php          ระบบข้ามคำถามตามเงื่อนไข                   renderSkipLogicUI(),
+                              (ถ้าตอบ X ให้ข้ามไปหน้า Y)                 evaluateSkipRules()
+                              
+preview-logic.blade.php       แสดงตัวอย่างใน modal                       renderPreviewPage(),
+                              จัดการ pagination                         goToPage()
+                              
+json-logic.blade.php          สร้าง JSON และจัดการ modal                buildSurveyJson(),
+                              คัดลอก JSON                               updatePreviewAndJson()
+                              
+manage-modal-logic.blade.php  บันทึก survey ไป server                   getSurveyPayload(),
+                              validation ก่อนบันทึก                      submitSurvey()
 
-JavaScript Partials (partials/scripts/)
-ไฟล์	                                  หน้าที่
-survey-state.blade.php	              State, DOM elements, page/zoom handlers
-drag-drop.blade.php	                  Drag & drop, uid(), helper functions
-render-helpers.blade.php	          renderChildPreview(), renderPanelHTML()
-element-operations.blade.php	      addElement(), render()
-selection-properties.blade.php	      selectElement(), deleteElement(), moveCard()
-child-panel-helpers.blade.php	      Panel child management, rating/slider controls
-preview-logic.blade.php	              Preview rendering & pagination
-json-logic.blade.php	              JSON building & modal
-manage-modal-logic.blade.php	      Save survey & validation
+================================================================================
+🚨 AlertPage (AlertPage/)
+================================================================================
+ไฟล์                          หน้าที่                                    แสดงเมื่อ
+─────────────────────────────────────────────────────────────────────────────────
+Alert.blade.php               หน้าแสดงข้อความแจ้งเตือน                   หลัง submit
+_alert_content.blade.php      เนื้อหา alert (icon, ข้อความ)             include จาก Alert
+
+Variants:
+  - accept:   ส่งสำเร็จ (สีเขียว)
+  - role:     ไม่มีสิทธิ์ (สีเหลือง)
+  - disabled: แบบสอบถามถูกปิด (สีแดง)
+
+================================================================================
+📤 Share (share/)
+================================================================================
+ไฟล์                          หน้าที่                                    เปิดจาก
+─────────────────────────────────────────────────────────────────────────────────
+ShareDialog.blade.php         Modal แชร์ลิงก์แบบสอบถาม                  ปุ่มแชร์ใน List
+                              (แสดง URL, คัดลอก, QR Code)
+
+================================================================================
+🔄 ลำดับการโหลด Scripts (สำคัญ!)
+================================================================================
+ลำดับการ include ใน Create-survey.blade.php:
+
+1. survey-state.blade.php        ← ต้องมาก่อน (ประกาศ state)
+2. drag-drop.blade.php           ← ใช้ state
+3. render-helpers.blade.php      ← ใช้ state
+4. element-operations.blade.php  ← ใช้ state + render helpers
+5. selection-properties.blade.php ← ใช้ทุกอย่างข้างบน
+6. child-panel-helpers.blade.php ← ใช้ selection
+7. skip-logic.blade.php          ← ใช้ state + render
+8. preview-logic.blade.php       ← ใช้ state + skip logic
+9. json-logic.blade.php          ← ใช้ state
+10. manage-modal-logic.blade.php ← ใช้ทุกอย่าง (บันทึก)
+
+================================================================================
+📊 โครงสร้างข้อมูล (Data Structure)
+================================================================================
+state.elements = [
+  {
+    id: "q_abc123",           // ID ไม่ซ้ำ
+    type: "radio",            // ชนิดคำถาม
+    label: "คำถาม",           // ข้อความคำถาม
+    required: true,           // บังคับตอบ
+    placeholder: "",          // ข้อความตัวอย่าง
+    options: ["ตัวเลือก1"],   // ตัวเลือก (สำหรับ radio/checkbox/select)
+    skipRules: [...]          // กฎการข้าม (skip logic)
+  }
+]
+
+state.pages = [
+  {
+    id: "page_1",
+    title: "หน้า 1",
+    elements: [...]           // คำถามในหน้านี้
+  }
+]
+
+================================================================================
+🎯 Skip Logic Structure
+================================================================================
+element.skipRules = [
+  {
+    id: "rule_xyz",
+    condition: {
+      operator: "equals",     // equals, not_equals, contains, greater_than, less_than
+      value: "ตัวเลือก 1"
+    },
+    action: "skip_to_page",
+    targetPageId: "page_3"
+  }
+]
+
+================================================================================

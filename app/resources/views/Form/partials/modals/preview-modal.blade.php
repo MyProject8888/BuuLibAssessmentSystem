@@ -1,30 +1,63 @@
-{{-- Preview Modal --}}
+{{--
+/**
+ * ===========================================================================================
+ * ไฟล์: preview-modal.blade.php
+ * ===========================================================================================
+ * คืออะไร: Modal แสดงตัวอย่างแบบสอบถาม (Preview) ก่อนเผยแพร่
+ * 
+ * ทำไมต้องมี: ให้ผู้สร้างเห็นว่าแบบสอบถามจะมีหน้าตาอย่างไรเมื่อผู้ตอบเห็น
+ *              รวมถึงทดสอบการนำทางระหว่างหน้า และ Skip Logic
+ * 
+ * มาจากไหน: เปิดจากปุ่ม "ตัวอย่าง" ใน toolbar.blade.php
+ *            JavaScript ใน preview-logic.blade.php จะสร้างเนื้อหา
+ * 
+ * โครงสร้าง:
+ *    - previewTitle: ชื่อแบบสอบถาม
+ *    - previewDesc: คำอธิบายแบบสอบถาม
+ *    - previewForm: คำถามทั้งหมดในหน้าปัจจุบัน
+ *    - Navigation buttons: ก่อนหน้า, ถัดไป, ส่งแบบสอบถาม
+ */
+--}}
+
+{{-- Preview Modal - หน้าต่างดูตัวอย่าง --}}
 <div id="previewModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm p-4 sm:p-6">
     <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden mx-2 sm:mx-0">
+        {{-- หัว Modal --}}
         <div class="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
             <h3 class="font-semibold text-gray-800 flex items-center gap-2">
                 <i data-lucide="eye" class="w-4 h-4 text-blue-600"></i> ตัวอย่างแบบฟอร์ม
             </h3>
+            {{-- ปุ่มปิด (X) --}}
             <button id="closePreview"
                 class="p-1 hover:bg-gray-200 rounded-full transition text-gray-500 cursor-pointer">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
+        
+        {{-- เนื้อหา Preview - จำลองหน้าตาแบบสอบถามจริง --}}
         <div class="p-0 overflow-y-auto bg-gray-100 flex-1">
             <div class="max-w-3xl mx-auto my-8 bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden">
+                {{-- แถบสีน้ำเงินด้านบน (เหมือนหน้าจริง) --}}
                 <div class="h-2 bg-blue-600 w-full"></div>
                 <div class="p-4 sm:p-8">
+                    {{-- ชื่อและคำอธิบายแบบสอบถาม --}}
                     <h1 id="previewTitle" class="text-xl sm:text-2xl font-bold text-gray-900 mb-2"></h1>
                     <p id="previewDesc" class="text-gray-500 mb-8 pb-6 border-b border-gray-100"></p>
+                    {{-- previewForm: คำถามจะถูกสร้างที่นี่โดย JavaScript --}}
                     <form id="previewForm" class="space-y-8"></form>
                 </div>
+                
+                {{-- ปุ่มนำทาง --}}
                 <div class="bg-gray-50 px-4 sm:px-8 py-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-0">
                     <span class="text-xs text-gray-400 hidden sm:block">Powered by BUU Library</span>
                     <div class="flex items-center gap-2 w-full sm:w-auto justify-center sm:justify-end">
+                        {{-- ปุ่มก่อนหน้า (ซ่อนเมื่ออยู่หน้าแรก) --}}
                         <button id="previewPrevBtn" type="button"
                             class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-sm hidden">ก่อนหน้า</button>
+                        {{-- ปุ่มถัดไป (ซ่อนเมื่ออยู่หน้าสุดท้าย) --}}
                         <button id="previewNextBtn" type="button"
                             class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium text-sm hidden">ถัดไป</button>
+                        {{-- ปุ่มส่งแบบสอบถาม (แสดงเมื่ออยู่หน้าสุดท้าย) --}}
                         <button id="previewSubmitBtn" type="button"
                             class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium text-sm">ส่งแบบสอบถาม</button>
                     </div>

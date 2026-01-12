@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\UserFormExportController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -138,6 +139,8 @@ Route::get('/training', function () {
     return redirect()->away('http://dekjummum.buu.in.th:8310/historyenrollment');
 });
 
+// Export raw responses as Excel
+Route::get('/form/{id}/export', [UserFormExportController::class, 'export'])->name('Form.export');
 
 //test
 Route::get('/assessment/{uuid}', [ResponseController::class, 'show'])->name('assessment.show');

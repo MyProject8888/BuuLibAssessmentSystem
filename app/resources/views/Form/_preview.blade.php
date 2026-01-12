@@ -33,6 +33,53 @@
      ทำไมต้องมี: ให้แบบสอบถามดูเป็นระเบียบ และแยกออกจากพื้นหลัง
 --}}
 <div class="Form" >
+    <style>
+        /* Styling for image selection state */
+        .image-option.selected {
+            border-color: #2563eb !important; /* blue-600 */
+            background-color: #eff6ff; /* blue-50 */
+            box-shadow: 0 0 0 2px #bfdbfe; /* ring effect */
+        }
+
+        /* Panel Styling - Default (Level 1) */
+        .panel-instance {
+            background-color: #ffffff;
+            border: 1px solid #e5e7eb; /* gray-200 */
+            border-radius: 0.75rem; /* rounded-xl */
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); /* shadow-sm */
+            padding: 1rem; /* p-4 on mobile */
+            margin-bottom: 1rem;
+            max-width: 100%; /* Prevent overflow */
+            overflow-x: hidden; /* Clip inner content if needed */
+        }
+        
+        @media (min-width: 768px) {
+            .panel-instance {
+                padding: 1.5rem; /* p-6 on desktop */
+            }
+        }
+
+        /* Nested Panel - Level 2 */
+        .panel-instance .panel-instance {
+            background-color: #f8fafc; /* slate-50 */
+            border: 1px dashed #cbd5e1; /* slate-300 */
+            box-shadow: none;
+            padding: 0.75rem; /* Compact padding */
+            margin-bottom: 0.75rem;
+        }
+        
+        @media (min-width: 768px) {
+            .panel-instance .panel-instance {
+                padding: 1.25rem;
+            }
+        }
+
+        /* Nested Panel - Level 3+ */
+        .panel-instance .panel-instance .panel-instance {
+            background-color: #ffffff;
+            border: 1px dotted #94a3b8; /* slate-400 */
+        }
+    </style>
     <div class="max-w-3xl mx-auto py-8 px-4">
         <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell">
             {{-- แถบสีน้ำเงินด้านบน - เป็นเอกลักษณ์ของแบบสอบถาม --}}
@@ -517,13 +564,17 @@
             <label class="text-gray-900 font-medium">${el.label}${el.required ? '<span class="required-asterisk">*</span>' : ''}</label>
         </div>`;
         
+        // Determine indentation class - less indent on mobile, full on desktop
+        // For panel dynamic, use minimal indent on mobile to maximize space
+        const indentClass = el.type === 'paneldynamic' ? 'ml-0 md:ml-8' : 'ml-4 md:ml-8';
+
         // คำอธิบายเพิ่มเติม (placeholder) - ถ้ามี
         if (el.placeholder) {
-            html += `<p class="text-sm text-gray-500 mb-3 ml-8">${el.placeholder}</p>`;
+            html += `<p class="text-sm text-gray-500 mb-3 ${indentClass}">${el.placeholder}</p>`;
         }
         
         // เริ่มสร้าง input ตามประเภท
-        html += `<div class="ml-8">`;
+        html += `<div class="${indentClass}">`;
         
         switch(el.type) {
             case 'text':
@@ -559,11 +610,11 @@
                 break;
                 
             case 'rating':
-                html += `<div class="flex items-center justify-center gap-3 py-4">`;
+                html += `<div class="flex items-center justify-center gap-2 py-4 flex-wrap">`;
                 const startVal = el.start || 1;
                 const maxVal = el.max || (startVal + 4);
                 for (let i = startVal; i <= maxVal; i++) {
-                    html += `<button type="button" class="rating-button" onclick="selectRating('${el.id}', ${i})" data-rating="${el.id}-${i}">
+                    html += `<button type="button" class="rating-button w-10 h-10 md:w-12 md:h-12 text-sm md:text-base" onclick="selectRating('${el.id}', ${i})" data-rating="${el.id}-${i}">
                         ${i}
                     </button>`;
                 }
@@ -632,11 +683,13 @@
             case 'image':
                 if (el.options && el.options.length) {
                     const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : '';
+                    let aspectClass = 'aspect-video';
+                    if (el.imageWidth) aspectClass = '';
                     const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
 
-                    html += `<div class="image-picker-grid">`;
+                    html += `<div class="image-picker-grid grid grid-cols-2 md:grid-cols-3 gap-4">`;
                     el.options.forEach((src, i) => {
-                        html += `<div class="image-option" onclick="selectImage('${el.id}', ${i})" data-image="${el.id}-${i}" style="${wStyle}">
+                        html += `<div class="image-option cursor-pointer border-2 border-transparent hover:border-blue-200 rounded-lg overflow-hidden transition-all ${aspectClass}" onclick="selectImage('${el.id}', ${i})" data-image="${el.id}-${i}" style="${wStyle}">
                             <img src="${src}" alt="Option ${i + 1}" class="${fitClass}" style="width:100%; height:100%;">
                         </div>`;
                     });
@@ -670,16 +723,16 @@
                 html += `<div class="paneldynamic-container" data-panel-id="${logicId}" data-panel-count="${panelCount}">`;
                 
                 for (let pi = 0; pi < panelCount; pi++) {
-                    html += `<div class="panel-instance p-4 bg-gray-50 rounded border border-gray-200 mb-4" data-instance-index="${pi}">
-                        <div class="flex justify-between items-center mb-4">
-                            <div class="text-sm text-gray-600 font-medium">ชุดที่ ${pi + 1}</div>
+                    html += `<div class="panel-instance" data-instance-index="${pi}">
+                        <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-200/50">
+                            <div class="text-sm font-semibold text-gray-700">ชุดที่ ${pi + 1}</div>
                             ${allowRemove && panelCount > 1 ? `
-                            <button type="button" class="remove-panel-btn text-red-500 hover:text-red-700 text-sm flex items-center gap-1" onclick="removePanelInstance('${logicId}', ${pi})">
+                            <button type="button" class="remove-panel-btn text-red-500 hover:text-red-700 text-sm flex items-center gap-1 transition-colors px-2 py-1 rounded hover:bg-red-50" onclick="removePanelInstance('${logicId}', ${pi})">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                 <span>ลบชุดนี้</span>
                             </button>` : ''}
                         </div>
-                        <div class="space-y-4">`;
+                        <div class="space-y-6">`;
                     
                     (el.templateElements || []).forEach((child, ci) => {
                             // if (!child.displayOnly) {

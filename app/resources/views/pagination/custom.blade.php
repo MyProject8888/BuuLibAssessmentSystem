@@ -1,5 +1,5 @@
 @if ($paginator->hasPages())
-    <ul class="flex -space-x-px text-sm">
+    <ul class="flex flex-wrap -space-x-px text-sm">
         {{-- Previous Page Link --}}
         @if ($paginator->onFirstPage())
             <li>

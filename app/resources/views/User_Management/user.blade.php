@@ -104,7 +104,7 @@
 <script src="{{ asset('js/user-management.js') }}?v={{ time() }}"></script>
 
 {{-- Lucide Icons CDN --}}
-<script src="https://unpkg.com/lucide@latest"></script>
+<!-- <script src="https://unpkg.com/lucide@latest"></script> -->
 <script>
     // แสดง loading ทันทีเมื่อเริ่มโหลดหน้า
     document.addEventListener('DOMContentLoaded', function() {

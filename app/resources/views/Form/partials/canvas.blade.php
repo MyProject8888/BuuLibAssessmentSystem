@@ -79,9 +79,10 @@
             <div class="p-3 sm:p-4 border-t border-gray-100 bg-gray-50 flex justify-center">
                 <button id="addQuestionBtn" type="button"
                     class="w-full py-2 sm:py-3 bg-white border border-gray-300 rounded-lg shadow-sm text-blue-600 font-semibold hover:bg-blue-50 transition flex items-center justify-center gap-2 cursor-pointer text-sm sm:text-base">
-                    เพิ่มข้อความ <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                    เพิ่มหัวข้อ <i data-lucide="more-horizontal" class="w-4 h-4"></i>
                 </button>
             </div>
+            
         </div>
 
     </div>

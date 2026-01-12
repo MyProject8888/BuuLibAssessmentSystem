@@ -37,7 +37,7 @@
     <div class="flex border-b border-gray-200">
         <button class="flex-1 py-3 text-sm font-semibold text-gray-800 border-b-2 border-blue-600 bg-blue-50/50 cursor-pointer">
             General
-            <div class="text-[10px] font-normal text-gray-500">ทำเครื่องหมาย</div>
+            <div class="text-[10px] font-normal text-gray-500">ปรับแต่งทั่วไป</div>
         </button>
     </div>
 
@@ -47,13 +47,13 @@
          ทำไมต้องมี: เมื่อมีคำถามเยอะ ช่วยให้หาคำถามที่ต้องการแก้ไขได้ง่าย
          การทำงาน: พิมพ์ -> highlight คำถามที่ตรงกันบน canvas
     --}}
-    <div class="p-4 border-b border-gray-100">
+    <!-- <div class="p-4 border-b border-gray-100">
         <div class="relative">
             <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
             <input id="propSearch" type="text" placeholder="พิมพ์เพื่อค้นหา..."
                 class="w-full pl-9 pr-3 py-2 bg-gray-100 border-none rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500">
         </div>
-    </div>
+    </div> -->
 
     {{-- ===========================================================================================
          ส่วนที่ 3: Properties Panel - แผงคุณสมบัติหลัก
@@ -76,7 +76,7 @@
 
             {{-- หัวข้อคำถาม - ข้อความที่ผู้ตอบจะเห็น --}}
             <div class="space-y-1">
-                <label class="block text-xs font-semibold text-gray-700">หัวข้อคำถาม</label>
+                <label class="block text-xs font-semibold text-gray-700">หัวข้อคำถาม <span class="text-red-500">*</span></label>
                 <div class="bg-gray-50 p-2 rounded border border-gray-200">
                     <input type="text" id="propLabel"
                         class="w-full bg-transparent border-none text-sm focus:ring-0 p-0"

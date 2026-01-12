@@ -160,19 +160,19 @@
      * คืออะไร: ทำสำเนา child และแทรกถัดไป
      * ทำไม: ให้ผู้สร้างคัดลอกคำถามย่อยได้เร็ว
      */
-    function duplicateChildElement(parentId, childId, ev) {
-        if (ev) ev.stopPropagation();
-        const parent = findElementRecursive(parentId);
-        if (!parent || !parent.templateElements) return;
-        const idx = parent.templateElements.findIndex(c => c.id === childId);
-        if (idx === -1) return;
-        const copy = JSON.parse(JSON.stringify(parent.templateElements[idx]));
-        copy.id = uid();
-        copy.label = (copy.label || '') + ' (Copy)';
-        parent.templateElements.splice(idx + 1, 0, copy);
-        render();
-        selectElement(copy.id);
-    }
+    // function duplicateChildElement(parentId, childId, ev) {
+    //     if (ev) ev.stopPropagation();
+    //     const parent = findElementRecursive(parentId);
+    //     if (!parent || !parent.templateElements) return;
+    //     const idx = parent.templateElements.findIndex(c => c.id === childId);
+    //     if (idx === -1) return;
+    //     const copy = JSON.parse(JSON.stringify(parent.templateElements[idx]));
+    //     copy.id = uid();
+    //     copy.label = (copy.label || '') + ' (Copy)';
+    //     parent.templateElements.splice(idx + 1, 0, copy);
+    //     render();
+    //     selectElement(copy.id);
+    // }
 
     /**
      * moveCardToPanel - ย้าย element ไปใน panel

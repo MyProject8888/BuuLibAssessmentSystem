@@ -274,7 +274,6 @@
               <div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="moveCard('${el.id}','up', event)">&#9650;</button>
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Down" onclick="moveCard('${el.id}','down', event)">&#9660;</button>
-                <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Duplicate"><i data-lucide="copy" class="w-4 h-4"></i></button>
                 <button class="p-1 hover:bg-red-50 rounded text-red-500" onclick="deleteElement('${el.id}', event)" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
               </div>
             </div>
@@ -290,7 +289,6 @@
               <div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="moveCard('${el.id}','up', event)">&#9650;</button>
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Down" onclick="moveCard('${el.id}','down', event)">&#9660;</button>
-                <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Duplicate"><i data-lucide="copy" class="w-4 h-4"></i></button>
                 <button class="p-1 hover:bg-red-50 rounded text-red-500" onclick="deleteElement('${el.id}', event)" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
               </div>
             </div>
@@ -342,7 +340,6 @@
               <div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="moveCard('${el.id}','up', event)">&#9650;</button>
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Down" onclick="moveCard('${el.id}','down', event)">&#9660;</button>
-                <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Duplicate"><i data-lucide="copy" class="w-4 h-4"></i></button>
                 <button class="p-1 hover:bg-red-50 rounded text-red-500" onclick="deleteElement('${el.id}', event)" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
               </div>
             </div>

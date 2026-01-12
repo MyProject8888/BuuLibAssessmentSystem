@@ -32,9 +32,6 @@
     <link rel="stylesheet" href="{{ asset('css/accept-survey.css') }}?v={{ time() }}">
 @endpush
 
-{{-- Lucide Icons - ใช้แสดงไอคอนสถานะ --}}
-<script src="https://unpkg.com/lucide@latest"></script>
-
 @section('content')
     <title>ทำแบบประเมินสำเร็จ</title>
     {{-- 

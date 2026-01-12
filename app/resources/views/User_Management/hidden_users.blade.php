@@ -152,9 +152,7 @@
         document.body.appendChild(backdrop);
         document.body.appendChild(container);
 
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
+        if (typeof window.recreateLucide === 'function') window.recreateLucide();
     }
 
     function closeRestoreAlert() {
@@ -165,11 +163,9 @@
     }
 </script>
 
-{{-- Lucide Icons CDN --}}
-<script src="https://unpkg.com/lucide@latest"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        lucide.createIcons();
+        if (typeof window.recreateLucide === 'function') window.recreateLucide();
     });
 </script>
 

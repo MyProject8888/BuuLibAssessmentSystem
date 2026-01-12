@@ -113,11 +113,7 @@
 
         // Initialize Lucide Icons
 
-        if (typeof lucide !== 'undefined' && lucide.createIcons) {
-
-            lucide.createIcons();
-
-        }
+        if (typeof window.recreateLucide === 'function') window.recreateLucide();
 
 
 

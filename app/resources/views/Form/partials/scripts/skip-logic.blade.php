@@ -146,7 +146,7 @@
         renderSkipRules(el);
         
         // Update icons
-        lucide.createIcons();
+        if (typeof window.recreateLucide === 'function') window.recreateLucide();
     }
 
     /**
@@ -164,7 +164,7 @@
                     <p>ยังไม่มีเงื่อนไข</p>
                 </div>
             `;
-            lucide.createIcons();
+            if (typeof window.recreateLucide === 'function') window.recreateLucide();
             return;
         }
         
@@ -219,7 +219,7 @@
         
         // Attach event listeners
         attachSkipRuleListeners(el);
-        lucide.createIcons();
+        if (typeof window.recreateLucide === 'function') window.recreateLucide();
     }
 
     /**

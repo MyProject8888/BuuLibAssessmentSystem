@@ -22,7 +22,7 @@
 --}}
 <script>
     // เริ่มต้น Lucide Icons (ใช้แสดงไอคอนสวยๆ ในระบบ)
-    lucide.createIcons();
+    if (typeof window.recreateLucide === 'function') window.recreateLucide();
 
     /**
      * ===========================================================================================

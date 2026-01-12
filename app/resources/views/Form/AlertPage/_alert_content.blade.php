@@ -90,5 +90,5 @@
 
 {{-- สร้าง Lucide Icons - ต้องเรียกหลัง DOM โหลดเสร็จ --}}
 <script>
-    lucide.createIcons();
+    if (typeof window.recreateLucide === 'function') window.recreateLucide();
 </script>

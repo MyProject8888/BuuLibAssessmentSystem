@@ -109,16 +109,6 @@
     <script src="{{ asset('js/alert.js') }}?v={{ time() }}"></script>
     @stack('scripts')
 
-    <!-- Lucide icons: replace inline SVGs with data attributes -->
-    <script src="https://unpkg.com/lucide/dist/lucide.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            if (window.lucide && typeof lucide.replace === 'function') {
-                lucide.replace({ 'stroke-width': 1.5 });
-            }
-        });
-    </script>
-
 </body>
 
 </html>

@@ -353,7 +353,7 @@
             previewNextBtn.classList.add('hidden');
             previewSubmitBtn.classList.remove('hidden');
         }
-        lucide.createIcons();
+        if (typeof window.recreateLucide === 'function') window.recreateLucide();
         // attach handlers for interactive components in modal preview (ranking drag/drop, etc.)
         if (typeof attachPreviewEventListeners === 'function') attachPreviewEventListeners();
     }

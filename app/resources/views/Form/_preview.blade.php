@@ -167,7 +167,7 @@
      * เริ่มต้น Lucide Icons
      * ทำไมต้องมี: ใช้แสดงไอคอนสวยๆ เช่น ลูกศร, ดาว, อัพโหลด
      */
-    lucide.createIcons();
+    if (typeof window.recreateLucide === 'function') window.recreateLucide();
     // Helper: consistent input naming for panel children and recursive traversal
     if (typeof getInputName !== 'function') {
         function getInputName(el, panelContext) {
@@ -395,7 +395,7 @@
         updateNavigationButtons();
         
         // สร้าง Lucide icons ใหม่ (เพราะมี icon ใน HTML ที่เพิ่งสร้าง)
-        lucide.createIcons();
+        if (typeof window.recreateLucide === 'function') window.recreateLucide();
         
         // ผูก event listeners สำหรับ interactive elements (ranking drag/drop)
         attachEventListeners();

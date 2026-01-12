@@ -321,7 +321,7 @@
                 // ใส่ HTML ของ panel ลงใน DOM
                 div.innerHTML = content;
                 dropZone.appendChild(div);
-                lucide.createIcons();
+                if (typeof window.recreateLucide === 'function') window.recreateLucide();
                 div.querySelectorAll('[data-panel-drop]').forEach(n => n.addEventListener('click', (ev) => ev
                     .stopPropagation()));
                 return;
@@ -501,7 +501,7 @@
                 });
             }
         });
-        lucide.createIcons();
+        if (typeof window.recreateLucide === 'function') window.recreateLucide();
         try {
             if (typeof updatePreviewAndJson === 'function') updatePreviewAndJson();
         } catch (err) {}

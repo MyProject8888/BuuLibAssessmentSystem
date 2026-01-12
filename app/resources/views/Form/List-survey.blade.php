@@ -31,7 +31,6 @@
 @push('css')
 <link rel="stylesheet" href="{{ asset('css/list-survey.css') }}?v={{ time() }}">
 @endpush
-<script src="https://unpkg.com/lucide@latest"></script>
 <title>รายการ</title>
 
 {{-- ===========================================================================================
@@ -294,7 +293,7 @@
 --}}
 <script>
     // สร้างไอคอน Lucide
-    lucide.createIcons();
+    if (typeof window.recreateLucide === 'function') window.recreateLucide();
 
     (function() {
         const input = document.getElementById('search');
@@ -338,7 +337,7 @@
                 }
 
                 // สร้างไอคอนใหม่
-                lucide.createIcons();
+                if (typeof window.recreateLucide === 'function') window.recreateLucide();
 
                 // อัพเดต URL ใน address bar (ไม่ reload หน้า)
                 if (replaceUrl) history.replaceState(null, '', url);

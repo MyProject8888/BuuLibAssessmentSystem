@@ -112,7 +112,7 @@
         hideLoading();
 
         // Initialize Lucide icons after page load
-        lucide.createIcons();
+        if (typeof window.recreateLucide === 'function') window.recreateLucide();
     });
 
     // แสดง loading ทันทีก่อน DOM โหลดเสร็จ
@@ -126,7 +126,7 @@
     // Re-initialize icons after dynamic content changes (e.g., pagination, modals)
     if (typeof window.reinitializeLucideIcons === 'undefined') {
         window.reinitializeLucideIcons = function() {
-            lucide.createIcons();
+            if (typeof window.recreateLucide === 'function') window.recreateLucide();
         };
     }
 </script>

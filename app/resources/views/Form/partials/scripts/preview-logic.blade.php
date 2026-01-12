@@ -146,7 +146,14 @@
                 return div;
             }
 
-            const badgeHtml = el.displayOnly ? '' :
+            // Conditions to treat as display-only (no numbering)
+            const isDisplay = el.displayOnly || 
+                              el.type === 'image_display' || 
+                              el.type === 'video' || 
+                              el.type === 'html' || 
+                              (el.type === 'image' && (!el.options || !el.options.length));
+
+            const badgeHtml = isDisplay ? '' :
                 `<span class="flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-xs font-bold text-gray-500">${prefix}</span>`;
             div.innerHTML = `
               <div class="flex items-start gap-3">
@@ -307,9 +314,24 @@
                     instWrap.appendChild(header);
                     
                     // render children with composite numbering prefix and panel context for unique input names
+                    let visibleChildIndex = 0;
                     (el.templateElements || []).forEach((child, cidx) => {
-                        const childIndex = (el.templateElements || []).slice(0, cidx + 1 || []).filter(x => !x
-                            .isHeading && !x.displayOnly).length;
+                         const isChildDisplay = child.displayOnly || 
+                              child.type === 'image_display' || 
+                              child.type === 'video' || 
+                              child.type === 'html' || 
+                              (child.type === 'image' && (!child.options || !child.options.length)) ||
+                              child.isHeading;
+                        
+                        let childIndex = 0;
+                        if (!isChildDisplay) {
+                            visibleChildIndex++;
+                            childIndex = visibleChildIndex;
+                        }
+
+                        // const childIndex = (el.templateElements || []).slice(0, cidx + 1 || []).filter(x => !x
+                        //    .isHeading && !x.displayOnly).length;
+                        
                         const childPrefix = `${prefix}.${childIndex}`;
                         // ส่ง panelContext ให้ child ใช้สร้าง composite input name
                         const childNode = renderEl(child, childPrefix, { panelId: el.id || el.name, instanceIndex: p });
@@ -335,9 +357,23 @@
         }
 
         // render top-level elements (skip headings and display-only elements when counting)
+        let visiblePageIndex = 0;
         page.elements.forEach((el, idx) => {
-            const displayIndex = (page.elements.slice(0, idx + 1) || []).filter(x => !x.isHeading && !x
-                .displayOnly).length;
+             const isDisplay = el.displayOnly || 
+                              el.type === 'image_display' || 
+                              el.type === 'video' || 
+                              el.type === 'html' || 
+                              (el.type === 'image' && (!el.options || !el.options.length)) ||
+                              el.isHeading;
+            
+            let displayIndex = 0;
+            if (!isDisplay) {
+                visiblePageIndex++;
+                displayIndex = visiblePageIndex;
+            }
+
+            // const displayIndex = (page.elements.slice(0, idx + 1) || []).filter(x => !x.isHeading && !x
+            //    .displayOnly).length;
             const node = renderEl(el, displayIndex);
             form.appendChild(node);
         });

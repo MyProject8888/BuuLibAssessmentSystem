@@ -384,10 +384,23 @@
         surveyForm.innerHTML = ''; // ล้างเนื้อหาเก่า
         
         // สร้าง HTML สำหรับแต่ละคำถามในหน้านี้
+        let visiblePageIndex = 0;
         page.elements.forEach((element, index) => {
+            const isDisplay = element.displayOnly || 
+                              element.type === 'image_display' || 
+                              element.type === 'video' ||
+                              element.type === 'html' ||
+                              (element.type === 'image' && (!element.options || !element.options.length));
+
+            let displayNum = 0;
+            if (!isDisplay) {
+                visiblePageIndex++;
+                displayNum = visiblePageIndex;
+            }
+            
             const questionDiv = document.createElement('div');
             questionDiv.className = 'space-y-3';
-            questionDiv.innerHTML = renderElement(element, index + 1); // index + 1 เพราะเริ่มนับจาก 1
+            questionDiv.innerHTML = renderElement(element, displayNum); 
             surveyForm.appendChild(questionDiv);
         });
         
@@ -531,7 +544,7 @@
          * - video: แสดงวิดีโอ YouTube embed
          * - image: แสดงรูปภาพ
          */
-        if (el.displayOnly || el.type === 'image_display') {
+        if (el.displayOnly || el.type === 'image_display' || el.type === 'video') {
             if (el.type === 'video') {
                 const embedUrl = toYouTubeEmbed(el.videoUrl);
                 if (embedUrl) {
@@ -734,7 +747,21 @@
                         </div>
                         <div class="space-y-6">`;
                     
+                        let visibleIndex = 0;
                     (el.templateElements || []).forEach((child, ci) => {
+                            // Conditions to skip numbering: displayOnly, simple display image (no options), or video
+                            const isDisplay = child.displayOnly || 
+                                              child.type === 'image_display' || 
+                                              child.type === 'video' ||
+                                              child.type === 'html' || 
+                                              (child.type === 'image' && (!child.options || !child.options.length));
+                            
+                            let childNumDisplay = 0;
+                            if (!isDisplay) {
+                                visibleIndex++;
+                                childNumDisplay = visibleIndex;
+                            }
+
                             // if (!child.displayOnly) {
                                 // For nested elements, construct unique id based on current panel instance
                                 // format: panelInstanceId_childId
@@ -748,7 +775,9 @@
                                 const childInstanceId = `${el.id}_${pi}_${child.id}`;
                                 
                                 // pass the parent's display number so children are numbered like "4.1", "4.2"
-                                html += renderPanelElement(child, childInstanceId, displayNum, ci + 1);
+                                // If it's a display element, we pass 0 or current - renderElement handles suppression of number block
+                                // But passing correct counter ensures the next valid question gets correct number.
+                                html += renderPanelElement(child, childInstanceId, displayNum, childNumDisplay);
                         // }
                     });
                     

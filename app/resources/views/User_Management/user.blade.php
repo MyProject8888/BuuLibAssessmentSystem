@@ -2,6 +2,9 @@
 
 @section('content')
 
+{{-- Loading Animation --}}
+@include('Loading')
+
 {{-- Load shared color variables (root.css) so this view uses the same palette --}}
 <link rel="stylesheet" href="{{ asset('css/root.css') }}">
 
@@ -103,9 +106,21 @@
 {{-- Lucide Icons CDN --}}
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
-    // Initialize Lucide icons after page load
+    // แสดง loading ทันทีเมื่อเริ่มโหลดหน้า
     document.addEventListener('DOMContentLoaded', function() {
+        // ซ่อน loading เมื่อหน้าโหลดเสร็จ
+        hideLoading();
+
+        // Initialize Lucide icons after page load
         lucide.createIcons();
+    });
+
+    // แสดง loading ทันทีก่อน DOM โหลดเสร็จ
+    showLoading();
+
+    // ซ่อน loading เมื่อทุกอย่างโหลดเสร็จสมบูรณ์
+    window.addEventListener('load', function() {
+        hideLoading();
     });
 
     // Re-initialize icons after dynamic content changes (e.g., pagination, modals)

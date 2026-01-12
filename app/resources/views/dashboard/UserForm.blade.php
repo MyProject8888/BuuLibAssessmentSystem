@@ -80,11 +80,11 @@
 
                 <tbody id="tableBody">
                     @forelse($responses as $index => $response)
-                        <tr class="border-b hover:bg-yellow-100" style="background-color: #FFF8DC;" data-name="{{ $response->display_name ?? '' }}" data-date="{{ $response->Time ? $response->Time->format('Y-m-d') : '' }}">
+                        <tr class="border-b hover:bg-yellow-100" style="background-color: #FFF8DC;" data-name="{{ $response->display_name ?? '' }}" data-date="{{ $response->Time ? \Carbon\Carbon::parse($response->Time)->setTimezone('Asia/Bangkok')->format('Y-m-d H:i') : '' }}">
                             <td class="px-6 py-4 text-center font-medium">{{ $index + 1 }}</td>
                             <td class="px-6 py-4 text-center font-medium text-gray-900">{{ $response->display_name ?? '-' }}</td>
                             <td class="px-6 py-4 text-center">
-                                {{ $response->Time ? $response->Time->format('m/d/Y') : '-' }}
+                                {{ $response->Time ? \Carbon\Carbon::parse($response->Time)->setTimezone('Asia/Bangkok')->format('d/m/Y H:i') : '-' }}
                             </td>
                         </tr>
                     @empty

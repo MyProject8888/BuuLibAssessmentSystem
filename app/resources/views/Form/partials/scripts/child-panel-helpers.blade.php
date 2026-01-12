@@ -449,7 +449,7 @@
      */
     if (propVideoUrl) {
         propVideoUrl.addEventListener('input', (ev) => {
-            const fid = propId.value;
+            const fid = (propId.textContent || '').trim();
             const found = findElementRecursiveWithParent(fid);
             if (!found || !found.el) return;
             found.el.videoUrl = propVideoUrl.value.trim();

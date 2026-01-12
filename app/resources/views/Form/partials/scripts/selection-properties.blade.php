@@ -103,7 +103,7 @@
             updateFabPropertiesVisibility(true);
         }
 
-        propId.value = el.id;
+        propId.textContent = el.id;
         propLabel.value = el.label;
 
         propPlaceholder.value = el.placeholder || '';
@@ -427,7 +427,7 @@
             el.label = e.target.value;
             render();
             // keep properties panel in sync
-            propId.value = el.id;
+            propId.textContent = el.id;
         }
     });
 

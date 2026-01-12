@@ -69,11 +69,9 @@
             
             {{-- ชื่อคำถาม (ID) - อ่านอย่างเดียว ใช้อ้างอิงภายใน --}}
             <div class="space-y-1">
-                <label class="block text-xs font-semibold text-gray-700">ชื่อคำถาม</label>
-                <input type="text" id="propId"
-                    class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded text-sm text-gray-500"
-                    readonly>
-                <p class="text-[10px] text-gray-400">ทำเครื่องหมาย</p>
+                <label class="block text-xs font-semibold text-gray-700">ไอดีข้อคำถาม</label>
+                <div id="propId" class="w-full text-sm text-gray-700">&nbsp;</div>
+                <!-- <p class="text-[10px] text-gray-400">ทำเครื่องหมาย</p> -->
             </div>
 
             {{-- หัวข้อคำถาม - ข้อความที่ผู้ตอบจะเห็น --}}

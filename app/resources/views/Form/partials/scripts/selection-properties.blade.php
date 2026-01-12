@@ -189,9 +189,16 @@
          * ทำไม: ผู้สร้างต้องเห็นรูปที่อัปโหลดและลบได้ถ้าต้องการ
          * ข้อมูล: รูปภาพถูกเก็บเป็น array ของ URL ใน el.options
          */
-        if (el.type === 'image') {
+        if (el.type === 'image' || el.type === 'image_display') {
             imageUploadGroup.classList.remove('hidden');
             el.options = el.options || [];
+
+            // Populate new settings
+            const imgWidth = document.getElementById('propImageWidth');
+            const imgFit = document.getElementById('propImageFit');
+            if(imgWidth) imgWidth.value = el.imageWidth || '';
+            if(imgFit) imgFit.value = el.imageFit || 'cover';
+
             propImagePreview.innerHTML = '';
             el.options.forEach((src, idx) => {
                 const wrap = document.createElement('div');
@@ -450,4 +457,25 @@
             render();
         }
     });
+
+    // เมื่อเปลี่ยน Image Width
+    document.getElementById('propImageWidth').addEventListener('change', (e) => {
+        const found = findElementRecursiveWithParent(selectedId) || { el: findElementRecursive(selectedId) };
+        const el = found ? found.el : null;
+        if (el) {
+            el.imageWidth = e.target.value;
+            render();
+        }
+    });
+
+    // เมื่อเปลี่ยน Image Fit
+    document.getElementById('propImageFit').addEventListener('change', (e) => {
+        const found = findElementRecursiveWithParent(selectedId) || { el: findElementRecursive(selectedId) };
+        const el = found ? found.el : null;
+        if (el) {
+            el.imageFit = e.target.value;
+            render();
+        }
+    });
+
 </script>

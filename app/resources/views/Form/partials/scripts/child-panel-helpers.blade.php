@@ -81,7 +81,22 @@
             child.falseLabel = 'ไม่ใช่';
         }
         if (type === 'file') child.label = '';
-        if (type === 'image') child.label = '';
+        if (type === 'image') {
+            child.label = '';
+            child.imageFit = 'contain';
+        }
+        if (type === 'video') {
+            child.label = '';
+            child.displayOnly = true;
+            child.videoUrl = '';
+        }
+        if (type === 'image_display') {
+            child.type = 'image';
+            child.label = '';
+            child.displayOnly = true;
+            child.options = [];
+            child.imageFit = 'contain';
+        }
         if (type === 'ranking') child.label = '';
         if (['radio', 'checkbox', 'select', 'multiselect', 'ranking'].includes(type)) child.options = ['ตัวเลือกที่ 1',
             'ตัวเลือกที่ 2'

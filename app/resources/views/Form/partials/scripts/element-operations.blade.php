@@ -81,7 +81,10 @@
             el.falseLabel = 'ไม่ใช่';
         }
         if (type === 'file') el.label = '';
-        if (type === 'image') el.label = '';
+        if (type === 'image') {
+            el.label = '';
+            el.imageFit = 'contain';
+        }
         if (type === 'video') {
             el.label = '';
             el.displayOnly = true;  // เป็นแค่แสดง ไม่ต้องตอบ
@@ -93,6 +96,7 @@
             el.label = '';
             el.displayOnly = true;
             el.options = [];
+            el.imageFit = 'contain';
         }
         if (type === 'ranking') el.label = '';
         if (type === 'paneldynamic') {
@@ -157,7 +161,10 @@
             el.falseLabel = 'ไม่ใช่';
         }
         if (type === 'file') el.label = '';
-        if (type === 'image') el.label = '';
+        if (type === 'image') {
+            el.label = '';
+            el.imageFit = 'contain';
+        }
         if (type === 'video') {
             el.label = '';
             el.displayOnly = true;
@@ -168,6 +175,7 @@
             el.label = '';
             el.displayOnly = true;
             el.options = [];
+            el.imageFit = 'contain';
         }
         if (type === 'ranking') el.label = '';
         if (type === 'paneldynamic') {
@@ -374,12 +382,18 @@
                 });
                 content += `</div>`;
             } else if (el.type === 'image') {
+                // Logic for Width and Fit
+                const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : ''; 
+                let aspectClass = 'aspect-video'; 
+                if (el.imageWidth) aspectClass = ''; 
+                const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
+
                 if (el.displayOnly) {
                     if (el.options && el.options.length) {
                         let imgs = el.options.map((src, i) => `
                     <div class="block">
-                      <div class="aspect-video rounded border overflow-hidden">
-                        <img src="${src}" alt="${el.alt||''}" class="w-full h-full object-cover" />
+                      <div class="${aspectClass} rounded border overflow-hidden" style="${wStyle}">
+                        <img src="${src}" alt="${el.alt||''}" class="w-full h-full ${fitClass}" />
                       </div>
                     </div>
                   `).join('');
@@ -388,15 +402,15 @@
                             `<div class="text-sm text-gray-500 mt-2">${el.caption}</div>`;
                     } else {
                         content +=
-                            `<div class="grid grid-cols-2 gap-4"><div class="aspect-video bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
+                            `<div class="grid grid-cols-2 gap-4"><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${wStyle}"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
                     }
                 } else {
                     if (el.options && el.options.length) {
                         let imgs = el.options.map((src, i) => `
                     <label class="cursor-pointer block">
                       <input type="radio" name="${el.id||el.name}" value="${i}" class="sr-only peer">
-                      <div class="aspect-video rounded border overflow-hidden">
-                        <img src="${src}" alt="${el.alt||''}" class="w-full h-full object-cover" />
+                      <div class="${aspectClass} rounded border overflow-hidden" style="${wStyle}">
+                        <img src="${src}" alt="${el.alt||''}" class="w-full h-full ${fitClass}" />
                       </div>
                     </label>
                   `).join('');
@@ -405,7 +419,7 @@
                             `<div class="text-sm text-gray-500 mt-2">${el.caption}</div>`;
                     } else {
                         content +=
-                            `<div class="grid grid-cols-3 gap-4"><div class="aspect-video bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400"><i data-lucide="image" class="w-6 h-6"></i></div><div class="aspect-video bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
+                            `<div class="grid grid-cols-3 gap-4"><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${wStyle}"><i data-lucide="image" class="w-6 h-6"></i></div><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${wStyle}"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
                     }
                 }
             } else if (el.type === 'video') {

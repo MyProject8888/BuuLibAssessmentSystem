@@ -484,7 +484,7 @@
          * - video: แสดงวิดีโอ YouTube embed
          * - image: แสดงรูปภาพ
          */
-        if (el.displayOnly) {
+        if (el.displayOnly || el.type === 'image_display') {
             if (el.type === 'video') {
                 const embedUrl = toYouTubeEmbed(el.videoUrl);
                 if (embedUrl) {
@@ -492,10 +492,14 @@
                         <iframe src="${embedUrl}" frameborder="0" allowfullscreen class="w-full h-full"></iframe>
                     </div>`;
                 }
-            } else if (el.type === 'image' && el.options && el.options.length) {
+            } else if ((el.type === 'image' || el.type === 'image_display') && el.options && el.options.length) {
+                const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : ''; 
+                // Removed height style and use width style instead.
+                const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
+                
                 html += `<div class="space-y-2">`;
                 el.options.forEach(src => {
-                    html += `<img src="${src}" alt="" class="w-full rounded border">`;
+                    html += `<img src="${src}" alt="" class="rounded border ${fitClass}" style="width:100%; height:auto; ${wStyle}">`;
                 });
                 html += `</div>`;
             }
@@ -611,26 +615,29 @@
                 break;
                 
             case 'file':
-                html += `<div class="file-upload-area relative" id="area-${el.id}" onclick="document.getElementById('file-${el.id}').click()">
-                    <div id="content-${el.id}">
+                html += `<div class="file-upload-area relative border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:bg-gray-50 transition-colors" id="area-${el.id}">
+                    <div id="content-${el.id}" class="pointer-events-none">
                         <i data-lucide="upload-cloud" class="w-8 h-8 mx-auto mb-2 text-gray-400"></i>
                         <p class="text-gray-500" id="filename-${el.id}">คลิกเพื่ออัปโหลดไฟล์</p>
                         <p class="text-xs text-gray-400 mt-1">ไฟล์ขนาดไม่เกิน 20MB</p>
                     </div>
-                    <div id="loading-${el.id}" class="hidden absolute inset-0 flex items-center justify-center bg-white bg-opacity-80">
+                    <div id="loading-${el.id}" class="hidden absolute inset-0 flex items-center justify-center bg-white bg-opacity-80 z-20">
                         <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
                     </div>
-                    <input type="file" id="file-${el.id}" class="hidden" ${el.required ? 'required' : ''} onchange="handleFileUpload(this, '${el.id}')">
+                    <input type="file" id="file-${el.id}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" ${el.required ? 'required' : ''} onchange="handleFileUpload(this, '${el.id}')">
                     <input type="hidden" name="${el.id}" id="input-${el.id}">
                 </div>`;
                 break;
                 
             case 'image':
                 if (el.options && el.options.length) {
+                    const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : '';
+                    const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
+
                     html += `<div class="image-picker-grid">`;
                     el.options.forEach((src, i) => {
-                        html += `<div class="image-option" onclick="selectImage('${el.id}', ${i})" data-image="${el.id}-${i}">
-                            <img src="${src}" alt="Option ${i + 1}">
+                        html += `<div class="image-option" onclick="selectImage('${el.id}', ${i})" data-image="${el.id}-${i}" style="${wStyle}">
+                            <img src="${src}" alt="Option ${i + 1}" class="${fitClass}" style="width:100%; height:100%;">
                         </div>`;
                     });
                     html += `</div>
@@ -675,7 +682,7 @@
                         <div class="space-y-4">`;
                     
                     (el.templateElements || []).forEach((child, ci) => {
-                            if (!child.displayOnly) {
+                            // if (!child.displayOnly) {
                                 // For nested elements, construct unique id based on current panel instance
                                 // format: panelInstanceId_childId
                                 // Since el.id is already the instance ID (because renderPanelElement sets it),
@@ -689,7 +696,7 @@
                                 
                                 // pass the parent's display number so children are numbered like "4.1", "4.2"
                                 html += renderPanelElement(child, childInstanceId, displayNum, ci + 1);
-                        }
+                        // }
                     });
                     
                     html += `</div></div>`;
@@ -847,10 +854,13 @@
 
             case 'image':
                 if (el.options && el.options.length) {
+                    const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : '';
+                    const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
+
                     html += `<div class="image-picker-grid">`;
                     el.options.forEach((src, i) => {
-                        html += `<div class="image-option" onclick="selectImage('${id}', ${i})" data-image="${id}-${i}">
-                            <img src="${src}" alt="Option ${i + 1}">
+                        html += `<div class="image-option" onclick="selectImage('${id}', ${i})" data-image="${id}-${i}" style="${wStyle}">
+                            <img src="${src}" alt="Option ${i + 1}" class="${fitClass}" style="width:100%; height:100%;">
                         </div>`;
                     });
                     html += `</div>

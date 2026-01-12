@@ -200,6 +200,38 @@
                     class="w-full text-sm text-gray-700">
                 {{-- propImagePreview: JavaScript จะสร้าง preview รูปที่นี่ --}}
                 <div id="propImagePreview" class="grid grid-cols-4 gap-2 mt-2"></div>
+                
+                 {{-- NEW: Image Settings --}}
+                 <div class="pt-2 border-t border-gray-100 mt-2 space-y-2">
+                     <label class="block text-xs font-semibold text-gray-700">การแสดงผลรูปภาพ</label>
+                     
+                     <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] text-gray-500">ความกว้าง (px)</label>
+                            <select id="propImageWidth" class="w-full px-2 py-1 text-sm border border-gray-200 rounded">
+                                <option value="">Auto (อัตโนมัติ)</option>
+                                <option value="100">100px</option>
+                                <option value="150">150px</option>
+                                <option value="200">200px</option>
+                                <option value="250">250px</option>
+                                <option value="300">300px</option>
+                                <option value="400">400px</option>
+                                <option value="500">500px</option>
+                                <option value="600">600px</option>
+                                <!-- <option value="800">800px</option>
+                                <option value="1000">1000px</option> -->
+                            </select>
+                        </div>
+                         <div>
+                            <label class="text-[10px] text-gray-500">รูปแบบการจัดวาง</label>
+                            <select id="propImageFit" class="w-full px-2 py-1 text-sm border border-gray-200 rounded">
+                                <option value="cover">เต็มกรอบ (Cover)</option>
+                                <option value="contain">แสดงครบ (Contain)</option>
+                                <option value="fill">ยืดเต็ม (Fill)</option>
+                            </select>
+                        </div>
+                     </div>
+                </div>
             </div>
 
             {{-- ===========================================================================================

@@ -178,8 +178,8 @@
                             <tr class="border-b hover:bg-gray-50 cursor-pointer form-row" data-status="{{ $status }}" data-end="{{ $end ? $end->toIso8601String() : '' }}" onclick="window.location='{{ route('Form.subdashboard', $f->Form_id) }}'">
                                 <td class="px-4 py-2 text-xs">{{ $f->Form_name ?? '-' }}</td>
                                 <td class="px-4 py-2 text-xs">{{ ucfirst($status) }}</td>
-                                <td class="px-4 py-2 text-xs">{{ $start ? $start->format('m/d/Y') : '-' }}</td>
-                                <td class="px-4 py-2 text-xs">{{ $end ? $end->format('m/d/Y') : '-' }}</td>
+                                <td class="px-4 py-2 text-xs">{{ $start ? $start->setTimezone('Asia/Bangkok')->format('d/m/Y H:i') : '-' }}</td>
+                                <td class="px-4 py-2 text-xs">{{ $end ? $end->setTimezone('Asia/Bangkok')->format('d/m/Y H:i') : '-' }}</td>
                                 <td class="px-4 py-2 text-center text-xs">{{ number_format($f->Form_view_count ?? 0) }}</td>
                             </tr>
                         @endforeach

@@ -47,8 +47,7 @@
                         style="background-color: var(--color-primary);">กลับ</a>
                     <a href="{{ isset($formUuid) ? route('Form.users', $formUuid) : route('user.form') }}"
                         class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors inline-flex"
-                        style="background-color: var(--color-primary);"><span
-                            class="material-icons mr-1">person</span> ผู้ทำ</a>
+                        style="background-color: var(--color-primary);"><i data-lucide="user" class="w-4 h-4 mr-1"></i> ผู้ทำ</a>
                     @if($canEdit)
                         @php
                             $uuidForEdit = null;
@@ -62,18 +61,17 @@
                         @if($editUrl)
                             <a href="{{ $editUrl }}"
                                 class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"
-                                style="background-color: var(--color-primary);"><span class="material-icons mr-1">edit</span> แก้ไข</a>
+                                style="background-color: var(--color-primary);"><i data-lucide="pencil" class="w-4 h-4 mr-1"></i> แก้ไข</a>
                         @else
                             <button disabled
                                 class="px-4 py-2 border border-gray-300 rounded-lg font-semibold flex items-center transition-colors opacity-50 cursor-not-allowed"
-                                style="background-color: var(--color-primary);"><span class="material-icons mr-1">edit</span> แก้ไข</button>
+                                style="background-color: var(--color-primary);"><i data-lucide="pencil" class="w-4 h-4 mr-1"></i> แก้ไข</button>
                         @endif
                     @else
                         <button id="editDeniedBtn"
                             class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"
                             style="background-color: var(--color-primary);"
-                            data-current-role="{{ $currentUserRole }}" data-owner-role="{{ $formOwnerRole }}" data-locked-by-responses="{{ $lockedByResponses ? 'true' : 'false' }}"><span
-                                class="material-icons mr-1">edit</span> แก้ไข</button>
+                            data-current-role="{{ $currentUserRole }}" data-owner-role="{{ $formOwnerRole }}" data-locked-by-responses="{{ $lockedByResponses ? 'true' : 'false' }}"><i data-lucide="pencil" class="w-4 h-4 mr-1"></i> แก้ไข</button>
                     @endif
                 </div>
             </div>
@@ -121,8 +119,7 @@
                 </div>
             </div> -->
 
-            {{-- Material Icons CDN --}}
-            <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+            {{-- Lucide icons are already loaded from MainLayout --}}
 
             {{--
         Charts setup (Flowbite + Chart.js)
@@ -221,8 +218,7 @@
                     loadGraph();
                 });
             </script>
-            <!-- SweetAlert2 (CDN fallback) -->
-            <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
             <script>
                 // Handle denied edit clicks and show popup when Admin attempts to edit Super Admin's form
                 document.addEventListener('DOMContentLoaded', function() {
@@ -236,34 +232,89 @@
 
                         // If locked by responses, show the specific message for any role
                         if (lockedByResponses) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'ไม่สามารถแก้ไขได้',
-                                text: 'ไม่สามารถแก้ไขได้ เนื่องจากมีคนทำแบบประเมินแล้ว',
-                                confirmButtonText: 'รับทราบ'
-                            });
+                            showModal('ไม่สามารถแก้ไขได้', 'ไม่สามารถแก้ไขได้ เนื่องจากมีคนทำแบบประเมินแล้ว', 'danger');
                             return;
                         }
 
                         // If current user is Admin and owner is Super Admin -> show blocked popup
                         if (currentRole === 'Admin' && ownerRole === 'Super Admin') {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'ไม่อนุญาต',
-                                text: 'คุณไม่มีสิทธ์การแก้ไขนี้',
-                                confirmButtonText: 'รับทราบ'
-                            });
+                            showModal('ไม่อนุญาต', 'คุณไม่มีสิทธ์การแก้ไขนี้', 'danger');
                             return;
                         }
 
                         // Generic fallback for other denied cases
-                        Swal.fire({
-                            icon: 'warning',
-                            title: 'ไม่สามารถแก้ไข',
-                            text: 'คุณไม่มีสิทธิ์แก้ไขรายการนี้',
-                            confirmButtonText: 'รับทราบ'
+                        showModal('ไม่สามารถแก้ไข', 'คุณไม่มีสิทธิ์แก้ไขรายการนี้', 'warning');
+                    });
+                });
+            </script>
+            
+            <!-- Modal markup: centered popup (used instead of inline alerts) -->
+            <div id="popup-modal" tabindex="-1" class="hidden flex overflow-y-auto overflow-x-hidden fixed inset-0 z-50 items-center justify-center p-4">
+                <div id="popup-backdrop" class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+                <div class="relative p-4 w-full max-w-lg max-h-full z-50">
+                    <div class="relative bg-white border border-default rounded-lg shadow-2xl p-6 md:p-8 ring-1 ring-black/10">
+                            <button type="button" class="absolute top-3 end-2.5 text-body bg-transparent hover:bg-neutral-tertiary hover:text-heading rounded-full text-sm w-9 h-9 inline-flex justify-center items-center" data-modal-hide="popup-modal">
+                                <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 17.94 6M18 18 6.06 6"/></svg>
+                                <span class="sr-only">Close modal</span>
+                            </button>
+                        <div class="p-4 md:p-5 text-center">
+                            <svg class="mx-auto mb-4 text-fg-disabled w-12 h-12" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 13V8m0 8h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                            <h3 id="popup-modal-title" class="mb-4 text-lg font-semibold text-gray-900"></h3>
+                            <p id="popup-modal-message" class="mb-6 text-body text-gray-700"></p>
+                            <div class="flex items-center space-x-4 justify-center">
+                                <button data-modal-hide="popup-modal" type="button" class="text-white bg-red-600 box-border border border-transparent hover:bg-red-700 focus:ring-4 focus:ring-red-300 shadow font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none">
+                                ตกลง
+                                </button>
+                                <button data-modal-hide="popup-modal" type="button" class="text-body bg-neutral-secondary-medium box-border border border-default-medium hover:bg-neutral-tertiary-medium hover:text-heading focus:ring-4 focus:ring-neutral-tertiary shadow font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none">ปิด</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                // Simple modal helper for this view
+                function showModal(title, message, type) {
+                    const modal = document.getElementById('popup-modal');
+                    if (!modal) return;
+                    const backdrop = document.getElementById('popup-backdrop');
+                    const t = document.getElementById('popup-modal-title');
+                    const m = document.getElementById('popup-modal-message');
+                    if (t) t.textContent = title || '';
+                    if (m) m.textContent = message || '';
+
+                    // show
+                    modal.classList.remove('hidden');
+
+                    // trap focus briefly (basic)
+                    const focusable = modal.querySelector('button, [href], input, select, textarea');
+                    if (focusable) focusable.focus();
+
+                    // hide when clicking elements with data-modal-hide
+                    modal.querySelectorAll('[data-modal-hide]').forEach(btn => {
+                        btn.addEventListener('click', function handler() {
+                            modal.classList.add('hidden');
+                            btn.removeEventListener('click', handler);
                         });
                     });
+
+                    // hide when clicking on backdrop
+                    if (backdrop) {
+                        backdrop.addEventListener('click', function handler() {
+                            modal.classList.add('hidden');
+                            backdrop.removeEventListener('click', handler);
+                        });
+                    }
+                }
+            </script>
+            <script>
+                // Initialize Lucide icons
+                document.addEventListener('DOMContentLoaded', function() {
+                    if (typeof lucide !== 'undefined') {
+                        lucide.createIcons();
+                    } else if (typeof window.recreateLucide === 'function') {
+                        window.recreateLucide();
+                    }
                 });
             </script>
         @endsection

@@ -160,8 +160,8 @@
                     <tbody>
                         @foreach($allForms as $f)
                             @php
-                                $start = $f->Form_start_date ? \Carbon\Carbon::parse($f->Form_start_date) : null;
-                                $end = $f->Form_end_date ? \Carbon\Carbon::parse($f->Form_end_date) : null;
+                                $start = $f->Form_start_date;
+                                $end = $f->Form_end_date;
                                 $status = 'unknown';
                                 if ($f->Form_status != 1) {
                                     $status = 'ended';
@@ -178,8 +178,8 @@
                             <tr class="border-b hover:bg-gray-50 cursor-pointer form-row" data-status="{{ $status }}" data-end="{{ $end ? $end->toIso8601String() : '' }}" onclick="window.location='{{ route('Form.subdashboard', $f->Form_id) }}'">
                                 <td class="px-4 py-2 text-xs">{{ $f->Form_name ?? '-' }}</td>
                                 <td class="px-4 py-2 text-xs">{{ ucfirst($status) }}</td>
-                                <td class="px-4 py-2 text-xs">{{ $start ? $start->setTimezone('Asia/Bangkok')->format('d/m/Y H:i') : '-' }}</td>
-                                <td class="px-4 py-2 text-xs">{{ $end ? $end->setTimezone('Asia/Bangkok')->format('d/m/Y H:i') : '-' }}</td>
+                                <td class="px-4 py-2 text-xs">{{ $start ? $start->copy()->setTimezone('Asia/Bangkok')->locale('th')->translatedFormat('j F Y H:i') : '-' }}</td>
+                                <td class="px-4 py-2 text-xs">{{ $end ? $end->copy()->setTimezone('Asia/Bangkok')->locale('th')->translatedFormat('j F Y H:i') : '-' }}</td>
                                 <td class="px-4 py-2 text-center text-xs">{{ number_format($f->Form_view_count ?? 0) }}</td>
                             </tr>
                         @endforeach

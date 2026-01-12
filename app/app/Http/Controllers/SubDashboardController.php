@@ -46,10 +46,15 @@ class SubDashboardController extends Controller
 		}
 
 		// ใช้วันที่ปิด (Form_end_date) เป็นวันที่แสดง และฟอร์แมตให้อ่านง่าย
+		// Form model casts Form_end_date to datetime (Carbon), so use directly
 		$createdDate = null;
-		if ($form && isset($form->Form_end_date)) {
+		if ($form && $form->Form_end_date) {
 			try {
-				$createdDate = Carbon::parse($form->Form_end_date)->format('d/m/Y H:i:s');
+				$createdDate = $form->Form_end_date
+					->copy()
+					->setTimezone('Asia/Bangkok')
+					->locale('th')
+					->translatedFormat('j F Y H:i');
 			} catch (\Exception $e) {
 				$createdDate = (string) $form->Form_end_date;
 			}

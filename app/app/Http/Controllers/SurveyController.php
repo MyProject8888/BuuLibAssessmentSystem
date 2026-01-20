@@ -840,7 +840,7 @@ class SurveyController extends Controller
         } else {
             // ฟอร์มอิสระ → ล้าง context ทิ้งกันพลาด
             session()->forget('enrollment_for_form_' . $form->Form_id);
-            return redirect()->route('rolealert', ['uuid' => $uuid]);
+            // return redirect()->route('rolealert', ['uuid' => $uuid]);
         }
 
         // ถ้าฟิลด์ Form_json มีค่าเป็นอาร์เรย์ ให้ใช้โครงสร้างนั้นเป็นแบบฟอร์ม

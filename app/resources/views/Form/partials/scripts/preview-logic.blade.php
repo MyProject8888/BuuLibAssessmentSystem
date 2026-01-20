@@ -168,19 +168,19 @@
             // primitive controls
             if (el.type === 'text') {
                 div.innerHTML +=
-                    `<input type="text" name="${inputName}" class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500" placeholder="คำตอบของคุณ...">`;
+                    `<input type="text" name="${inputName}" class="form-control" placeholder="คำตอบของคุณ...">`;
             } else if (el.type === 'textarea') {
                 div.innerHTML +=
-                    `<textarea name="${inputName}" class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500" rows="3" placeholder="คำตอบของคุณ..."></textarea>`;
+                    `<textarea name="${inputName}" class="form-control" rows="3" placeholder="คำตอบของคุณ..."></textarea>`;
             } else if (el.type === 'select') {
                 const opts = (el.options || el.choices || []).map(o => `<option value="${o}">${o}</option>`).join('');
                 div.innerHTML +=
-                    `<select name="${inputName}" class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500"><option value="">กรุณาเลือก...</option>${opts}</select>`;
+                    `<select name="${inputName}" class="form-control"><option value="">กรุณาเลือก...</option>${opts}</select>`;
             } else if (el.type === 'multiselect') {
                 // render a multi-select with multiple attribute
                 const mopts = (el.options || el.choices || []).map(o => `<option>${o}</option>`).join('');
                 div.innerHTML +=
-                    `<select name="${inputName}[]" multiple class="w-full border-gray-300 rounded-md shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">${mopts}</select>`;
+                    `<select name="${inputName}[]" multiple class="form-control">${mopts}</select>`;
             } else if (el.type === 'radio') {
                 div.innerHTML += `<div class="space-y-2">` + (el.options || el.choices || []).map(opt => `
                     <label class="flex items-center gap-3 cursor-pointer">

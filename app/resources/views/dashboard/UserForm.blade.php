@@ -1,6 +1,37 @@
 @extends('Layouts.MainLayout')
 @section('content')
     <div class="container mx-auto px-4 py-8">
+        @php
+            // Detect whether this form includes a File Upload question type
+            $hasFileUpload = false;
+            $scanElementsForFile = function ($els) use (&$scanElementsForFile, &$hasFileUpload) {
+                if (!is_array($els)) return;
+                foreach ($els as $el) {
+                    $e = is_array($el) ? $el : (array) $el;
+                    $type = strtolower(trim((string)($e['type'] ?? $e['Type'] ?? '')));
+                    if ($type === 'file' || str_contains($type, 'file') || str_contains($type, 'upload')) {
+                        $hasFileUpload = true;
+                        return;
+                    }
+                    if (!empty($e['templateElements'])) $scanElementsForFile($e['templateElements']);
+                    if (!empty($e['elements'])) $scanElementsForFile($e['elements']);
+                }
+            };
+
+            if (!empty($form) && !empty($form->Form_json)) {
+                $json = $form->Form_json;
+                if (!empty($json['pages']) && is_array($json['pages'])) {
+                    foreach ($json['pages'] as $p) {
+                        $els = $p['elements'] ?? $p['Elements'] ?? [];
+                        $scanElementsForFile($els);
+                        if ($hasFileUpload) break;
+                    }
+                } else {
+                    $els = $json['elements'] ?? [];
+                    $scanElementsForFile($els);
+                }
+            }
+        @endphp
         {{-- Header Section --}}
         <div class="relative flex items-center justify-between mb-6">
             {{-- Back Button (Left) --}}
@@ -66,15 +97,12 @@
             <table class="w-full border-collapse">
                 <thead style="background-color: var(--color-primary);">
                     <tr>
-                        <th class="w-24 px-6 py-4 text-center text-lg font-bold text-gray-900">
-                            ลำดับ
-                        </th>
-                        <th class="px-6 py-4 text-center text-lg font-bold text-gray-900">
-                            รายชื่อผู้ทำแบบประเมิน
-                        </th>
-                        <th class="w-48 px-6 py-4 text-center text-lg font-bold text-gray-900">
-                            วันที่ทำ
-                        </th>
+                        <th class="w-24 px-6 py-4 text-center text-lg font-bold text-gray-900">ลำดับ</th>
+                        <th class="px-6 py-4 text-center text-lg font-bold text-gray-900">รายชื่อผู้ทำแบบประเมิน</th>
+                        <th class="w-48 px-6 py-4 text-center text-lg font-bold text-gray-900">วันที่ทำ</th>
+                        @if($hasFileUpload)
+                            <th class="w-48 px-6 py-4 text-center text-lg font-bold text-gray-900">ไฟล์</th>
+                        @endif
                     </tr>
                 </thead>
 
@@ -86,9 +114,59 @@
                         <tr class="border-b hover:bg-yellow-100" style="background-color: #FFF8DC;" data-name="{{ $response->display_name ?? '' }}" data-date="{{ $responseTime ? $responseTime->format('Y-m-d H:i') : '' }}">
                             <td class="px-6 py-4 text-center font-medium">{{ $index + 1 }}</td>
                             <td class="px-6 py-4 text-center font-medium text-gray-900">{{ $response->display_name ?? '-' }}</td>
-                            <td class="px-6 py-4 text-center">
-                                {{ $responseTime ? $responseTime->locale('th')->translatedFormat('j F Y H:i') : '-' }}
-                            </td>
+                            <td class="px-6 py-4 text-center">{{ $responseTime ? $responseTime->locale('th')->translatedFormat('j F Y H:i') : '-' }}</td>
+                            @if($hasFileUpload)
+                                @php
+                                    // Try to find uploaded file: prefer explicit uploaded_file, then scan answers JSON
+                                    $fileFound = null;
+                                    if (!empty($response->uploaded_file)) {
+                                        $fileFound = $response->uploaded_file;
+                                    } else {
+                                        if (!empty($response->answers) && count($response->answers) > 0) {
+                                            foreach ($response->answers as $ansObj) {
+                                                $ansText = $ansObj->Answer_text ?? null;
+                                                if (!$ansText) continue;
+                                                $decoded = json_decode($ansText, true);
+                                                $searchForFile = function ($val) use (&$searchForFile) {
+                                                    if (is_string($val)) {
+                                                        $lower = strtolower($val);
+                                                        $exts = ['.csv', '.xlsx', '.xls', '.pdf', '.docx', '.doc', '.txt', '.zip'];
+                                                        foreach ($exts as $ext) {
+                                                            if (str_ends_with($lower, $ext)) return $val;
+                                                        }
+                                                        if (str_contains($val, '/storage/') || preg_match('#https?://#', $val)) return $val;
+                                                        return null;
+                                                    }
+                                                    if (is_array($val)) {
+                                                        foreach ($val as $v) {
+                                                            $r = $searchForFile($v);
+                                                            if ($r) return $r;
+                                                        }
+                                                    }
+                                                    return null;
+                                                };
+                                                $fileFound = $searchForFile($decoded);
+                                                if ($fileFound) break;
+                                            }
+                                        }
+                                    }
+                                @endphp
+                                <td class="px-6 py-4 text-center">
+                                    @if($fileFound)
+                                        @php $displayName = basename(parse_url($fileFound, PHP_URL_PATH) ?: $fileFound); @endphp
+                                        <div class="flex flex-col items-center gap-2">
+                                            <div class="flex items-center gap-2 text-gray-700">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h3l2 2h7a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+                                                </svg>
+                                                <span class="text-sm">{{ $displayName }}</span>
+                                            </div>
+                                        </div>
+                                    @else
+                                        -
+                                    @endif
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>

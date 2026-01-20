@@ -117,49 +117,91 @@
                             <td class="px-6 py-4 text-center">{{ $responseTime ? $responseTime->locale('th')->translatedFormat('j F Y H:i') : '-' }}</td>
                             @if($hasFileUpload)
                                 @php
-                                    // Try to find uploaded file: prefer explicit uploaded_file, then scan answers JSON
-                                    $fileFound = null;
+                                    // Collect uploaded files: prefer `uploaded_file`, then scan `answers` JSON deeply
+                                    $filesFound = [];
                                     if (!empty($response->uploaded_file)) {
-                                        $fileFound = $response->uploaded_file;
-                                    } else {
-                                        if (!empty($response->answers) && count($response->answers) > 0) {
-                                            foreach ($response->answers as $ansObj) {
-                                                $ansText = $ansObj->Answer_text ?? null;
-                                                if (!$ansText) continue;
-                                                $decoded = json_decode($ansText, true);
-                                                $searchForFile = function ($val) use (&$searchForFile) {
-                                                    if (is_string($val)) {
-                                                        $lower = strtolower($val);
-                                                        $exts = ['.csv', '.xlsx', '.xls', '.pdf', '.docx', '.doc', '.txt', '.zip'];
-                                                        foreach ($exts as $ext) {
-                                                            if (str_ends_with($lower, $ext)) return $val;
-                                                        }
-                                                        if (str_contains($val, '/storage/') || preg_match('#https?://#', $val)) return $val;
-                                                        return null;
-                                                    }
-                                                    if (is_array($val)) {
-                                                        foreach ($val as $v) {
-                                                            $r = $searchForFile($v);
-                                                            if ($r) return $r;
-                                                        }
-                                                    }
-                                                    return null;
-                                                };
-                                                $fileFound = $searchForFile($decoded);
-                                                if ($fileFound) break;
+                                        $filesFound[] = $response->uploaded_file;
+                                    }
+
+                                    $collectFiles = function ($val) use (&$collectFiles, &$filesFound) {
+                                        if (is_string($val)) {
+                                            $lower = strtolower($val);
+                                            $exts = ['.csv', '.xlsx', '.xls', '.pdf', '.docx', '.doc', '.txt', '.zip'];
+                                            foreach ($exts as $ext) {
+                                                if (str_ends_with($lower, $ext)) {
+                                                    $filesFound[] = $val;
+                                                    return;
+                                                }
                                             }
+                                            if (str_contains($val, '/storage/') || preg_match('#https?://#', $val)) {
+                                                $filesFound[] = $val;
+                                                return;
+                                            }
+                                            return;
+                                        }
+                                        if (is_array($val)) {
+                                            foreach ($val as $v) $collectFiles($v);
+                                        }
+                                    };
+
+                                    if (!empty($response->answers) && count($response->answers) > 0) {
+                                        foreach ($response->answers as $ansObj) {
+                                            $ansText = $ansObj->Answer_text ?? null;
+                                            if (!$ansText) continue;
+                                            $decoded = json_decode($ansText, true);
+                                            $collectFiles($decoded);
                                         }
                                     }
+
+                                    // dedupe and normalize
+                                    $filesFound = array_values(array_unique(array_filter($filesFound)));
                                 @endphp
                                 <td class="px-6 py-4 text-center">
-                                    @if($fileFound)
-                                        @php $displayName = basename(parse_url($fileFound, PHP_URL_PATH) ?: $fileFound); @endphp
-                                        <div class="flex flex-col items-center gap-2">
-                                            <div class="flex items-center gap-2 text-gray-700">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h3l2 2h7a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
-                                                </svg>
-                                                <span class="text-sm">{{ $displayName }}</span>
+                                    @if(!empty($filesFound))
+                                        @php $modalId = 'folder-modal-' . ($response->Response_id ?? $index); @endphp
+                                        <button type="button" class="open-folder-btn group inline-flex items-center justify-center p-2 bg-transparent border-0 rounded-md hover:bg-yellow-200 transition duration-150" data-modal="{{ $modalId }}" aria-label="Open files">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-700 group-hover:text-gray-900 transition-colors duration-150" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h3l2 2h7a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+                                            </svg>
+                                            @if(count($filesFound) > 1)
+                                                <span class="ml-2 text-sm text-gray-600">{{ count($filesFound) }}</span>
+                                            @endif
+                                        </button>
+
+                                        {{-- Modal (hidden) --}}
+                                        <div id="{{ $modalId }}" class="hidden fixed inset-0 z-50 flex items-center justify-center">
+                                            <div class="absolute inset-0 bg-black opacity-50"></div>
+                                            <div class="relative bg-white rounded-lg shadow-lg max-w-lg w-full mx-4 p-4">
+                                                <div class="flex items-center justify-between mb-3">
+                                                    <h3 class="text-lg font-semibold">ไฟล์ที่อัพโหลด</h3>
+                                                    <button type="button" class="close-folder-btn text-gray-600" data-modal-close="{{ $modalId }}">ปิด</button>
+                                                </div>
+                                                <div class="space-y-2">
+                                                    @foreach($filesFound as $f)
+                                                        @php
+                                                            $href = $f;
+                                                            if (!preg_match('#^https?://#', $f) && strpos($f, '/storage/') === false) {
+                                                                $href = asset('storage/' . ltrim($f, '/'));
+                                                            }
+                                                            if (strpos($f, '/storage/') !== false && !preg_match('#^https?://#', $f)) {
+                                                                // convert to absolute URL
+                                                                $href = url($f);
+                                                            }
+                                                            $displayName = basename(parse_url($f, PHP_URL_PATH) ?: $f);
+                                                        @endphp
+                                                        <div class="flex items-center justify-between border p-2 rounded">
+                                                            <div class="flex items-center gap-2">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h3l2 2h7a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+                                                                </svg>
+                                                                <span class="text-sm text-gray-800">{{ $displayName }}</span>
+                                                            </div>
+                                                            <div>
+                                                                <a href="{{ $href }}" target="_blank" rel="noopener" class="px-3 py-1 bg-transparent text-gray-800 border border-gray-200 rounded text-sm hover:bg-gray-100">เปิด/ดาวน์โหลด</a>
+                                                            </div>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
                                             </div>
                                         </div>
                                     @else
@@ -170,7 +212,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="3" class="px-6 py-8 text-center text-gray-500">
+                            <td colspan="{{ $hasFileUpload ? 4 : 3 }}" class="px-6 py-8 text-center text-gray-500">
                                 ยังไม่มีผู้ทำแบบประเมิน
                             </td>
                         </tr>
@@ -221,6 +263,31 @@
                 const orderCell = row.querySelector('td:first-child');
                 if (orderCell) orderCell.textContent = index + 1;
             });
+        });
+
+        // Folder modal open/close handlers
+        document.addEventListener('click', function (e) {
+            const openBtn = e.target.closest('[data-modal]');
+            if (openBtn) {
+                const id = openBtn.getAttribute('data-modal');
+                const modal = document.getElementById(id);
+                if (modal) modal.classList.remove('hidden');
+                return;
+            }
+
+            const closeBtn = e.target.closest('[data-modal-close]');
+            if (closeBtn) {
+                const id = closeBtn.getAttribute('data-modal-close');
+                const modal = document.getElementById(id);
+                if (modal) modal.classList.add('hidden');
+                return;
+            }
+
+            // click outside modal content closes it
+            if (e.target.classList && e.target.classList.contains('fixed') && e.target.classList.contains('inset-0')) {
+                // assume this is overlay container; hide it
+                e.target.classList.add('hidden');
+            }
         });
     </script>
 @endsection

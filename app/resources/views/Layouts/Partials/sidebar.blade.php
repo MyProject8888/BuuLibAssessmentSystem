@@ -49,8 +49,8 @@
 
         @if(auth()->check() && optional(auth()->user()->role)->Role_name === 'Super Admin')
         <a href="{{ route('users') }}"
-            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ request()->routeIs('users') ? 'text-black font-bold border-yellow-500' : '' }}"
-            style="{{ request()->routeIs('users') ? 'background-color: var(--color-primary);' : 'background-color: var(--color-cream);' }}">
+            class="sidebar-nav-link flex items-center px-4 py-3 text-gray-700 rounded-lg border border-gray-300 hover:bg-yellow-100 transition-colors {{ (request()->routeIs('users') || request()->routeIs('users.*')) ? 'text-black font-bold border-yellow-500' : '' }}"
+            style="{{ (request()->routeIs('users') || request()->routeIs('users.*')) ? 'background-color: var(--color-primary);' : 'background-color: var(--color-cream);' }}">
 
             <i data-lucide="users" class="w-5 h-5 mr-3 flex-shrink-0"></i>
 

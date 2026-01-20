@@ -177,8 +177,9 @@ function showToggleStatusModal(userName, willActivate) {
 
         userBox.style.backgroundColor = '#f0fdf4';
         userBox.style.borderColor = '#bbf7d0';
-        userIcon.className = 'w-5 h-5 text-green-500';
-        userNameEl.className = 'font-semibold text-green-700';
+        userIcon.style.color = '#22c55e'; // สีเขียว
+        userNameEl.style.color = '#15803d';
+        userNameEl.className = 'font-semibold';
 
         description.textContent = 'ผู้ใช้จะสามารถเข้าสู่ระบบได้';
 
@@ -197,8 +198,9 @@ function showToggleStatusModal(userName, willActivate) {
 
         userBox.style.backgroundColor = '#fef2f2';
         userBox.style.borderColor = '#fecaca';
-        userIcon.className = 'w-5 h-5 text-red-500';
-        userNameEl.className = 'font-semibold text-red-700';
+        userIcon.style.color = '#ef4444'; // สีแดง
+        userNameEl.style.color = '#b91c1c';
+        userNameEl.className = 'font-semibold';
 
         description.textContent = 'ผู้ใช้จะไม่สามารถเข้าสู่ระบบได้';
 

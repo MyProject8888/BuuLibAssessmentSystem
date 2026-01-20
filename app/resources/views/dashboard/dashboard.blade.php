@@ -31,12 +31,21 @@
                 <p class="text-blue-200 text-sm">เลือกช่วงเวลาเพื่อดูข้อมูลแบบประเมิน</p>
             </div>
             <div class="flex items-center gap-4 mt-4 md:mt-0">
-                <div class="flex items-center bg-white rounded-md px-3 py-2 w-36 sm:w-40 md:w-48">
-                    <input type="date" class="w-full text-gray-700 bg-transparent border-none focus:ring-0 p-0 text-sm">
+                <!-- Move search to the front -->
+                <div class="mr-4 w-full md:w-64 lg:w-80 order-first md:order-none">
+                    <div class="relative">
+                        <input id="formsSearchInput" type="search" autocomplete="off" placeholder="ค้นหา ชื่อแบบฟอร์ม" class="w-full pl-3 pr-9 py-2 rounded-md border border-gray-200 bg-white text-gray-800 text-sm focus:outline-none focus:ring-1 focus:ring-blue-300" />
+                        <button id="clearSearchBtn" class="absolute right-1 top-1/2 -translate-y-1/2 text-gray-500 text-sm px-2">✕</button>
+                    </div>
                 </div>
-                <span class="font-bold text-lg">ถึง</span>
-                <div class="flex items-center bg-white rounded-md px-3 py-2 w-36 sm:w-40 md:w-48">
-                    <input type="date" class="w-full text-gray-700 bg-transparent border-none focus:ring-0 p-0 text-sm">
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center bg-white rounded-md px-3 py-2 w-36 sm:w-40 md:w-48">
+                        <input id="dateFrom" type="date" class="w-full text-gray-700 bg-transparent border-none focus:ring-0 p-0 text-sm">
+                    </div>
+                    <span class="font-bold text-lg">ถึง</span>
+                    <div class="flex items-center bg-white rounded-md px-3 py-2 w-36 sm:w-40 md:w-48">
+                        <input id="dateTo" type="date" class="w-full text-gray-700 bg-transparent border-none focus:ring-0 p-0 text-sm">
+                    </div>
                 </div>
             </div>
         </div>
@@ -150,19 +159,25 @@
                 <table id="formsTable" class="w-full text-sm text-gray-800 border-collapse">
                     <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
                         <tr>
-                            <th class="px-4 py-2 text-left font-bold text-xs">ชื่อ แบบประเมิน</th>
+                            <th class="px-4 py-2 text-left font-bold text-xs">
+                                <div class="flex items-center gap-2">
+                                    ชื่อ แบบประเมิน
+                                    <button id="sortRespondentsBtn" class="text-xs text-gray-700" title="Sort by respondents">⇅</button>
+                                </div>
+                            </th>
+                            <th class="px-4 py-2 text-left font-bold text-xs">ผู้ตอบ</th>
                             <th class="px-4 py-2 text-left font-bold text-xs">สถานะ</th>
                             <th class="px-4 py-2 text-left font-bold text-xs">วันที่เริ่ม</th>
                             <th class="px-4 py-2 text-left font-bold text-xs">วันที่สิ้นสุด</th>
-                            <th class="w-20 px-4 py-2 text-center font-bold text-xs">จำนวน</th>
+                            
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($allForms as $f)
                             @php
-                                $start = $f->Form_start_date;
-                                $end = $f->Form_end_date;
-                                $status = 'unknown';
+                                    $start = $f->Form_start_date;
+                                    $end = $f->Form_end_date;
+                                    $status = 'unknown';
                                 if ($f->Form_status != 1) {
                                     $status = 'ended';
                                 } else {
@@ -174,13 +189,32 @@
                                         $status = 'active';
                                     }
                                 }
+                                    // Prepare Thai Buddhist Era display for dates
+                                    $startDisplay = '-';
+                                    $endDisplay = '-';
+                                    if ($start) {
+                                        try {
+                                            $s = $start->copy()->setTimezone('Asia/Bangkok');
+                                            $startDisplay = $s->locale('th')->translatedFormat('j F') . ' ' . ($s->year + 543) . ' ' . $s->format('H:i');
+                                        } catch (\Exception $e) {
+                                            $startDisplay = (string) $start;
+                                        }
+                                    }
+                                    if ($end) {
+                                        try {
+                                            $e = $end->copy()->setTimezone('Asia/Bangkok');
+                                            $endDisplay = $e->locale('th')->translatedFormat('j F') . ' ' . ($e->year + 543) . ' ' . $e->format('H:i');
+                                        } catch (\Exception $e) {
+                                            $endDisplay = (string) $end;
+                                        }
+                                    }
                             @endphp
-                            <tr class="border-b hover:bg-gray-50 cursor-pointer form-row" data-status="{{ $status }}" data-end="{{ $end ? $end->toIso8601String() : '' }}" onclick="window.location='{{ route('Form.subdashboard', $f->Form_id) }}'">
-                                <td class="px-4 py-2 text-xs">{{ $f->Form_name ?? '-' }}</td>
-                                <td class="px-4 py-2 text-xs">{{ ucfirst($status) }}</td>
-                                <td class="px-4 py-2 text-xs">{{ $start ? $start->copy()->setTimezone('Asia/Bangkok')->locale('th')->translatedFormat('j F Y H:i') : '-' }}</td>
-                                <td class="px-4 py-2 text-xs">{{ $end ? $end->copy()->setTimezone('Asia/Bangkok')->locale('th')->translatedFormat('j F Y H:i') : '-' }}</td>
-                                <td class="px-4 py-2 text-center text-xs">{{ number_format($f->Form_view_count ?? 0) }}</td>
+                                <tr class="border-b hover:bg-gray-50 cursor-pointer form-row" data-status="{{ $status }}" data-start="{{ $start ? $start->toIso8601String() : '' }}" data-end="{{ $end ? $end->toIso8601String() : '' }}" data-form-id="{{ $f->Form_id }}" data-respondents="0" onclick="window.location='{{ route('Form.subdashboard', $f->Form_id) }}'">
+                                    <td class="px-4 py-2 text-xs">{{ $f->Form_name ?? '-' }}</td>
+                                    <td class="px-4 py-2 text-xs respondents-cell">-</td>
+                                    <td class="px-4 py-2 text-xs">{{ ucfirst($status) }}</td>
+                                    <td class="px-4 py-2 text-xs">{{ $startDisplay }}</td>
+                                    <td class="px-4 py-2 text-xs">{{ $endDisplay }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -218,54 +252,185 @@
         });
     </script>
     <script>
-        // Cards -> table filtering
+        // Poll endpoint to update respondent counts in real-time
+        document.addEventListener('DOMContentLoaded', function () {
+            const endpoint = '{{ route('dashboard.formResponses') }}';
+            const pollInterval = 10000; // 10s
+
+            function updateCounts(data) {
+                document.querySelectorAll('.form-row').forEach(row => {
+                    const id = row.getAttribute('data-form-id');
+                    const cell = row.querySelector('.respondents-cell');
+                    const val = (data && data[id]) ? data[id] : 0;
+                    if (cell) {
+                        cell.textContent = Number(val).toLocaleString();
+                    }
+                    row.setAttribute('data-respondents', val);
+                });
+            }
+
+            async function fetchCounts() {
+                try {
+                    const res = await fetch(endpoint, { credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const json = await res.json();
+                    updateCounts(json);
+                    // Auto-sort after updating counts according to current sort direction
+                    applyRespondentSort();
+                } catch (e) {
+                    console.error('Failed to fetch respondent counts', e);
+                }
+            }
+
+            // initial fetch and periodic polling
+            fetchCounts();
+            setInterval(fetchCounts, pollInterval);
+
+            // Sorting by respondents (primary priority). Default: desc (most -> least)
+            const sortBtn = document.getElementById('sortRespondentsBtn');
+            let respondentsDesc = true; // default: มากไปน้อย
+
+            function applyRespondentSort() {
+                const tbody = document.querySelector('#formsTable tbody');
+                if (!tbody) return;
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                rows.sort((a, b) => {
+                    const ra = Number(a.getAttribute('data-respondents') || 0);
+                    const rb = Number(b.getAttribute('data-respondents') || 0);
+                    if (ra === rb) {
+                        // tie-breaker: name
+                        return a.querySelector('td').textContent.trim().localeCompare(b.querySelector('td').textContent.trim(), 'th');
+                    }
+                    return respondentsDesc ? (rb - ra) : (ra - rb);
+                });
+                rows.forEach(r => tbody.appendChild(r));
+            }
+
+            if (sortBtn) {
+                sortBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    respondentsDesc = !respondentsDesc;
+                    applyRespondentSort();
+                });
+            }
+        });
+    </script>
+    <script>
+        // Cards + Search -> combined table filtering
         document.addEventListener('DOMContentLoaded', function () {
             const cards = document.querySelectorAll('.filter-card');
-            const rows = document.querySelectorAll('.form-row');
-            const nowTs = new Date().getTime();
+            const rows = Array.from(document.querySelectorAll('.form-row'));
+            const searchInput = document.getElementById('formsSearchInput');
+            const clearBtn = document.getElementById('clearSearchBtn');
+
+            let currentCardFilter = 'all';
+            let searchTerm = '';
 
             function clearActive() {
                 cards.forEach(c => c.classList.remove('ring-2', 'ring-offset-2', 'ring-blue-200'));
             }
 
-            function showFilter(filter) {
+            function applyFilters() {
+                const dateFromInput = document.getElementById('dateFrom');
+                const dateToInput = document.getElementById('dateTo');
+                const dateFromVal = dateFromInput && dateFromInput.value ? new Date(dateFromInput.value) : null;
+                const dateToVal = dateToInput && dateToInput.value ? new Date(dateToInput.value) : null;
+
                 rows.forEach(row => {
                     const status = row.getAttribute('data-status');
+                    const startIso = row.getAttribute('data-start');
                     const endIso = row.getAttribute('data-end');
-                    let show = false;
-                    if (filter === 'all') show = true;
-                    else if (filter === 'active') show = (status === 'active');
-                    else if (filter === 'pending') show = (status === 'pending');
-                    else if (filter === 'ended') show = (status === 'ended');
-                    else if (filter === 'notify') {
-                        // notify = forms closing within 24 hours (<=24h && >0)
+
+                    let statusMatch = false;
+                    if (currentCardFilter === 'all') statusMatch = true;
+                    else if (currentCardFilter === 'active') statusMatch = (status === 'active');
+                    else if (currentCardFilter === 'pending') statusMatch = (status === 'pending');
+                    else if (currentCardFilter === 'ended') statusMatch = (status === 'ended');
+                    else if (currentCardFilter === 'notify') {
                         if (endIso) {
                             const endTs = new Date(endIso).getTime();
                             const diff = (endTs - Date.now())/1000; // seconds
-                            show = diff > 0 && diff <= 24*3600;
-                        } else show = false;
+                            statusMatch = diff > 0 && diff <= 24*3600;
+                        } else statusMatch = false;
                     }
 
-                    row.style.display = show ? '' : 'none';
+                    // Date range filter: include rows whose form period overlaps selected range
+                    let dateMatch = true;
+                    if (dateFromVal || dateToVal) {
+                        const rowStart = startIso ? new Date(startIso) : null;
+                        const rowEnd = endIso ? new Date(endIso) : null;
+
+                        // treat missing start as -Infinity, missing end as +Infinity
+                        const rowStartTs = rowStart ? rowStart.getTime() : -Infinity;
+                        const rowEndTs = rowEnd ? rowEnd.getTime() : Infinity;
+
+                        const fromTs = dateFromVal ? dateFromVal.getTime() : -Infinity;
+                        // set to end of day for dateTo to include the whole day
+                        const toTs = dateToVal ? (new Date(dateToVal.getFullYear(), dateToVal.getMonth(), dateToVal.getDate(), 23, 59, 59)).getTime() : Infinity;
+
+                        // Overlap if rowEnd >= from && rowStart <= to
+                        dateMatch = (rowEndTs >= fromTs) && (rowStartTs <= toTs);
+                    }
+
+                    const name = (row.querySelector('td') && row.querySelector('td').textContent || '').trim().toLowerCase();
+                    const searchMatch = !searchTerm || name.indexOf(searchTerm) !== -1;
+
+                    row.style.display = (statusMatch && searchMatch && dateMatch) ? '' : 'none';
                 });
             }
 
-            // Attach click handlers
+            // Attach click handlers for cards
             cards.forEach(card => {
                 card.addEventListener('click', function () {
                     const f = this.getAttribute('data-filter') || 'all';
+                    currentCardFilter = f;
                     clearActive();
                     this.classList.add('ring-2', 'ring-offset-2', 'ring-blue-200');
-                    showFilter(f);
+                    applyFilters();
                 });
             });
 
-            // initial: show all
+            // Search input
+            if (searchInput) {
+                searchInput.addEventListener('input', function (e) {
+                    searchTerm = this.value.trim().toLowerCase();
+                    applyFilters();
+                });
+                // Keep text when pressing Enter; prevent accidental form submission
+                searchInput.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        // keep cursor and value; explicitly re-apply filters
+                        searchTerm = this.value.trim().toLowerCase();
+                        applyFilters();
+                    }
+                });
+                // Also trigger filter on page load if input has value
+                if (searchInput.value && searchInput.value.trim() !== '') {
+                    searchTerm = searchInput.value.trim().toLowerCase();
+                }
+            }
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    if (searchInput) searchInput.value = '';
+                    searchTerm = '';
+                    applyFilters();
+                });
+            }
+
+            // Date inputs: apply filters when changed
+            const dateFrom = document.getElementById('dateFrom');
+            const dateTo = document.getElementById('dateTo');
+            if (dateFrom) dateFrom.addEventListener('change', applyFilters);
+            if (dateTo) dateTo.addEventListener('change', applyFilters);
+
+            // initial: set default card active and apply filters
             const defaultCard = document.querySelector('.filter-card[data-filter="all"]');
             if (defaultCard) {
                 defaultCard.classList.add('ring-2', 'ring-offset-2', 'ring-blue-200');
             }
-            showFilter('all');
+            applyFilters();
         });
     </script>
     <style>
@@ -291,32 +456,51 @@
         }
         /* Responsive improvements for desktop: keep table layout, truncate long cells and allow horizontal scroll when needed */
         .responsive-table-container {
+            /* Allow horizontal scrolling inside the container to avoid page-level overflow */
             overflow-y: auto;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
-            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
         }
-        /* Use fixed table layout so columns respect max-widths and don't force the page wider */
+
+        /* Use fixed table layout so columns are predictable and do not force the page wider
+           Define column widths in percentages so the table adapts to desktop widths */
         #formsTable {
             table-layout: fixed;
             width: 100%;
+            min-width: 680px; /* allow some horizontal scroll on very small screens */
         }
+
         #formsTable th,
         #formsTable td {
             overflow: hidden;
             text-overflow: ellipsis;
-            white-space: nowrap;
+            padding: 0.35rem 0.6rem; /* reduce horizontal padding to tighten columns */
         }
-        /* Allow the first column (name) to be slightly wider on desktop */
+
+        /* Reduce gap specifically between first (name) and second (respondents) columns */
+        #formsTable th:first-child, #formsTable td:first-child { padding-right: 0.4rem; }
+        #formsTable th:nth-child(2), #formsTable td:nth-child(2) { padding-left: 0.25rem; text-align: left; }
+
+        /* Column width distribution for desktop/tablet */
         @media (min-width: 768px) {
-            #formsTable td:first-child, #formsTable th:first-child {
-                max-width: 420px;
+            #formsTable th:first-child, #formsTable td:first-child { width: 50%; }
+            #formsTable th:nth-child(2), #formsTable td:nth-child(2) { width: 12%; }
+            #formsTable th:nth-child(3), #formsTable td:nth-child(3) { width: 12%; }
+            #formsTable th:nth-child(4), #formsTable td:nth-child(4) { width: 13%; }
+            #formsTable th:nth-child(5), #formsTable td:nth-child(5) { width: 13%; }
+            #formsTable th, #formsTable td { white-space: nowrap; }
+        }
+
+        /* On small screens allow wrapping and horizontal scroll as needed */
+        @media (max-width: 767px) {
+            #formsTable {
+                table-layout: auto;
             }
-            #formsTable td:nth-child(2), #formsTable th:nth-child(2) {
-                max-width: 140px;
-            }
-            #formsTable td:nth-child(5), #formsTable th:nth-child(5) {
-                max-width: 110px;
+            #formsTable th, #formsTable td {
+                white-space: normal;
+                word-break: break-word;
             }
         }
     </style>

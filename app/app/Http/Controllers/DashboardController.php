@@ -379,4 +379,18 @@ class DashboardController extends Controller
 
         return response()->json($topForms);
     }
+
+    /**
+     * Return a JSON map of Form_id => responses_count for all forms.
+     * Used by the frontend to poll live respondent counts.
+     */
+    public function formResponsesJson()
+    {
+        $counts = \App\Models\Response::select('Form_id', DB::raw('COUNT(Response.Response_id) as responses_count'))
+            ->groupBy('Form_id')
+            ->get()
+            ->pluck('responses_count', 'Form_id');
+
+        return response()->json($counts);
+    }
 }

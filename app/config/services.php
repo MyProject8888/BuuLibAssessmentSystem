@@ -13,6 +13,9 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
+    'tms' => [
+        'url' => env('TMS_URL', 'https://ams.example.com'),
+    ],
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),

@@ -28,13 +28,13 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * SurveyController - คอนโทรลเลอร์หลักสำหรับจัดการแบบฟอร์ม/แบบประเมิน
- * 
+ *
  * คืออะไร: คลาสนี้ทำหน้าที่เป็นสมองในการควบคุมการทำงานของระบบแบบฟอร์ม
  *          รับคำสั่งจากผู้ใช้ผ่าน HTTP Request แล้วประมวลผลและส่งข้อมูลกลับไป
- * 
- * ทำไม: แยกโค้ดที่จัดการ business logic ออกจาก view (หน้าแสดงผล) 
+ *
+ * ทำไม: แยกโค้ดที่จัดการ business logic ออกจาก view (หน้าแสดงผล)
  *       ทำให้โค้ดเป็นระเบียบและบำรุงรักษางได้ง่าย (MVC Pattern)
- * 
+ *
  * หน้าที่หลัก:
  * - สร้างแบบฟอร์มใหม่ (create, store)
  * - แสดงรายการแบบฟอร์ม (list)
@@ -154,7 +154,7 @@ class SurveyController extends Controller
                 'closedByTime' => false,
             ];
         }
-        
+
         try {
             $participantsCount = ResponseModel::where('Form_id', $form->Form_id)->count();
         } catch (\Exception $e) {
@@ -794,6 +794,54 @@ class SurveyController extends Controller
             Log::warning('Failed to check existing responses for redirection: ' . $e->getMessage());
         }
 
+        // การตรวจสอบว่ามากจากระบบอบรมอีกครั้ง
+        if (!empty($form->course)) {
+            $dataString = $request->query('data');
+            $signed = $request->query('sig');
+            $secret = env('CROSS_SYSTEM_SECRET');
+            [$enrollmentId] = explode('|', $dataString);
+            $myCalcSig = hash_hmac('sha256', $dataString, $secret);
+            if (!is_string($signed)) {
+                abort(403, 'Missing or invalid signature');
+            }
+
+            if (!hash_equals($myCalcSig, $signed)) {
+                abort(403, 'Failed to Check Link is Something Wrong');
+            }
+            /** @var \Illuminate\Http\Client\Response $res */
+
+            $res = Http::withHeaders([
+                'X-SERVICE-SIGNATURE' => hash_hmac(
+                    'sha256',
+                    $enrollmentId,
+                    env('CROSS_SYSTEM_SECRET')
+                )
+            ])->get(
+                config('services.tms.url') . '/status/check',
+                ['enrollment_id' => $enrollmentId]
+            );
+            if ($res === null || !$res->successful()) {
+                abort($res->status(), 'Training system error ' . $res['msg']);
+            }
+
+            $status = $res->json();
+
+            if (!$status['success']) {
+                abort(403, 'Enrollment : ' . $status['msg']);
+            }
+            // ทำไปแล้ว
+            if ($status['evaluated']) {
+                return redirect()->route('accept', ['uuid' => $uuid]);
+            }
+
+            session([
+                'enrollment_for_form_' . $form->Form_id => $enrollmentId // จะได้ session(['enrollment_for_form_10' => 1001,'enrollment_for_form_20' => 2002,]);
+            ]);
+        } else {
+            // ฟอร์มอิสระ → ล้าง context ทิ้งกันพลาด
+            session()->forget('enrollment_for_form_' . $form->Form_id);
+        }
+
         // ถ้าฟิลด์ Form_json มีค่าเป็นอาร์เรย์ ให้ใช้โครงสร้างนั้นเป็นแบบฟอร์ม
         // ถ้าไม่มี ให้สร้างโครงสร้างพื้นฐานแบบง่ายเพื่อให้หน้า take ทำงานได้
         $json = $form->Form_json;
@@ -825,6 +873,10 @@ class SurveyController extends Controller
         $form = $this->currentForm ?: Form::where('Form_uuid', $uuid)->first();
         $payload = $request->json()->all() ?: $request->all();
         $answers = $payload['answers'] ?? $payload['responses'] ?? [];
+        $enrollmentId = session('enrollment_for_form_' . $form->Form_id);
+        if (!empty($form->course) && !$enrollmentId) {
+            abort(403, 'Enrollment is required for this form');
+        }
 
         // กำหนดผู้ตอบ: ถ้าผู้ใช้ล็อกอิน ใช้ id ของผู้ใช้ หากเป็น guest สร้างตัวระบุชั่วคราว
         // คืออะไร: ไม่สร้างหรือใช้บัญชี guest ที่ถาวร แต่เก็บสตริงชั่วคราวเพื่อผูกคำตอบกับ session/guest
@@ -870,7 +922,36 @@ class SurveyController extends Controller
                 'Time' => now(),
                 'guest_identifier' => $guestIdentifier ?? null,
                 'ip_address' => $request->ip(),
+                'enroll' => $enrollmentId
             ]);
+
+            // แจ้งระบบอบรมเมื่อมีการส่งคำตอบสำเร็จ
+            if ($enrollmentId) {
+                /** @var \Illuminate\Http\Client\Response $res */
+                // update status Evaluated
+                $res = Http::withHeaders([
+                    'X-SERVICE-SIGNATURE' => hash_hmac(
+                        'sha256',
+                        $enrollmentId,
+                        env('CROSS_SYSTEM_SECRET')
+                    )
+                ])->post(
+                    config('services.tms.url') . '/api/update-status-evaluate',
+                    ['enrollmentId' => $enrollmentId]
+                );
+                // เช็คสถานะ
+                if ($res->json('error')) {
+                    $acceptUrl = route('accept', ['uuid' => $uuid]);
+                    return response()->json([
+                        'response_id' => $response->Response_id,
+                        'accept_url' => $acceptUrl
+                    ], 201);
+                }
+
+                if (!$res->ok()) {
+                    throw new \Exception('Training system update failed: ' . $res);
+                }
+            }
 
             $collected = [];
             foreach ($answers as $ans) {

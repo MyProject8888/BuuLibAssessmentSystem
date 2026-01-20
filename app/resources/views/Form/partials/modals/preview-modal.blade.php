@@ -21,6 +21,61 @@
 
 {{-- Preview Modal - หน้าต่างดูตัวอย่าง --}}
 <div id="previewModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm p-4 sm:p-6">
+    <style>
+        /* Shared Form Styles for Preview Modal */
+        .form-control {
+            display: block;
+            width: 100%;
+            padding: 0.625rem 0.75rem;
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #1f2937; /* gray-800 */
+            background-color: #fff;
+            background-clip: padding-box;
+            border: 1px solid #d1d5db; /* gray-300 */
+            border-radius: 0.5rem; /* rounded-lg */
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+            appearance: none;
+        }
+
+        select.form-control:not([multiple]) {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+        }
+
+        .form-control:focus {
+            border-color: #2563eb; /* blue-600 */
+            outline: 0;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); /* blue-600/10 */
+        }
+        
+        .form-control[multiple] {
+            height: auto;
+            min-height: 120px;
+            padding: 0.5rem;
+            background-image: none;
+        }
+        
+        .form-control[multiple] option {
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            margin-bottom: 2px;
+            cursor: pointer;
+        }
+        
+        .form-control[multiple] option:checked {
+            background-color: #eff6ff !important;
+            color: #1d4ed8 !important;
+            font-weight: 500;
+        }
+
+        .form-control[multiple] option:hover {
+            background-color: #f3f4f6;
+        }
+    </style>
     <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden mx-2 sm:mx-0">
         {{-- หัว Modal --}}
         <div class="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">

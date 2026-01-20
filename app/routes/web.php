@@ -75,6 +75,7 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         // Dashboard Routes
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/dashboard/top-forms', [DashboardController::class, 'topFormsJson'])->name('dashboard.topForms');
+        Route::get('/dashboard/form-responses', [DashboardController::class, 'formResponsesJson'])->name('dashboard.formResponses');
         Route::get('/subdashboard', [SubDashboardController::class, 'index'])->name('subdashdashboard');
 
         // Form management (builder + save)

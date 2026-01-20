@@ -155,7 +155,7 @@
         {{-- Forms Table (Default: all forms). Click cards above to filter this table. --}}
         <div class="bg-white rounded-lg shadow-md border border-gray-100 p-4">
             <h3 class="text-lg font-medium text-gray-800 mb-3">รายการแบบประเมิน</h3>
-            <div class="table-scroll rounded-lg responsive-table-container" style="max-height:400px;">
+            <div class="table-scroll rounded-lg responsive-table-container" style="max-height:320px;">
                 <table id="formsTable" class="w-full text-sm text-gray-800 border-collapse">
                     <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
                         <tr>

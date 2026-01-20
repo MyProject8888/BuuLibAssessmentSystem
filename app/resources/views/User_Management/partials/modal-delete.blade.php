@@ -158,3 +158,71 @@
         </div>
     </div>
 </div>
+
+{{-- ====================================================================================== --}}
+{{-- Toggle Status Confirm Modal: ยืนยันการเปลี่ยนสถานะผู้ใช้                              --}}
+{{-- ====================================================================================== --}}
+
+{{-- Backdrop: พื้นหลังสีดำโปร่งแสง คลิกเพื่อปิด modal --}}
+<div id="toggleStatusBackdrop" class="hidden fixed inset-0 cursor-pointer"
+    style="z-index: 10000; background-color: rgba(0, 0, 0, 0.6);" onclick="closeToggleStatusModal()"></div>
+
+{{-- Toggle Status Confirm Modal --}}
+<div id="toggleStatusModal" class="hidden fixed inset-0 flex items-center justify-center p-4 pointer-events-none"
+    style="z-index: 10001;">
+    {{-- Modal Card: กล่องขาวตรงกลาง --}}
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden transform transition-all pointer-events-auto"
+        onclick="event.stopPropagation()">
+        {{-- Header: พื้นหลังไล่สี (จะเปลี่ยนตามสถานะ) --}}
+        <div id="toggleStatusHeader" class="bg-gradient-to-r from-green-500 to-green-600 px-6 py-8 text-center relative">
+            {{-- ไอคอนสำหรับเปิดใช้งาน (สีเขียว) --}}
+            <div id="toggleIconActivate" class="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg">
+                <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            {{-- ไอคอนสำหรับปิดใช้งาน (สีแดง) - ซ่อนไว้ก่อน --}}
+            <div id="toggleIconDeactivate" class="hidden mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg">
+                <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                </svg>
+            </div>
+            {{-- หัวข้อ (จะเปลี่ยนตามสถานะ) --}}
+            <h3 id="toggleStatusTitle" class="text-white text-xl font-bold">ยืนยันการเปิดใช้งาน</h3>
+        </div>
+
+        {{-- Content: เนื้อหาคำถามยืนยัน --}}
+        <div class="px-6 py-6">
+            <div class="text-center">
+                <p id="toggleStatusMessage" class="text-gray-600 mb-4">คุณต้องการเปิดใช้งานผู้ใช้นี้หรือไม่?</p>
+                {{-- กล่องแสดงชื่อผู้ใช้ --}}
+                <div id="toggleUserBox" class="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                    <div class="flex items-center justify-center gap-2">
+                        {{-- ไอคอนผู้ใช้ --}}
+                        <svg id="toggleUserIcon" class="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 14 18">
+                            <path d="M7 9a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm2 1H5a5.006 5.006 0 0 0-5 5v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2a5.006 5.006 0 0 0-5-5Z"/>
+                        </svg>
+                        {{-- ชื่อผู้ใช้ (จะถูกเติมค่าจาก JS) --}}
+                        <span id="toggleUserName" class="font-semibold text-green-700"></span>
+                    </div>
+                </div>
+                {{-- ข้อความสถานะ --}}
+                <p id="toggleStatusDescription" class="text-sm text-gray-500">ผู้ใช้จะสามารถเข้าสู่ระบบได้</p>
+            </div>
+        </div>
+
+        {{-- Footer: ปุ่มยกเลิกและยืนยัน --}}
+        <div class="px-6 pb-6 flex justify-center gap-3">
+            {{-- ปุ่มยกเลิก --}}
+            <button type="button" onclick="closeToggleStatusModal()"
+                class="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-colors">
+                ยกเลิก
+            </button>
+            {{-- ปุ่มยืนยัน (เรียก JS function) --}}
+            <button type="button" id="confirmToggleStatusBtn" onclick="confirmToggleStatus()"
+                class="px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors">
+                ยืนยันเปิดใช้งาน
+            </button>
+        </div>
+    </div>
+</div>

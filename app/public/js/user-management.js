@@ -118,22 +118,158 @@ function closeJsAlert() {
 // Status Toggle Functions
 // ========================================
 
+// เก็บข้อมูล toggle ที่กำลังจะทำ
+let pendingToggle = {
+    checkbox: null,
+    userId: null,
+    userName: null,
+    willActivate: false
+};
+
 /**
  * confirmToggle:
- * - แสดง confirm dialog ก่อนเปลี่ยนสถานะผู้ใช้
+ * - แสดง modal ยืนยันก่อนเปลี่ยนสถานะผู้ใช้
  * - ถ้าผู้ใช้กดยืนยัน จะเรียก toggleUserStatus()
  * - ถ้ายกเลิก จะ revert checkbox กลับเป็นสถานะเดิม
  */
 function confirmToggle(checkbox, userId) {
     const willActivate = checkbox.checked;
-    const actionText = willActivate ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
-    const confirmMsg = `ยืนยันการ${actionText}ผู้ใช้หรือไม่?`;
+    const row = checkbox.closest('tr');
+    const userName = row ? row.querySelector('td:nth-child(3)')?.textContent?.trim() || 'ผู้ใช้' : 'ผู้ใช้';
 
-    if (!window.confirm(confirmMsg)) {
-        checkbox.checked = !willActivate; // revert
+    // เก็บข้อมูลไว้สำหรับ confirm
+    pendingToggle = {
+        checkbox: checkbox,
+        userId: userId,
+        userName: userName,
+        willActivate: willActivate
+    };
+
+    // แสดง modal
+    showToggleStatusModal(userName, willActivate);
+}
+
+/**
+ * showToggleStatusModal: แสดง modal ยืนยันการเปลี่ยนสถานะ
+ */
+function showToggleStatusModal(userName, willActivate) {
+    const modal = document.getElementById('toggleStatusModal');
+    const backdrop = document.getElementById('toggleStatusBackdrop');
+    const header = document.getElementById('toggleStatusHeader');
+    const title = document.getElementById('toggleStatusTitle');
+    const message = document.getElementById('toggleStatusMessage');
+    const userBox = document.getElementById('toggleUserBox');
+    const userIcon = document.getElementById('toggleUserIcon');
+    const userNameEl = document.getElementById('toggleUserName');
+    const description = document.getElementById('toggleStatusDescription');
+    const confirmBtn = document.getElementById('confirmToggleStatusBtn');
+    const iconActivate = document.getElementById('toggleIconActivate');
+    const iconDeactivate = document.getElementById('toggleIconDeactivate');
+
+    // ตั้งค่าชื่อผู้ใช้
+    if (userNameEl) userNameEl.textContent = userName;
+
+    if (willActivate) {
+        // เปิดใช้งาน - สีเขียว
+        header.style.background = 'linear-gradient(to right, #22c55e, #16a34a)';
+        title.textContent = 'ยืนยันการเปิดใช้งาน';
+        message.textContent = 'คุณต้องการเปิดใช้งานผู้ใช้นี้หรือไม่?';
+
+        userBox.style.backgroundColor = '#f0fdf4';
+        userBox.style.borderColor = '#bbf7d0';
+        userIcon.className = 'w-5 h-5 text-green-500';
+        userNameEl.className = 'font-semibold text-green-700';
+
+        description.textContent = 'ผู้ใช้จะสามารถเข้าสู่ระบบได้';
+
+        confirmBtn.textContent = 'ยืนยันเปิดใช้งาน';
+        confirmBtn.style.backgroundColor = '#16a34a';
+        confirmBtn.onmouseover = function() { this.style.backgroundColor = '#15803d'; };
+        confirmBtn.onmouseout = function() { this.style.backgroundColor = '#16a34a'; };
+
+        iconActivate.classList.remove('hidden');
+        iconDeactivate.classList.add('hidden');
+    } else {
+        // ปิดใช้งาน - สีแดง
+        header.style.background = 'linear-gradient(to right, #ef4444, #dc2626)';
+        title.textContent = 'ยืนยันการปิดใช้งาน';
+        message.textContent = 'คุณต้องการปิดใช้งานผู้ใช้นี้หรือไม่?';
+
+        userBox.style.backgroundColor = '#fef2f2';
+        userBox.style.borderColor = '#fecaca';
+        userIcon.className = 'w-5 h-5 text-red-500';
+        userNameEl.className = 'font-semibold text-red-700';
+
+        description.textContent = 'ผู้ใช้จะไม่สามารถเข้าสู่ระบบได้';
+
+        confirmBtn.textContent = 'ยืนยันปิดใช้งาน';
+        confirmBtn.style.backgroundColor = '#dc2626';
+        confirmBtn.onmouseover = function() { this.style.backgroundColor = '#b91c1c'; };
+        confirmBtn.onmouseout = function() { this.style.backgroundColor = '#dc2626'; };
+
+        iconActivate.classList.add('hidden');
+        iconDeactivate.classList.remove('hidden');
+    }
+
+    // แสดง modal
+    if (backdrop) backdrop.classList.remove('hidden');
+    if (modal) modal.classList.remove('hidden');
+}
+
+/**
+ * closeToggleStatusModal: ปิด modal และ revert checkbox ถ้ายังไม่ได้ยืนยัน
+ */
+function closeToggleStatusModal(confirmed = false) {
+    const modal = document.getElementById('toggleStatusModal');
+    const backdrop = document.getElementById('toggleStatusBackdrop');
+
+    if (modal) modal.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+
+    // ถ้ายกเลิก (ไม่ได้ยืนยัน) ให้ revert checkbox
+    if (!confirmed && pendingToggle.checkbox) {
+        pendingToggle.checkbox.checked = !pendingToggle.willActivate;
+    }
+
+    // รีเซ็ต pending data
+    if (confirmed) {
+        pendingToggle = {
+            checkbox: null,
+            userId: null,
+            userName: null,
+            willActivate: false
+        };
+    }
+}
+
+/**
+ * confirmToggleStatus: ยืนยันและดำเนินการเปลี่ยนสถานะ
+ */
+function confirmToggleStatus() {
+    if (!pendingToggle.userId) {
+        closeToggleStatusModal(true);
         return;
     }
 
+    // เก็บข้อมูลไว้ก่อนปิด modal
+    const userId = pendingToggle.userId;
+    const willActivate = pendingToggle.willActivate;
+
+    // ปิด modal และรีเซ็ต pending
+    const modal = document.getElementById('toggleStatusModal');
+    const backdrop = document.getElementById('toggleStatusBackdrop');
+    if (modal) modal.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+
+    // รีเซ็ต pending
+    pendingToggle = {
+        checkbox: null,
+        userId: null,
+        userName: null,
+        willActivate: false
+    };
+
+    // เรียกฟังก์ชัน toggle ด้วยค่าที่เก็บไว้
     toggleUserStatus(userId, willActivate);
 }
 
@@ -144,6 +280,7 @@ function confirmToggle(checkbox, userId) {
  */
 function toggleUserStatus(userId, isActive) {
     const status = isActive ? 1 : 0;
+    const actionText = isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
 
     $.ajax({
         url: window.userRoutes.toggleStatus.replace(':id', userId),
@@ -157,52 +294,16 @@ function toggleUserStatus(userId, isActive) {
             // Update status text in table row
             $(`.status-text-${userId}`).text(isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน');
 
-            // Build success alert HTML and show via shared showAlert()
-            const alertHtml = `
-                <div class="bg-green-50 border-l-4 border-green-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
-                    <div class="flex items-start gap-3">
-                        <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                        </svg>
-                        <div>
-                            <p class="font-semibold text-green-800">สำเร็จ!</p>
-                            <p class="text-sm text-green-700">เปลี่ยนสถานะผู้ใช้เรียบร้อยแล้ว</p>
-                        </div>
-                    </div>
-                    <button type="button" class="text-green-500 hover:text-green-700" data-alert-close aria-label="ปิดการแจ้งเตือน">
-                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                        </svg>
-                    </button>
-                </div>
-            `;
-            showAlert(alertHtml);
+            // แสดง toast สวยๆ กลางจอ
+            showToast(`${actionText}ผู้ใช้เรียบร้อยแล้ว`, 'success');
         },
         error: function(xhr) {
             // Revert checkbox visual state on error
             const checkbox = $(`.status-toggle[data-user-id="${userId}"]`);
             checkbox.prop('checked', !isActive);
 
-            // Error alert
-            const alertHtml = `
-                <div class="bg-red-50 border-l-4 border-red-500 rounded-lg shadow-lg p-4 flex items-start justify-between gap-3" role="alert" data-alert>
-                    <div class="flex items-start gap-3">
-                        <svg class="w-6 h-6 text-red-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
-                        </svg>
-                        <div>
-                            <p class="font-semibold text-red-800">เกิดข้อผิดพลาด!</p>
-                            <p class="text-sm text-red-700">ไม่สามารถเปลี่ยนสถานะได้</p>
-                        </div>
-                    </div>
-                    <button type="button" class="text-red-500 hover:text-red-700" data-alert-close aria-label="ปิดการแจ้งเตือน">
-                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                        </svg>
-                    </button>
-                </div>
-            `;
-            showAlert(alertHtml);
+            // แสดง toast error
+            showToast(`ไม่สามารถ${actionText}ผู้ใช้ได้`, 'error');
         }
     });
 }
@@ -1223,8 +1324,16 @@ function loadUsersPage(page) {
                 if (typeof initFlowbite === 'function') {
                     initFlowbite();
                 }
-                // Reset bulk selection after reload
-                clearAllSelection();
+                // อัปเดต checkbox cells ถ้าอยู่ในโหมดเลือก
+                if (typeof updateBulkSelectCells === 'function') {
+                    updateBulkSelectCells();
+                }
+                // Reset selection (แต่ไม่รีเซ็ตโหมด)
+                const selectAllCheckbox = document.getElementById('selectAllUsers');
+                if (selectAllCheckbox) selectAllCheckbox.checked = false;
+                selectedUserIds = [];
+                const selectedCountEl = document.getElementById('selectedCount');
+                if (selectedCountEl) selectedCountEl.textContent = '0';
             }, 50);
         }
     });
@@ -1246,6 +1355,89 @@ function reloadUserTable() {
 
 // เก็บ user IDs ที่เลือกไว้
 let selectedUserIds = [];
+
+// สถานะโหมดเลือกลบหลายรายการ
+let bulkSelectMode = false;
+
+/**
+ * toggleBulkSelectMode: เปิด/ปิดโหมดเลือกลบหลายรายการ
+ */
+function toggleBulkSelectMode() {
+    bulkSelectMode = !bulkSelectMode;
+
+    const btn = document.getElementById('toggleBulkSelectBtn');
+    const btnText = document.getElementById('bulkSelectBtnText');
+    const header = document.getElementById('bulkSelectHeader');
+    const cells = document.querySelectorAll('.bulk-select-cell');
+    const bulkActionBar = document.getElementById('bulkActionBar');
+
+    if (bulkSelectMode) {
+        // เปิดโหมดเลือก
+        btn.classList.remove('bg-red-500', 'hover:bg-red-600');
+        btn.classList.add('bg-gray-500', 'hover:bg-gray-600');
+        btnText.textContent = 'ยกเลิก';
+
+        // แสดง checkbox header และ cells
+        if (header) header.classList.remove('hidden');
+        cells.forEach(cell => cell.classList.remove('hidden'));
+
+        // Reinitialize Lucide icons
+        if (typeof window.reinitializeLucideIcons === 'function') {
+            window.reinitializeLucideIcons();
+        }
+    } else {
+        // ปิดโหมดเลือก
+        btn.classList.remove('bg-gray-500', 'hover:bg-gray-600');
+        btn.classList.add('bg-red-500', 'hover:bg-red-600');
+        btnText.textContent = 'ลบหลายรายการ';
+
+        // ซ่อน checkbox header และ cells
+        if (header) header.classList.add('hidden');
+        cells.forEach(cell => cell.classList.add('hidden'));
+
+        // ล้างการเลือกทั้งหมด
+        clearAllSelection();
+
+        // ซ่อน bulk action bar
+        if (bulkActionBar) bulkActionBar.classList.add('hidden');
+    }
+}
+
+/**
+ * เมื่อโหลดหน้าใหม่หรือเปลี่ยนหน้า ให้รีเซ็ตโหมดเลือก
+ */
+function resetBulkSelectMode() {
+    bulkSelectMode = false;
+    const btn = document.getElementById('toggleBulkSelectBtn');
+    const btnText = document.getElementById('bulkSelectBtnText');
+    const header = document.getElementById('bulkSelectHeader');
+    const cells = document.querySelectorAll('.bulk-select-cell');
+    const bulkActionBar = document.getElementById('bulkActionBar');
+
+    if (btn) {
+        btn.classList.remove('bg-gray-500', 'hover:bg-gray-600');
+        btn.classList.add('bg-red-500', 'hover:bg-red-600');
+    }
+    if (btnText) btnText.textContent = 'ลบหลายรายการ';
+    if (header) header.classList.add('hidden');
+    cells.forEach(cell => cell.classList.add('hidden'));
+    if (bulkActionBar) bulkActionBar.classList.add('hidden');
+
+    selectedUserIds = [];
+}
+
+/**
+ * อัปเดต checkbox cells หลังจากโหลดข้อมูลใหม่ (pagination)
+ */
+function updateBulkSelectCells() {
+    if (bulkSelectMode) {
+        const header = document.getElementById('bulkSelectHeader');
+        const cells = document.querySelectorAll('.bulk-select-cell');
+
+        if (header) header.classList.remove('hidden');
+        cells.forEach(cell => cell.classList.remove('hidden'));
+    }
+}
 
 /**
  * toggleSelectAll: เลือก/ยกเลิกเลือกทั้งหมดในหน้าปัจจุบัน
@@ -1432,8 +1624,10 @@ function confirmBulkDelete() {
             // แสดง toast
             showToast(message, alertType);
 
-            // รีโหลดตาราง
-            clearAllSelection();
+            // ปิดโหมดเลือกและรีโหลดตาราง
+            if (typeof resetBulkSelectMode === 'function') {
+                resetBulkSelectMode();
+            }
             reloadUserTable();
         },
         error: function(xhr) {

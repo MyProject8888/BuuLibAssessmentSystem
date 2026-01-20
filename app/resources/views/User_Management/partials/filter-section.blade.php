@@ -34,6 +34,12 @@
                 @include('User_Management.partials.dropdown-user-type')
             </div>
 
+            {{-- ปุ่มเลือกลบหลายรายการ --}}
+            <button id="toggleBulkSelectBtn" onclick="toggleBulkSelectMode()" class="text-sm px-4 py-2.5 rounded flex items-center whitespace-nowrap bg-red-500 hover:bg-red-600 text-white transition-colors font-medium">
+                <i data-lucide="trash-2" class="w-4 h-4 mr-1.5 flex-shrink-0"></i>
+                <span id="bulkSelectBtnText">ลบหลายรายการ</span>
+            </button>
+
             {{-- ปุ่มดูผู้ใช้ที่ถูกซ่อน --}}
             <a href="{{ route('users.hidden') }}" class="text-sm px-4 py-2.5 rounded flex items-center whitespace-nowrap bg-gray-500 hover:bg-gray-600 text-white transition-colors font-medium">
                 <i data-lucide="eye-off" class="w-4 h-4 mr-1.5 flex-shrink-0"></i>

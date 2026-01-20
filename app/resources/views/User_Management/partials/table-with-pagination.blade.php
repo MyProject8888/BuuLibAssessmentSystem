@@ -9,8 +9,8 @@
             {{-- Table Header: หัวคอลัมน์ คงตำแหน่งด้วย sticky เมื่อ scroll --}}
             <thead class="text-xs text-gray-700 uppercase bg-[#FFD700] sticky top-0 z-10">
                 <tr>
-                    {{-- Checkbox เลือกทั้งหมด: ใช้สำหรับ bulk action --}}
-                    <th scope="col" class="px-3 sm:px-4 py-3 text-center whitespace-nowrap w-12">
+                    {{-- Checkbox เลือกทั้งหมด: ใช้สำหรับ bulk action (ซ่อนเริ่มต้น) --}}
+                    <th id="bulkSelectHeader" scope="col" class="px-3 sm:px-4 py-3 text-center whitespace-nowrap w-12 hidden">
                         <input type="checkbox" id="selectAllUsers"
                             class="w-4 h-4 text-yellow-600 bg-gray-100 border-gray-300 rounded focus:ring-yellow-500 cursor-pointer"
                             onchange="toggleSelectAll(this)">

@@ -13,8 +13,8 @@
 @forelse($users as $index => $user)
 {{-- แถวข้อมูลผู้ใช้: พื้นสีครีม hover เปลี่ยนสี --}}
 <tr class="bg-[#FFF8DC] border-b hover:bg-yellow-100" data-user-row="{{ $user->User_id }}">
-    {{-- Checkbox สำหรับเลือกผู้ใช้ (bulk action) --}}
-    <td class="px-3 sm:px-4 py-3 sm:py-4 text-center" data-label="เลือก">
+    {{-- Checkbox สำหรับเลือกผู้ใช้ (bulk action) - ซ่อนเริ่มต้น --}}
+    <td class="bulk-select-cell px-3 sm:px-4 py-3 sm:py-4 text-center hidden" data-label="เลือก">
         <input type="checkbox" class="user-checkbox w-4 h-4 text-yellow-600 bg-gray-100 border-gray-300 rounded focus:ring-yellow-500 cursor-pointer"
             data-user-id="{{ $user->User_id }}"
             data-user-name="{{ $user->User_name }}"

@@ -795,7 +795,7 @@ class SurveyController extends Controller
         }
 
         // การตรวจสอบว่ามากจากระบบอบรมอีกครั้ง
-        if (!empty($form->course)) {
+        if (!empty($form->course) && !Auth::check()) {
             $dataString = $request->query('data');
             $signed = $request->query('sig');
             $secret = env('CROSS_SYSTEM_SECRET');
@@ -840,6 +840,7 @@ class SurveyController extends Controller
         } else {
             // ฟอร์มอิสระ → ล้าง context ทิ้งกันพลาด
             session()->forget('enrollment_for_form_' . $form->Form_id);
+            return redirect()->route('rolealert', ['uuid' => $uuid]);
         }
 
         // ถ้าฟิลด์ Form_json มีค่าเป็นอาร์เรย์ ให้ใช้โครงสร้างนั้นเป็นแบบฟอร์ม
@@ -1272,7 +1273,8 @@ class SurveyController extends Controller
     /**
      * uploadMedia - Upload image from Builder
      */
-    public function uploadMedia(Request $request) {
+    public function uploadMedia(Request $request)
+    {
         $request->validate([
             'file' => 'required|image|max:10240', // 10MB max
         ]);
@@ -1290,7 +1292,8 @@ class SurveyController extends Controller
     /**
      * uploadFile - Upload file from Respondent (Public/Guest)
      */
-    public function uploadFile(Request $request) {
+    public function uploadFile(Request $request)
+    {
         $request->validate([
             'file' => 'required|file|max:20480', // 20MB max
         ]);

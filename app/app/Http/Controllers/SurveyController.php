@@ -24,7 +24,8 @@ use Illuminate\Support\Facades\Log;   // Log: บันทึกข้อคว�
 use Illuminate\Support\Facades\Hash;  // Hash: เข้ารหัสรหัสผ่าน (ไม่ได้ใช้ในไฟล์นี้แต่นำเข้าไว้)
 use Illuminate\Support\Str;            // Str: ฟังก์ชันช่วยเหลือเกี่ยวกับสตริง (เช่น random())
 use Carbon\Carbon;                      // Carbon: จัดการวันที่และเวลาแบบละเอียด (timezone, format)
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Http; // สำหรับส่ง HTTP requests (เช่น เช็คสถานะการลงทะเบียนจากระบบภายนอก)
+use App\Http\Controllers\TrainingAccessController; // สำหรับตรวจสอบการเข้าถึงแบบฟอร์มผ่านระบบฝึกอบรมภายนอก
 
 /**
  * SurveyController - คอนโทรลเลอร์หลักสำหรับจัดการแบบฟอร์ม/แบบประเมิน
@@ -795,53 +796,18 @@ class SurveyController extends Controller
         }
 
         // การตรวจสอบว่ามากจากระบบอบรมอีกครั้ง
-        if (!empty($form->course) && !Auth::check()) {
-            $dataString = $request->query('data');
-            $signed = $request->query('sig');
-            $secret = env('CROSS_SYSTEM_SECRET');
-            [$enrollmentId] = explode('|', $dataString);
-            $myCalcSig = hash_hmac('sha256', $dataString, $secret);
-            if (!is_string($signed)) {
-                abort(403, 'Missing or invalid signature');
+        if (!empty($form->course)) {
+            $status = app(TrainingAccessController::class)->verify($request, $form, $uuid);
+            // dd($status);
+            if (!empty($status['evaluated'])) {
+                // ทำไปแล้ว
+                return view('Form.AlertPage.Alert', ['variant' => 'accept']);
             }
-
-            if (!hash_equals($myCalcSig, $signed)) {
-                abort(403, 'Failed to Check Link is Something Wrong');
-            }
-            /** @var \Illuminate\Http\Client\Response $res */
-
-            $res = Http::withHeaders([
-                'X-SERVICE-SIGNATURE' => hash_hmac(
-                    'sha256',
-                    $enrollmentId,
-                    env('CROSS_SYSTEM_SECRET')
-                )
-            ])->get(
-                config('services.tms.url') . '/status/check',
-                ['enrollment_id' => $enrollmentId]
-            );
-            if ($res === null || !$res->successful()) {
-                abort($res->status(), 'Training system error ' . $res['msg']);
-            }
-
-            $status = $res->json();
-
-            if (!$status['success']) {
-                abort(403, 'Enrollment : ' . $status['msg']);
-            }
-            // ทำไปแล้ว
-            if ($status['evaluated']) {
-                return redirect()->route('accept', ['uuid' => $uuid]);
-            }
-
-            session([
-                'enrollment_for_form_' . $form->Form_id => $enrollmentId // จะได้ session(['enrollment_for_form_10' => 1001,'enrollment_for_form_20' => 2002,]);
-            ]);
         } else {
             // ฟอร์มอิสระ → ล้าง context ทิ้งกันพลาด
             session()->forget('enrollment_for_form_' . $form->Form_id);
-            // return redirect()->route('rolealert', ['uuid' => $uuid]);
         }
+
 
         // ถ้าฟิลด์ Form_json มีค่าเป็นอาร์เรย์ ให้ใช้โครงสร้างนั้นเป็นแบบฟอร์ม
         // ถ้าไม่มี ให้สร้างโครงสร้างพื้นฐานแบบง่ายเพื่อให้หน้า take ทำงานได้
@@ -874,9 +840,24 @@ class SurveyController extends Controller
         $form = $this->currentForm ?: Form::where('Form_uuid', $uuid)->first();
         $payload = $request->json()->all() ?: $request->all();
         $answers = $payload['answers'] ?? $payload['responses'] ?? [];
+        // เก็บ enroll id
         $enrollmentId = session('enrollment_for_form_' . $form->Form_id);
         if (!empty($form->course) && !$enrollmentId) {
             abort(403, 'Enrollment is required for this form');
+        }
+        // ทำไปแล้ว
+        if (!empty($form->course)) {
+            $status = app(TrainingAccessController::class)->checkEnrollmentStatus($enrollmentId);
+            // dd($status);
+            if (!empty($status['evaluated'])) {
+                // ทำไปแล้ว
+                $acceptUrl = route('accept', ['uuid' => $uuid]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ทำแล้วนะครับ',
+                    'accept_url' => $acceptUrl
+                ], 419);
+            }
         }
 
         // กำหนดผู้ตอบ: ถ้าผู้ใช้ล็อกอิน ใช้ id ของผู้ใช้ หากเป็น guest สร้างตัวระบุชั่วคราว

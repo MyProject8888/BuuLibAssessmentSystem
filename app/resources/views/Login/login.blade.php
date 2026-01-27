@@ -8,7 +8,7 @@
             <img src="{{ asset('asset/images/bg-login.png') }}" alt="Library Background" class="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-multiply">
 
             <div class="absolute inset-0 flex flex-col items-center justify-center">
-                <img src="{{ asset('asset/images/buu-logo.png') }}" alt="BUU Logo" class="h-24 w-auto drop-shadow-md">
+                <img src="{{ asset('asset/images/RMlogo_buu_library2.png') }}" alt="BUU Logo" class="h-24 w-auto drop-shadow-md">
             </div>
         </div>
 
@@ -50,7 +50,7 @@
                     @endif
 
                     <div class="flex justify-center">
-                        <button type="submit" class="text-blue-900 bg-white hover:bg-gray-100 border border-blue-900 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-2xl text-base px-10 py-2.5 text-center shadow-sm w-40">
+                        <button type="submit" class="text-blue-900 bg-white hover:bg-gray-100 border border-blue-900 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-2xl text-base px-10 py-2.5 text-center shadow-sm w-40 cursor-pointer">
                             เข้าสู่ระบบ
                         </button>
                     </div>

@@ -150,28 +150,37 @@
         else if (c.type === 'file') s +=
             `<div class="border-2 border-dashed border-gray-300 rounded-lg p-6 flex flex-col items-center justify-center text-gray-400 bg-gray-50"><i data-lucide="upload-cloud" class="w-8 h-8 mb-2"></i><span>ลากไฟล์มาวาง หรือ คลิกเพื่ออัปโหลด</span></div>`;
         else if (c.type === 'image' || c.type === 'image_display') {
-            // Logic for Width and Fit
+            // Logic for Width, Height, Columns and Fit
             var wStyle = c.imageWidth ? `width:${c.imageWidth}px;` : ''; 
-            var aspectClass = 'aspect-video'; // Maintain aspect ratio container initially?
-            // If custom width is set, we might not want fixed 16:9 box if 'contain'.
-            // But if user wants to control size, usually they control width.
-            // Let's remove aspect-video if width is set to let height flow naturally? 
-            if (c.imageWidth) aspectClass = ''; 
+            var hStyle = c.imageHeight ? `height:${c.imageHeight}px;` : '';
+            var containerStyle = wStyle + hStyle;
+            
+            // Determine grid columns
+            var gridColsClass = 'grid-cols-2 md:grid-cols-3'; // default
+            if (c.imageCols) {
+                gridColsClass = `grid-cols-${c.imageCols}`;
+            }
+            
+            // Aspect ratio: use only if no width AND no height specified
+            var aspectClass = (!c.imageWidth && !c.imageHeight) ? 'aspect-video' : '';
+            
+            // Image dimensions: use h-full only if container has height, otherwise use h-auto
+            var imgHeightClass = c.imageHeight ? 'h-full' : 'h-auto';
             
             var fitClass = c.imageFit ? `object-${c.imageFit}` : 'object-cover';
 
             if (c.options && c.options.length) {
-                var si = `<div class="grid grid-cols-2 md:grid-cols-3 gap-4">`;
+                var si = `<div class="grid ${gridColsClass} gap-4">`;
                 c.options.forEach(function(src) {
                     si +=
-                        `<div class="${aspectClass} bg-gray-100 rounded border border-gray-200 overflow-hidden relative group" style="${wStyle}">
-                            <img src="${src}" class="w-full h-full ${fitClass}" onerror="this.src='https://placehold.co/600x400?text=Error'; this.classList.add('opacity-50');"/>
+                        `<div class="${aspectClass} bg-gray-100 rounded border border-gray-200 overflow-hidden relative group" style="${containerStyle}">
+                            <img src="${src}" class="w-full ${imgHeightClass} ${fitClass}" onerror="this.src='https://placehold.co/600x400?text=Error'; this.classList.add('opacity-50');"/>
                          </div>`;
                 });
                 si += `</div>`;
                 s += si;
             } else s +=
-                `<div class="grid grid-cols-3 gap-4"><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${wStyle}"><i data-lucide="image" class="w-6 h-6"></i></div><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${wStyle}"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
+                `<div class="grid ${gridColsClass} gap-4"><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${containerStyle}"><i data-lucide="image" class="w-6 h-6"></i></div><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${containerStyle}"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
         } else if (c.type === 'video') {
             const emb = toYouTubeEmbed(c.videoUrl || '');
             if (emb) s +=

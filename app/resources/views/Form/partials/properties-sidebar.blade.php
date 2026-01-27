@@ -218,8 +218,30 @@
                                 <option value="400">400px</option>
                                 <option value="500">500px</option>
                                 <option value="600">600px</option>
-                                <!-- <option value="800">800px</option>
-                                <option value="1000">1000px</option> -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-gray-500">ความสูง (px)</label>
+                            <select id="propImageHeight" class="w-full px-2 py-1 text-sm border border-gray-200 rounded">
+                                <option value="">Auto (อัตโนมัติ)</option>
+                                <option value="100">100px</option>
+                                <option value="150">150px</option>
+                                <option value="200">200px</option>
+                                <option value="250">250px</option>
+                                <option value="300">300px</option>
+                                <option value="400">400px</option>
+                            </select>
+                        </div>
+                     </div>
+                     <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] text-gray-500">จำนวนคอลัมน์</label>
+                            <select id="propImageCols" class="w-full px-2 py-1 text-sm border border-gray-200 rounded">
+                                <option value="">Auto (2-3)</option>
+                                <option value="1">1 คอลัมน์</option>
+                                <option value="2">2 คอลัมน์</option>
+                                <option value="3">3 คอลัมน์</option>
+                                <option value="4">4 คอลัมน์</option>
                             </select>
                         </div>
                          <div>

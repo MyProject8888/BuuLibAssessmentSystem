@@ -195,8 +195,12 @@
 
             // Populate new settings
             const imgWidth = document.getElementById('propImageWidth');
+            const imgHeight = document.getElementById('propImageHeight');
+            const imgCols = document.getElementById('propImageCols');
             const imgFit = document.getElementById('propImageFit');
             if(imgWidth) imgWidth.value = el.imageWidth || '';
+            if(imgHeight) imgHeight.value = el.imageHeight || '';
+            if(imgCols) imgCols.value = el.imageCols || '';
             if(imgFit) imgFit.value = el.imageFit || 'cover';
 
             propImagePreview.innerHTML = '';
@@ -474,6 +478,26 @@
         const el = found ? found.el : null;
         if (el) {
             el.imageFit = e.target.value;
+            render();
+        }
+    });
+
+    // เมื่อเปลี่ยน Image Height
+    document.getElementById('propImageHeight').addEventListener('change', (e) => {
+        const found = findElementRecursiveWithParent(selectedId) || { el: findElementRecursive(selectedId) };
+        const el = found ? found.el : null;
+        if (el) {
+            el.imageHeight = e.target.value;
+            render();
+        }
+    });
+
+    // เมื่อเปลี่ยน Image Columns
+    document.getElementById('propImageCols').addEventListener('change', (e) => {
+        const found = findElementRecursiveWithParent(selectedId) || { el: findElementRecursive(selectedId) };
+        const el = found ? found.el : null;
+        if (el) {
+            el.imageCols = e.target.value;
             render();
         }
     });

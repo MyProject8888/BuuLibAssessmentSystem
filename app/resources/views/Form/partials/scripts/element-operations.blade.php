@@ -379,44 +379,57 @@
                 });
                 content += `</div>`;
             } else if (el.type === 'image') {
-                // Logic for Width and Fit
+                // Logic for Width, Height, Columns and Fit
                 const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : ''; 
-                let aspectClass = 'aspect-video'; 
-                if (el.imageWidth) aspectClass = ''; 
+                const hStyle = el.imageHeight ? `height:${el.imageHeight}px;` : '';
+                const containerStyle = wStyle + hStyle;
+                
+                // Determine grid columns
+                let gridColsClass = 'grid-cols-2 md:grid-cols-3'; // default
+                if (el.imageCols) {
+                    gridColsClass = `grid-cols-${el.imageCols}`;
+                }
+                
+                // Aspect ratio: use only if no width AND no height specified
+                let aspectClass = (!el.imageWidth && !el.imageHeight) ? 'aspect-video' : '';
+                
+                // Image dimensions: use h-full only if container has height, otherwise use h-auto
+                const imgHeightClass = el.imageHeight ? 'h-full' : 'h-auto';
+                
                 const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
 
                 if (el.displayOnly) {
                     if (el.options && el.options.length) {
                         let imgs = el.options.map((src, i) => `
                     <div class="block">
-                      <div class="${aspectClass} rounded border overflow-hidden" style="${wStyle}">
-                        <img src="${src}" alt="${el.alt||''}" class="w-full h-full ${fitClass}" />
+                      <div class="${aspectClass} rounded border overflow-hidden" style="${containerStyle}">
+                        <img src="${src}" alt="${el.alt||''}" class="w-full ${imgHeightClass} ${fitClass}" />
                       </div>
                     </div>
                   `).join('');
-                        content += `<div class="grid grid-cols-3 gap-3">${imgs}</div>`;
+                        content += `<div class="grid ${gridColsClass} gap-3">${imgs}</div>`;
                         if (el.caption) content +=
                             `<div class="text-sm text-gray-500 mt-2">${el.caption}</div>`;
                     } else {
                         content +=
-                            `<div class="grid grid-cols-2 gap-4"><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${wStyle}"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
+                            `<div class="grid ${gridColsClass} gap-4"><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${containerStyle}"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
                     }
                 } else {
                     if (el.options && el.options.length) {
                         let imgs = el.options.map((src, i) => `
                     <label class="cursor-pointer block">
                       <input type="radio" name="${el.id||el.name}" value="${i}" class="sr-only peer">
-                      <div class="${aspectClass} rounded border overflow-hidden" style="${wStyle}">
-                        <img src="${src}" alt="${el.alt||''}" class="w-full h-full ${fitClass}" />
+                      <div class="${aspectClass} rounded border overflow-hidden" style="${containerStyle}">
+                        <img src="${src}" alt="${el.alt||''}" class="w-full ${imgHeightClass} ${fitClass}" />
                       </div>
                     </label>
                   `).join('');
-                        content += `<div class="grid grid-cols-3 gap-3">${imgs}</div>`;
+                        content += `<div class="grid ${gridColsClass} gap-3">${imgs}</div>`;
                         if (el.caption) content +=
                             `<div class="text-sm text-gray-500 mt-2">${el.caption}</div>`;
                     } else {
                         content +=
-                            `<div class="grid grid-cols-3 gap-4"><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${wStyle}"><i data-lucide="image" class="w-6 h-6"></i></div><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${wStyle}"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
+                            `<div class="grid ${gridColsClass} gap-4"><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${containerStyle}"><i data-lucide="image" class="w-6 h-6"></i></div><div class="${aspectClass} bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400" style="${containerStyle}"><i data-lucide="image" class="w-6 h-6"></i></div></div>`;
                     }
                 }
             } else if (el.type === 'video') {

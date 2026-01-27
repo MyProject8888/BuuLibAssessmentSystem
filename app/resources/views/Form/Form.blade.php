@@ -228,20 +228,16 @@
 {{-- ===========================================================================================
      ส่วนที่ 7: Styles สำหรับ Image Picker (เลือกรูปภาพ)
      =========================================================================================== --}}
-.image-picker-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 1rem;
-}
+{{-- Note: ไม่ใช้ .image-picker-grid แล้ว เพราะใช้ Tailwind grid classes แทน --}}
 
 .image-option {
     position: relative;
-    aspect-ratio: 16/9;
     border: 3px solid transparent;
     border-radius: 0.5rem;
     overflow: hidden;
     cursor: pointer;
     transition: all 0.2s;
+    {{-- ไม่กำหนด aspect-ratio ที่นี่ เพื่อให้ใช้ค่าจาก Tailwind หรือ inline style --}}
 }
 
 {{-- Hover - เมื่อเอาเมาส์ชี้ --}}
@@ -258,7 +254,7 @@
 .image-option img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    {{-- ไม่กำหนด object-fit ที่นี่ เพื่อให้ใช้ค่าจาก Tailwind class --}}
 }
 
 {{-- ===========================================================================================

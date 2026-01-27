@@ -766,13 +766,20 @@
                     </div>`;
                 }
             } else if ((el.type === 'image' || el.type === 'image_display') && el.options && el.options.length) {
-                const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : ''; 
-                // Removed height style and use width style instead.
+                // Width and Height styles for display images
+                const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : 'width:100%;'; 
+                const hStyle = el.imageHeight ? `height:${el.imageHeight}px;` : 'height:auto;';
                 const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
                 
-                html += `<div class="space-y-2">`;
+                // Grid columns for display images
+                let gridColsClass = 'grid-cols-1';
+                if (el.imageCols && el.options.length > 1) {
+                    gridColsClass = `grid-cols-${el.imageCols}`;
+                }
+                
+                html += `<div class="grid ${gridColsClass} gap-2">`;
                 el.options.forEach(src => {
-                    html += `<img src="${src}" alt="" class="rounded border ${fitClass}" style="width:100%; height:auto; ${wStyle}">`;
+                    html += `<img src="${src}" alt="" class="rounded border ${fitClass}" style="${wStyle} ${hStyle}">`;
                 });
                 html += `</div>`;
             }
@@ -908,15 +915,29 @@
                 
             case 'image':
                 if (el.options && el.options.length) {
+                    // Width and Height styles
                     const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : '';
-                    let aspectClass = 'aspect-video';
-                    if (el.imageWidth) aspectClass = '';
+                    const hStyle = el.imageHeight ? `height:${el.imageHeight}px;` : '';
+                    const containerStyle = wStyle + hStyle;
+                    
+                    // Grid columns - default 2 on mobile, 3 on desktop
+                    let gridColsClass = 'grid-cols-2 md:grid-cols-3';
+                    if (el.imageCols) {
+                        gridColsClass = `grid-cols-${el.imageCols}`;
+                    }
+                    
+                    // Aspect ratio: use only if no width AND no height specified
+                    let aspectClass = (!el.imageWidth && !el.imageHeight) ? 'aspect-video' : '';
+                    
+                    // Image dimensions: use h-full only if container has height, otherwise use h-auto
+                    const imgHeightClass = el.imageHeight ? 'h-full' : 'h-auto';
+                    
                     const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
 
-                    html += `<div class="image-picker-grid grid grid-cols-2 md:grid-cols-3 gap-4">`;
+                    html += `<div class="image-picker-grid grid ${gridColsClass} gap-4">`;
                     el.options.forEach((src, i) => {
-                        html += `<div class="image-option cursor-pointer border-2 border-transparent hover:border-blue-200 rounded-lg overflow-hidden transition-all ${aspectClass}" onclick="selectImage('${el.id}', ${i})" data-image="${el.id}-${i}" style="${wStyle}">
-                            <img src="${src}" alt="Option ${i + 1}" class="${fitClass}" style="width:100%; height:100%;">
+                        html += `<div class="image-option cursor-pointer border-2 border-transparent hover:border-blue-200 rounded-lg overflow-hidden transition-all ${aspectClass}" onclick="selectImage('${el.id}', ${i})" data-image="${el.id}-${i}" style="${containerStyle}">
+                            <img src="${src}" alt="Option ${i + 1}" class="w-full ${imgHeightClass} ${fitClass}">
                         </div>`;
                     });
                     html += `</div>
@@ -1055,147 +1076,6 @@
         copy.id = id; // ensure unique input `name`
         const displayNum = `${panelNum}.${childNum}`;
         return renderElement(copy, displayNum);
-
-        // Placeholder/description (same spacing as top-level)
-        if (el.placeholder) {
-            html += `<p class="text-sm text-gray-500 mb-3 ml-8">${el.placeholder}</p>`;
-        }
-
-        // Inputs container (align with top-level inputs)
-        html += `<div class="ml-8">`;
-        switch(el.type) {
-            case 'text':
-                html += `<input type="text" name="${id}" class="form-control" placeholder="${el.placeholder || ''}" ${el.required ? 'required' : ''}>`;
-                break;
-
-            case 'textarea':
-                html += `<textarea name="${id}" rows="3" class="form-control" placeholder="${el.placeholder || ''}" ${el.required ? 'required' : ''}></textarea>`;
-                break;
-
-            case 'select':
-                html += `<select name="${id}" class="form-control" ${el.required ? 'required' : ''}>
-                    <option value="">กรุณาเลือก...</option>`;
-                (el.options || []).forEach(opt => {
-                    html += `<option value="${opt}">${opt}</option>`;
-                });
-                html += `</select>`;
-                break;
-
-            case 'radio':
-                html += `<div class="space-y-2">`;
-                (el.options || []).forEach((opt, i) => {
-                    html += `<div class="radio-option" onclick="selectRadio('${id}', ${i})">
-                        <div class="radio-circle" data-radio="${id}-${i}"></div>
-                        <span class="text-gray-700">${opt}</span>
-                        <input type="radio" name="${id}" value="${opt}" class="hidden" ${el.required ? 'required' : ''}>
-                    </div>`;
-                });
-                html += `</div>`;
-                break;
-
-            case 'checkbox':
-                html += `<div class="space-y-2">`;
-                (el.options || []).forEach((opt, i) => {
-                    html += `<div class="checkbox-option" onclick="toggleCheckbox('${id}', ${i})">
-                        <div class="checkbox-square" data-checkbox="${id}-${i}"></div>
-                        <span class="text-gray-700">${opt}</span>
-                        <input type="checkbox" name="${id}[]" value="${opt}" class="hidden">
-                    </div>`;
-                });
-                html += `</div>`;
-                break;
-
-            case 'rating':
-                html += `<div class="flex items-center justify-center gap-3 py-4">`;
-                for (let i = 1; i <= (el.max || 5); i++) {
-                    html += `<button type="button" class="rating-button" onclick="selectRating('${id}', ${i})" data-rating="${id}-${i}">
-                        ${i}
-                    </button>`;
-                }
-                html += `</div>
-                <input type="hidden" name="${id}" ${el.required ? 'required' : ''}>`;
-                break;
-
-            case 'multiselect':
-                html += `<select name="${id}[]" class="form-control" multiple ${el.required ? 'required' : ''}>`;
-                (el.options || []).forEach(opt => {
-                    html += `<option value="${opt}">${opt}</option>`;
-                });
-                html += `</select>`;
-                break;
-
-            case 'boolean':
-                html += `<div class="flex items-center gap-6">
-                    <div class="radio-option" onclick="selectRadio('${id}', 0)">
-                        <div class="radio-circle" data-radio="${id}-0"></div>
-                        <span>${el.trueLabel || 'ใช่'}</span>
-                        <input type="radio" name="${id}" value="true" class="hidden" ${el.required ? 'required' : ''}>
-                    </div>
-                    <div class="radio-option" onclick="selectRadio('${id}', 1)">
-                        <div class="radio-circle" data-radio="${id}-1"></div>
-                        <span>${el.falseLabel || 'ไม่ใช่'}</span>
-                        <input type="radio" name="${id}" value="false" class="hidden" ${el.required ? 'required' : ''}>
-                    </div>
-                </div>`;
-                break;
-
-            case 'file':
-                html += `<div class="file-upload-area" onclick="document.getElementById('file-${id}').click()">
-                    <i data-lucide="upload-cloud" class="w-8 h-8 mx-auto mb-2 text-gray-400"></i>
-                    <p class="text-gray-500">คลิกเพื่ออัปโหลดไฟล์</p>
-                    <input type="file" id="file-${id}" name="${id}" class="hidden" ${el.required ? 'required' : ''}>
-                </div>`;
-                break;
-
-            case 'image':
-                if (el.options && el.options.length) {
-                    const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : '';
-                    const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
-
-                    html += `<div class="image-picker-grid">`;
-                    el.options.forEach((src, i) => {
-                        html += `<div class="image-option" onclick="selectImage('${id}', ${i})" data-image="${id}-${i}" style="${wStyle}">
-                            <img src="${src}" alt="Option ${i + 1}" class="${fitClass}" style="width:100%; height:100%;">
-                        </div>`;
-                    });
-                    html += `</div>
-                    <input type="hidden" name="${id}" ${el.required ? 'required' : ''}>`;
-                }
-                break;
-
-            case 'ranking':
-                html += `<div id="ranking-${id}" class="space-y-2">`;
-                (el.options || []).forEach((opt, i) => {
-                    html += `<div class="ranking-item" draggable="true" data-rank-id="${i}">
-                        <i data-lucide="grip-vertical" class="w-4 h-4 text-gray-400"></i>
-                        <span class="text-gray-700 flex-1">${opt}</span>
-                    </div>`;
-                });
-                html += `</div>
-                <input type="hidden" name="${id}" ${el.required ? 'required' : ''}>`;
-                break;
-
-            case 'paneldynamic':
-                // nested panels: render instances similar to outer panels
-                const nestedCount = el.panelCount || 1;
-                for (let pi = 0; pi < nestedCount; pi++) {
-                    html += `<div class="p-4 bg-gray-50 rounded border border-gray-200 mb-4">
-                        <div class="text-sm text-gray-600 font-medium mb-4">ชุดที่ ${pi + 1}</div>
-                        <div class="space-y-4">`;
-
-                    (el.templateElements || []).forEach((child, ci) => {
-                        const childId = `${id}_${pi}_${child.id}`;
-                        html += renderPanelElement(child, childId, pi + 1, ci + 1);
-                    });
-
-                    html += `</div></div>`;
-                }
-                break;
-        }
-        
-        // close inputs container and outer wrapper
-        html += `</div></div>`;
-        return html;
     }
     
     // Event handlers

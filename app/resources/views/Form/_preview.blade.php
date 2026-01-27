@@ -440,6 +440,18 @@
         
         const formData = new FormData(form);
         
+        // เก็บรายชื่อ checkbox groups ที่มีในหน้านี้ เพื่อ clear ค่าเก่าก่อน
+        const checkboxGroups = new Set();
+        form.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            const name = cb.name.replace('[]', '');
+            checkboxGroups.add(name);
+        });
+        
+        // Clear ค่า checkbox เก่าก่อน (เพื่อจัดการกรณียกเลิกการเลือก)
+        checkboxGroups.forEach(name => {
+            formAnswers[name] = [];
+        });
+        
         for (let [key, value] of formData.entries()) {
             // ตรวจสอบว่าเป็น array (เช่น checkbox ที่เลือกได้หลายตัว)
             if (key.endsWith('[]')) {
@@ -456,6 +468,104 @@
         }
         
         console.log('Saved answers so far:', formAnswers);
+    }
+    
+    /**
+     * ===========================================================================================
+     * ส่วนที่ 5.4.1: คืนค่าคำตอบหลังจาก re-render (Restore Page Answers)
+     * ===========================================================================================
+     * คืออะไร: นำคำตอบที่บันทึกไว้ใน formAnswers กลับมาแสดงในฟอร์ม
+     * 
+     * ทำไมต้องมี: 
+     *    - เมื่อเพิ่ม/ลบชุดคำถาม (Panel Dynamic) หน้าจะถูก re-render ใหม่
+     *    - คำตอบที่กรอกไว้จะหายไป ต้องนำกลับมาแสดง
+     */
+    function restorePageAnswers() {
+        const form = document.getElementById('surveyForm');
+        if (!form) return;
+        
+        console.log('Restoring answers:', formAnswers);
+        
+        for (const [key, value] of Object.entries(formAnswers)) {
+            if (value === undefined || value === null || value === '') continue;
+            
+            // ===== Text & Textarea =====
+            const textInput = form.querySelector(`input[type="text"][name="${key}"], textarea[name="${key}"]`);
+            if (textInput) {
+                textInput.value = value;
+                continue;
+            }
+            
+            // ===== Radio =====
+            const radioInputs = form.querySelectorAll(`input[type="radio"][name="${key}"]`);
+            if (radioInputs.length > 0) {
+                radioInputs.forEach((radio, index) => {
+                    if (radio.value === value) {
+                        selectRadio(key, index);
+                    }
+                });
+                continue;
+            }
+            
+            // ===== Checkbox (array values) =====
+            const checkboxInputs = form.querySelectorAll(`input[type="checkbox"][name="${key}[]"]`);
+            if (checkboxInputs.length > 0 && Array.isArray(value)) {
+                checkboxInputs.forEach((checkbox, index) => {
+                    if (value.includes(checkbox.value)) {
+                        // เรียก toggleCheckbox เฉพาะเมื่อยังไม่ได้ check
+                        if (!checkbox.checked) {
+                            toggleCheckbox(key, index);
+                        }
+                    }
+                });
+                continue;
+            }
+            
+            // ===== Select & Multiselect =====
+            const selectInput = form.querySelector(`select[name="${key}"], select[name="${key}[]"]`);
+            if (selectInput) {
+                if (selectInput.multiple && Array.isArray(value)) {
+                    // Multiselect
+                    Array.from(selectInput.options).forEach(option => {
+                        option.selected = value.includes(option.value);
+                    });
+                } else {
+                    // Single select
+                    selectInput.value = value;
+                }
+                continue;
+            }
+            
+            // ===== Rating (hidden input) =====
+            const ratingInput = form.querySelector(`input[type="hidden"][name="${key}"]`);
+            if (ratingInput) {
+                const ratingBtn = form.querySelector(`[data-rating="${key}-${value}"]`);
+                if (ratingBtn) {
+                    selectRating(key, parseInt(value));
+                    continue;
+                }
+                
+                // ===== Image Selection (hidden input) =====
+                const imageOption = form.querySelector(`[data-image="${key}-${value}"]`);
+                if (imageOption) {
+                    selectImage(key, parseInt(value));
+                    continue;
+                }
+                
+                // Other hidden inputs (file upload URL, etc.)
+                ratingInput.value = value;
+            }
+            
+            // ===== Slider =====
+            const sliderInput = form.querySelector(`input[type="range"][name="${key}"]`);
+            if (sliderInput) {
+                sliderInput.value = value;
+                updateSliderValue(key, value);
+                continue;
+            }
+        }
+        
+        console.log('Answers restored successfully');
     }
     
     /**
@@ -545,6 +655,9 @@
         
         // render หน้าใหม่
         renderPage(currentPageIndex);
+        
+        // คืนค่าคำตอบที่บันทึกไว้
+        restorePageAnswers();
     }
     
     /**
@@ -604,6 +717,9 @@
             
             // render หน้าใหม่
             renderPage(currentPageIndex);
+            
+            // คืนค่าคำตอบที่บันทึกไว้
+            restorePageAnswers();
         }
     }
     

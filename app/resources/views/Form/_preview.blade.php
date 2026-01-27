@@ -183,6 +183,12 @@
             padding-bottom: calc(5rem + constant(safe-area-inset-bottom));
         }
         
+        .survey-shell {
+            overflow-x: hidden;
+            overflow-y: visible;
+            min-height: 100vh;
+        }
+        
         #surveyFooter {
             position: sticky;
             bottom: 0;

@@ -135,6 +135,47 @@
         .form-control[multiple] option:hover {
             background-color: #f3f4f6; /* gray-100 */
         }
+        
+        /* Ranking Item Styling */
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            cursor: grab;
+            transition: background-color 0.15s, box-shadow 0.15s;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none; /* ป้องกันการ scroll ขณะลาก */
+        }
+        
+        .ranking-item:hover {
+            background-color: #f3f4f6;
+        }
+        
+        .ranking-item:active {
+            cursor: grabbing;
+        }
+        
+        .ranking-item.dragging {
+            opacity: 0.5;
+            background-color: #e0e7ff;
+            border-color: #6366f1;
+        }
+        
+        .ranking-item.touch-dragging {
+            opacity: 0.95 !important;
+            background-color: white;
+            border-color: #3b82f6;
+        }
+        
+        .ranking-placeholder {
+            background-color: #dbeafe !important;
+            border: 2px dashed #3b82f6;
+        }
     </style>
     <div class="max-w-3xl mx-auto py-8 px-4">
         <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell">
@@ -1107,16 +1148,23 @@
         document.querySelectorAll('[id^="ranking-"]').forEach(container => {
             const items = container.querySelectorAll('.ranking-item');
             items.forEach(item => {
+                // Desktop events (mouse)
                 item.addEventListener('dragstart', handleDragStart);
                 item.addEventListener('dragover', handleDragOver);
                 item.addEventListener('drop', handleDrop);
                 item.addEventListener('dragend', handleDragEnd);
+                
+                // Mobile events (touch) - ใช้ passive: false เพื่อให้ preventDefault() ทำงานได้
+                item.addEventListener('touchstart', handleTouchStart, { passive: false });
+                item.addEventListener('touchmove', handleTouchMove, { passive: false });
+                item.addEventListener('touchend', handleTouchEnd, { passive: false });
             });
         });
     }
     
     let draggedItem = null;
     
+    // ===== Desktop Drag and Drop (Mouse Events) =====
     function handleDragStart(e) {
         draggedItem = this;
         this.classList.add('dragging');
@@ -1143,6 +1191,105 @@
     
     function handleDragEnd(e) {
         this.classList.remove('dragging');
+    }
+    
+    // ===== Mobile Touch Events for Ranking =====
+    let touchDraggedItem = null;
+    let touchStartY = 0;
+    let touchCurrentY = 0;
+    let placeholder = null;
+    let originalNextSibling = null;
+    
+    function handleTouchStart(e) {
+        // ป้องกันการ scroll หน้าจอขณะลาก
+        const touch = e.touches[0];
+        touchDraggedItem = this;
+        touchStartY = touch.clientY;
+        touchCurrentY = touch.clientY;
+        
+        // เก็บตำแหน่งเดิม
+        originalNextSibling = this.nextSibling;
+        
+        // สร้าง placeholder
+        placeholder = document.createElement('div');
+        placeholder.className = 'ranking-placeholder';
+        placeholder.style.height = this.offsetHeight + 'px';
+        placeholder.style.backgroundColor = '#e5e7eb';
+        placeholder.style.borderRadius = '0.5rem';
+        placeholder.style.marginBottom = '0.5rem';
+        
+        // เพิ่ม style สำหรับ item ที่กำลังลาก
+        this.classList.add('dragging', 'touch-dragging');
+        this.style.position = 'fixed';
+        this.style.zIndex = '1000';
+        this.style.width = this.parentNode.offsetWidth + 'px';
+        this.style.left = this.parentNode.getBoundingClientRect().left + 'px';
+        this.style.top = touch.clientY - (this.offsetHeight / 2) + 'px';
+        this.style.boxShadow = '0 10px 25px rgba(0,0,0,0.15)';
+        this.style.opacity = '0.95';
+        
+        // ใส่ placeholder ในตำแหน่งเดิม
+        this.parentNode.insertBefore(placeholder, originalNextSibling);
+    }
+    
+    function handleTouchMove(e) {
+        if (!touchDraggedItem) return;
+        
+        // ป้องกัน scroll ขณะลาก
+        e.preventDefault();
+        
+        const touch = e.touches[0];
+        touchCurrentY = touch.clientY;
+        
+        // ขยับ item ตาม touch
+        touchDraggedItem.style.top = touch.clientY - (touchDraggedItem.offsetHeight / 2) + 'px';
+        
+        // หา item ที่อยู่ใต้ touch point
+        const parent = placeholder.parentNode;
+        const siblings = Array.from(parent.querySelectorAll('.ranking-item:not(.touch-dragging)'));
+        
+        for (const sibling of siblings) {
+            const rect = sibling.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            
+            if (touch.clientY < midY) {
+                // ย้าย placeholder ไปก่อน sibling นี้
+                if (sibling !== placeholder.nextSibling) {
+                    parent.insertBefore(placeholder, sibling);
+                }
+                break;
+            } else if (sibling === siblings[siblings.length - 1]) {
+                // ถ้าอยู่หลังสุด ให้ย้าย placeholder ไปท้ายสุด
+                if (placeholder.nextSibling !== null) {
+                    parent.appendChild(placeholder);
+                }
+            }
+        }
+    }
+    
+    function handleTouchEnd(e) {
+        if (!touchDraggedItem) return;
+        
+        // รีเซ็ต style
+        touchDraggedItem.classList.remove('dragging', 'touch-dragging');
+        touchDraggedItem.style.position = '';
+        touchDraggedItem.style.zIndex = '';
+        touchDraggedItem.style.width = '';
+        touchDraggedItem.style.left = '';
+        touchDraggedItem.style.top = '';
+        touchDraggedItem.style.boxShadow = '';
+        touchDraggedItem.style.opacity = '';
+        
+        // ย้าย item ไปที่ตำแหน่งของ placeholder
+        if (placeholder && placeholder.parentNode) {
+            placeholder.parentNode.insertBefore(touchDraggedItem, placeholder);
+            placeholder.remove();
+        }
+        
+        // รีเซ็ตตัวแปร
+        touchDraggedItem = null;
+        placeholder = null;
+        originalNextSibling = null;
     }
     
     function toYouTubeEmbed(url) {

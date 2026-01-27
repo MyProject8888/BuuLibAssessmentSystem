@@ -176,6 +176,20 @@
             background-color: #dbeafe !important;
             border: 2px dashed #3b82f6;
         }
+        
+        .survey-body {
+            padding-bottom: 5rem;
+            padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+            padding-bottom: calc(5rem + constant(safe-area-inset-bottom));
+        }
+        
+        #surveyFooter {
+            position: sticky;
+            bottom: 0;
+            z-index: 10;
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+            padding-bottom: calc(constant(safe-area-inset-bottom) + 1rem);
+        }
     </style>
     <div class="max-w-3xl mx-auto py-8 px-4">
         <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell">
@@ -187,7 +201,7 @@
                  ===========================================================================================
                  คืออะไร: พื้นที่แสดงชื่อ คำอธิบาย และคำถามทั้งหมด
             --}}
-            <div class="p-8">
+            <div class="p-8 survey-body">
                 {{-- ชื่อแบบสอบถาม - แสดงหัวข้อหลัก --}}
                 <h1 id="surveyTitle" class="text-2xl font-bold text-gray-900 mb-2">ชื่อแบบสำรวจ</h1>
                 {{-- คำอธิบาย - อธิบายจุดประสงค์ของแบบสอบถาม --}}
@@ -216,7 +230,7 @@
                     - หน้าแรก: ซ่อนปุ่มก่อนหน้า
                     - หน้าสุดท้าย: ซ่อนปุ่มถัดไป แสดงปุ่มส่ง
             --}}
-            <div class="bg-gray-50 px-8 py-4 border-t border-gray-100 flex justify-between items-center">
+            <div id="surveyFooter" class="bg-gray-50 px-8 py-4 border-t border-gray-100 flex justify-between items-center">
                 {{-- โลโก้/ลิขสิทธิ์ --}}
                 <span class="text-xs text-gray-400">Powered by BUU Library</span>
                 

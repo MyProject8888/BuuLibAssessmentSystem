@@ -197,7 +197,7 @@
             padding-bottom: calc(constant(safe-area-inset-bottom) + 1rem);
         }
     </style>
-    <div class="max-w-3xl mx-auto py-8 px-4">
+    <div class="max-w-3xl mx-auto py-8 px-4 mb-10">
         <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell">
             {{-- แถบสีน้ำเงินด้านบน - เป็นเอกลักษณ์ของแบบสอบถาม --}}
             <div class="h-2 bg-blue-600 w-full"></div>
@@ -236,7 +236,7 @@
                     - หน้าแรก: ซ่อนปุ่มก่อนหน้า
                     - หน้าสุดท้าย: ซ่อนปุ่มถัดไป แสดงปุ่มส่ง
             --}}
-            <div id="surveyFooter" class="bg-gray-50 px-8 py-4 border-t border-gray-100 flex justify-between items-center">
+            <div id="surveyFooter" class="bg-gray-50 px-8 py-4 border-t border-gray-100 flex justify-between items-center ">
                 {{-- โลโก้/ลิขสิทธิ์ --}}
                 <span class="text-xs text-gray-400">Powered by BUU Library</span>
                 

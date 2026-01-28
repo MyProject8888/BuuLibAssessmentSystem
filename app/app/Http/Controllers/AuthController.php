@@ -18,6 +18,7 @@ class AuthController extends Controller
         }
         return view('Login.login');
     }
+
     public function login(Request $request)
     {
         if (Auth::check()) {
@@ -27,7 +28,6 @@ class AuthController extends Controller
 
         // ตรงนี้จะทำงานได้ ถ้า Model map ถูกต้อง
         $User = User::where('User_name', $data['username'])->first();
-
 
         // เช็คว่า User มีอยู่หรือไม่
         if (!$User) {
@@ -50,6 +50,7 @@ class AuthController extends Controller
 
         return redirect()->route('overview');
     }
+
     public function logout(Request $request)
     {
         Auth::logout();

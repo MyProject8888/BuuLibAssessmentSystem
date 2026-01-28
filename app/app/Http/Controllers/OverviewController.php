@@ -68,6 +68,10 @@ class OverviewController extends Controller
                 ->paginate(10)
                 ->withQueryString();
 
+            if ($request->ajax()) {
+                return view('overview.table', compact('assessments'))->render();
+            }
+
             return view('overview.overview', compact('assessments'));
         } catch (\Throwable $th) {
             throw $th;

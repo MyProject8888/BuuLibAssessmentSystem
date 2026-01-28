@@ -2,271 +2,182 @@
 @section('title', 'ภาพรวม')
 
 @section('content')
-<!-- filter -->
-<div class="mb-4 mt-4">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-blue-900 p-2 rounded-lg">
-        <div class="search-container w-full sm:w-auto sm:flex-1 sm:max-w-md">
-            <div class="relative w-full">
-                <!-- search -->
-                <form onsubmit="return false;">
+    <div class="mb-4 mt-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-blue-900 p-2 rounded-lg">
+
+            {{-- 1. Search Box --}}
+            <div class="search-container w-full sm:w-auto sm:flex-1 sm:max-w-md">
+                <div class="relative w-full">
                     <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                        <svg class="w-4 h-4 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
-                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
+                        <svg class="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 20 20">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
                         </svg>
                     </div>
-                    <input id="searchInput" type="text" value="{{ request('search') }}" name="search" class="block w-full p-2 pl-10 text-xs sm:text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 h-10" placeholder="ค้นหาชื่อแบบประเมิน...">
-                </form>
-            </div>
-        </div>
+                    {{-- Hidden Input สำหรับเก็บค่า Status --}}
+                    <input type="hidden" id="statusFilter" value="{{ request('status') }}">
 
-        <div class="flex flex-wrap gap-2 w-full sm:w-auto items-center justify-end">
-            <div class="relative flex-1 sm:flex-none min-w-32.5">
-                <input type="date" id="dateFilter" value="{{ request('date') }}" name="date" class="w-full bg-[#FFD700] text-black text-sm rounded-lg border-none focus:ring-yellow-300 shadow-sm px-3 hover:bg-yellow-500 transition cursor-pointer h-10 text-center">
-            </div>
-            <!-- ปุ่มกด dropdown -->
-            <div class="relative flex-1 sm:flex-none">
-                <button id="dropdownDefaultButton" data-dropdown-toggle="Dropdown" class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 text-center inline-flex items-center justify-between w-full cursor-pointer min-w-27.5 h-10" type="button">
-                    <span class="truncate mr-2" id="dropdownText">
-                        @switch(request('status'))
-                        @case('pending') ที่ต้องทำ @break
-                        @case('completed') ทำแล้ว @break
-                        @default ทั้งหมด
-                        @endswitch
-                    </span>
-                    <svg class="w-3.5 h-3.5 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4" />
-                    </svg>
-                </button>
-                <!-- dropdown -->
-                <div id="Dropdown" class="z-50 hidden bg-white rounded-lg shadow-lg w-44 absolute right-0 mt-2 border border-gray-100">
-                    <ul class="py-2 text-sm text-gray-700">
-                        <li>
-                            <a href="{{ route('overview', request()->except('status')) }}" class="block px-4 py-2 hover:bg-yellow-100 ajax-filter">ทั้งหมด</a>
-                        </li>
-                        <li>
-                            <a href="{{ request()->fullUrlWithQuery(['status' => 'pending']) }}" class="block px-4 py-2 hover:bg-yellow-100 ajax-filter">ที่ต้องทำ</a>
-                        </li>
-                        <li>
-                            <a href="{{ request()->fullUrlWithQuery(['status' => 'completed']) }}" class="block px-4 py-2 hover:bg-yellow-100 ajax-filter">ทำแล้ว</a>
-                        </li>
-                    </ul>
+                    <input id="searchInput" type="text" value="{{ request('search') }}"
+                        class="block w-full p-2 pl-10 text-xs sm:text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 h-10"
+                        placeholder="ค้นหาชื่อแบบประเมิน...">
                 </div>
             </div>
 
-            @if(request('search') || request('date') || (request('status') && request('status') !== 'all'))
-            <a href="{{ route('overview') }}" class="h-10 px-3 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-lg text-xs sm:text-sm transition shadow-sm whitespace-nowrap" title="ล้างตัวกรองทั้งหมด">
-                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-                ล้างค่า
-            </a>
-            @endif
+            <div class="flex flex-wrap gap-2 w-full sm:w-auto items-center justify-end">
+
+                {{-- 2. Date Picker (Flowbite) --}}
+                <div class="relative flex-1 sm:flex-none min-w-32.5">
+                    <div class="relative w-full sm:w-auto">
+                        <input id="dateFilter" datepicker datepicker-autohide datepicker-format="yyyy-mm-dd" type="text"
+                            class="bg-[#FFD700] hover:bg-yellow-500 text-gray-900 text-sm rounded-lg block w-full pe-10 p-2.5 placeholder-gray-700 h-10"
+                            placeholder="เลือกวันที่" value="{{ request('date') }}" autocomplete="off">
+
+                        <div class="absolute inset-y-0 end-0 flex items-center pe-3 pointer-events-none">
+                            <svg class="w-4 h-4 text-gray-800" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                                fill="currentColor" viewBox="0 0 20 20">
+                                <path
+                                    d="M20 4a2 2 0 0 0-2-2h-2V1a1 1 0 0 0-2 0v1h-3V1a1 1 0 0 0-2 0v1H6V1a1 1 0 0 0-2 0v1H2a2 2 0 0 0-2 2v2h20V4ZM0 18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8H0v10Zm5-8h10a1 1 0 0 1 0 2H5a1 1 0 0 1 0-2Z" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- 3. Status Dropdown --}}
+                <div class="relative flex-1 sm:flex-none">
+                    <button id="dropdownBtn" data-dropdown-toggle="Dropdown"
+                        class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 text-center flex items-center justify-between w-full cursor-pointer min-w-27.5 h-10"
+                        type="button">
+                        <span id="dropdownLabel" class="truncate mr-2">ทั้งหมด</span>
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 10 6">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="m1 1 4 4 4-4" />
+                        </svg>
+                    </button>
+
+                    <div id="Dropdown"
+                        class="z-50 hidden bg-white rounded-lg shadow-lg w-44 absolute right-0 mt-2 border border-gray-100">
+                        <ul class="py-2 text-sm text-gray-700">
+                            <li><button type="button" data-status="all"
+                                    class="js-status-opt w-full text-left px-4 py-2 hover:bg-yellow-100">ทั้งหมด</button>
+                            </li>
+                            <li><button type="button" data-status="pending"
+                                    class="js-status-opt w-full text-left px-4 py-2 hover:bg-yellow-100">ที่ต้องทำ</button>
+                            </li>
+                            <li><button type="button" data-status="completed"
+                                    class="js-status-opt w-full text-left px-4 py-2 hover:bg-yellow-100">ทำแล้ว</button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                {{-- 4. Reset Button --}}
+                <button id="resetBtn" type="button"
+                    class="hidden h-10 px-3 items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-lg text-xs sm:text-sm transition shadow-sm whitespace-nowrap">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                    ล้างค่า
+                </button>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- table -->
-<div id="tableOverview">
-    <div class="overflow-x-auto overflow-y-auto rounded-lg max-h-96 md:max-h-125">
-        <table class="w-full text-sm text-gray-800">
-            <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
-                <tr>
-                    <th class="px-6 py-4 text-center">แบบประเมิน</th>
-                    <th class="px-6 py-4 text-center">วันที่หมดเวลา</th>
-                    <th class="px-6 py-4 text-center">ผลประเมิน</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                @forelse($assessments as $item)
-                @php
-                \Carbon\Carbon::setLocale('th');
-                $end = $item->Form_end_date ? \Carbon\Carbon::parse($item->Form_end_date) : null;
-                $thaiYear = $end ? $end->year + 543 : null;
-                @endphp
-                <tr class="bg-white border-b border-gray-200 hover:bg-yellow-50 transition">
-                    <td class="px-6 py-4 font-medium text-lg text-center sm:text-left">
-                        {{ $item->Form_name }}
-                    </td>
-
-                    <td class="px-6 py-4 text-lg text-center">
-                        @if ($end)
-                        {{ $end->translatedFormat('d F') }} {{ $thaiYear }} {{ $end->translatedFormat('H:i') }}
-                        <br>
-                        <span class="text-sm text-gray-500">
-                            ({{ $end->diffForHumans() }})
-                        </span>
-                        @else
-                        -
-                        @endif
-                    </td>
-
-                    <td class="px-6 py-4 text-center">
-                        @if ($item->is_submitted)
-                        <span class="inline-block w-full sm:w-auto bg-green-100 text-green-800 text-sm font-medium px-4 py-2 rounded-full border border-green-400">
-                            ทำแล้ว
-                        </span>
-                        @else
-                        <a href="{{route('Form.take', $item->Form_uuid)}}" class="inline-block w-full sm:w-auto">
-                            <span class="block bg-red-100 text-red-800 text-sm font-medium px-4 py-2 rounded-full border border-red-400 hover:bg-red-200 text-center">
-                                ยังไม่ได้ทำ
-                            </span>
-                        </a>
-                        @endif
-                    </td>
-                </tr>
-                @empty
-                <tr class="bg-white">
-                    <td colspan="3" class="text-center py-10 text-gray-500">
-                        ไม่พบข้อมูลแบบประเมิน
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div id="tableContainer" class="relative transition-opacity duration-200">
+        @include('overview.table')
     </div>
 
-    <!-- Pagination -->
-    <div class="ajax-pagination mt-4 flex flex-col sm:flex-row items-center justify-between gap-3" id="paginationContainer">
-        <div class="text-xs sm:text-sm text-gray-600 order-2 sm:order-1">
-            แสดง {{ $assessments->firstItem() ?? 0 }} - {{ $assessments->lastItem() ?? 0 }} จาก {{ $assessments->total() }} รายการ
-        </div>
+    <script>
+        $(document).ready(function() {
 
-        @if ($assessments->hasPages())
-        <nav class="flex items-center gap-1 sm:gap-2 order-1 sm:order-2 flex-wrap justify-center ajax-pagination">
-            {{-- Previous Page Link --}}
-            @if ($assessments->onFirstPage())
-            <span class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-400 bg-gray-100 rounded cursor-not-allowed">ก่อนหน้า</span>
-            @else
-            <a href="{{ $assessments->previousPageUrl() }}" class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">ก่อนหน้า</a>
-            @endif
+            // ฟังก์ชันเช็คว่าควรโชว์ปุ่ม Reset ไหม
+            function toggleResetBtn() {
+                let search = $('#searchInput').val();
+                let date = $('#dateFilter').val();
+                let status = $('#statusFilter').val();
 
-            {{-- Pagination Elements --}}
-            @php
-            $start = max(1, $assessments->currentPage() - 1);
-            $end = min($assessments->lastPage(), $assessments->currentPage() + 1);
-            @endphp
-
-            @if ($start > 1)
-            <a href="{{ $assessments->url(1) }}" class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">1</a>
-            @if ($start > 2)
-            <span class="px-1 sm:px-2 py-1.5 text-xs sm:text-sm text-gray-500">...</span>
-            @endif
-            @endif
-
-            @foreach (range($start, $end) as $page)
-            @if ($page == $assessments->currentPage())
-            <span class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-black bg-[#FFD700] border border-[#FFD700] rounded font-medium">{{ $page }}</span>
-            @else
-            <a href="{{ $assessments->url($page) }}" class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">{{ $page }}</a>
-            @endif
-            @endforeach
-
-            @if ($end < $assessments->lastPage())
-                @if ($end < $assessments->lastPage() - 1)
-                    <span class="px-1 sm:px-2 py-1.5 text-xs sm:text-sm text-gray-500">...</span>
-                    @endif
-                    <a href="{{ $assessments->url($assessments->lastPage()) }}" class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">{{ $assessments->lastPage() }}</a>
-                    @endif
-
-                    {{-- Next Page Link --}}
-                    @if ($assessments->hasMorePages())
-                    <a href="{{ $assessments->nextPageUrl() }}" class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">ถัดไป</a>
-                    @else
-                    <span class="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-400 bg-gray-100 rounded cursor-not-allowed">ถัดไป</span>
-                    @endif
-        </nav>
-        @endif
-    </div>
-</div>
-<script>
-    (function() {
-
-        // =============== 2. Search AJAX Only ===============
-        const searchInput = document.getElementById('searchInput');
-        const wrapperTable = 'tableOverview';
-
-        // Debounce Function
-        const debounce = (fn, wait) => {
-            let t;
-            return (...a) => {
-                clearTimeout(t);
-                t = setTimeout(() => fn(...a), wait);
+                if (search || date || status) {
+                    $('#resetBtn').removeClass('hidden'); // โชว์
+                } else {
+                    $('#resetBtn').addClass('hidden'); // ซ่อน
+                }
             }
-        };
 
-        // Fetch และแทนที่เฉพาะตาราง
-        async function fetchAndReplace(url, pushState = true) {
-            try {
-                const res = await fetch(url, {
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
+            // เรียกใช้ครั้งแรกตอนโหลดหน้า (เผื่อมีค่าค้างจาก PHP)
+            toggleResetBtn();
+
+            function fetchAssessments(page = 1) {
+                let search = $('#searchInput').val();
+                let date = $('#dateFilter').val();
+                let status = $('#statusFilter').val();
+
+                // อัปเดตปุ่ม Reset ทุกครั้งที่จะยิง Ajax
+                toggleResetBtn();
+
+                $.ajax({
+                    url: "{{ route('overview') }}" + "?page=" + page,
+                    method: 'GET',
+                    data: {
+                        search: search,
+                        date: date,
+                        status: status
+                    },
+                    success: function(response) {
+                        $('#tableContainer').html(response);
                     }
                 });
-                if (!res.ok) throw new Error('Network response was not ok');
-
-                const txt = await res.text();
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(txt, 'text/html');
-
-                // เปลี่ยนเฉพาะตาราง
-                const newWrap = doc.getElementById(wrapperTable);
-                const oldWrap = document.getElementById(wrapperTable);
-                if (newWrap && oldWrap) {
-                    oldWrap.innerHTML = newWrap.innerHTML;
-                }
-
-                if (pushState) history.pushState(null, '', url);
-
-            } catch (e) {
-                console.error('AJAX Error:', e);
-                window.location.href = url;
             }
-        }
 
-        // Search Input Event
-        if (searchInput) {
-            const doSearch = debounce(() => {
-                const params = new URLSearchParams(window.location.search);
-                const searchValue = searchInput.value.trim();
-
-                if (searchValue) {
-                    params.set('search', searchValue);
-                } else {
-                    params.delete('search');
-                }
-                params.delete('page');
-
-                fetchAndReplace(`${window.location.pathname}?${params.toString()}`);
-            }, 500);
-
-            searchInput.addEventListener('input', doSearch);
-        }
-
-        // Browser Back/Forward
-        window.addEventListener('popstate', () => {
-            fetchAndReplace(window.location.href, false);
-        });
-
-        // =============== 3. Date และ Dropdown ใช้แบบปกติ (Reload หน้า) ===============
-        // ไม่ต้องทำอะไร เพราะ <a> และ <input type="date"> จะทำงานปกติ
-        // แค่ต้องแน่ใจว่า date input มี onchange ที่ submit form หรือ redirect
-
-        const dateInput = document.getElementById('dateFilter');
-        if (dateInput) {
-            dateInput.addEventListener('change', () => {
-                const params = new URLSearchParams(window.location.search);
-                if (dateInput.value) {
-                    params.set('date', dateInput.value);
-                } else {
-                    params.delete('date');
-                }
-                params.delete('page');
-                window.location.href = `${window.location.pathname}?${params.toString()}`;
+            let timer;
+            // 1. Search
+            $('#searchInput').on('keyup', function() {
+                clearTimeout(timer);
+                timer = setTimeout(function() {
+                    fetchAssessments();
+                }, 300);
             });
-        }
 
-    })();
+            // 2. Date (Flowbite uses changeDate)
+            $('#dateFilter').on('changeDate change', function(e) {
+                fetchAssessments();
+            });
 
-</script>
+            // 3. Status Dropdown (แก้ Selector ให้ตรงกับ HTML)
+            $('.js-status-opt').on('click', function(e) {
+                e.preventDefault();
+                let selectedStatus = $(this).data('status');
+                let selectedText = $(this).text();
+                // อัปเดตค่า
+                $('#statusFilter').val(selectedStatus);
+                // อัปเดตป้ายชื่อ Dropdown (แก้ ID ให้ตรงกับ HTML)
+                $('#dropdownLabel').text(selectedText);
+
+                // ซ่อน Dropdown (Optional: Flowbite อาจจะจัดการให้อยู่แล้ว แต่ใส่ไว้กันพลาด)
+                $('#Dropdown').addClass('hidden');
+
+                fetchAssessments();
+            });
+
+            // 4. Pagination
+            $(document).on('click', '.pagination a', function(e) {
+                e.preventDefault();
+                let page = $(this).attr('href').split('page=')[1];
+                console.log('Navigating to page:', page);
+                fetchAssessments(page);
+            });
+
+            // 5. Reset Button
+            $('#resetBtn').on('click', function() {
+                // ล้างค่าใน Input ทุกตัว
+                $('#searchInput').val('');
+                $('#dateFilter').val('');
+                $('#statusFilter').val('');
+
+                // รีเซ็ตป้ายชื่อ Dropdown กลับเป็น "ทั้งหมด"
+                $('#dropdownLabel').text('ทั้งหมด');
+
+                fetchAssessments();
+            });
+        });
+    </script>
 @endsection

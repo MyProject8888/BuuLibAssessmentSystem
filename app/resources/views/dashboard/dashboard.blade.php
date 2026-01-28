@@ -34,8 +34,7 @@
                 <!-- Move search to the front -->
                 <div class="mr-4 w-full md:w-64 lg:w-80 order-first md:order-none">
                     <div class="relative">
-                        <input id="formsSearchInput" type="search" autocomplete="off" placeholder="ค้นหา ชื่อแบบฟอร์ม" class="w-full pl-3 pr-9 py-2 rounded-md border border-gray-200 bg-white text-gray-800 text-sm focus:outline-none focus:ring-1 focus:ring-blue-300" />
-                        <button id="clearSearchBtn" class="absolute right-1 top-1/2 -translate-y-1/2 text-gray-500 text-sm px-2">✕</button>
+                        <input id="formsSearchInput" type="search" autocomplete="off" placeholder="ค้นหา" class="w-full pl-3 pr-3 py-2 rounded-md border border-gray-200 bg-white text-gray-800 text-sm focus:outline-none focus:ring-1 focus:ring-blue-300" />
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
@@ -126,11 +125,52 @@
                     <div>
                         <h3 class="text-gray-500 text-sm font-medium mb-1">การแจ้งเตือนล่าสุด</h3>
                         @if(!empty($notifications) && count($notifications) > 0)
+                            @php
+                                $notif = $notifications[0];
+                                $remainingRaw = $notif['remaining'] ?? null;
+                                $remainingSec = null;
+                                if (is_numeric($remainingRaw)) {
+                                    $remainingSec = intval($remainingRaw);
+                                } elseif (is_string($remainingRaw) && $remainingRaw !== '') {
+                                    $r = $remainingRaw;
+                                    if (preg_match('/(\d+)\s*(day|days|วัน)/i', $r, $m)) {
+                                        $remainingSec = intval($m[1]) * 86400;
+                                    } elseif (preg_match('/(\d+)\s*(h|hr|hrs|hour|hours|ชั่วโมง)/i', $r, $m)) {
+                                        $remainingSec = intval($m[1]) * 3600;
+                                    } elseif (preg_match('/(\d+)\s*(m|min|minute|minutes|นาที)/i', $r, $m)) {
+                                        $remainingSec = intval($m[1]) * 60;
+                                    }
+                                }
+
+                                $level = 'normal';
+                                if ($remainingSec !== null) {
+                                    if ($remainingSec <= 3 * 3600) {
+                                        $level = 'final'; // red
+                                    } elseif ($remainingSec <= 24 * 3600) {
+                                        $level = 'day'; // yellow
+                                    }
+                                }
+
+                                $badgeBg = ($level === 'final') ? 'bg-red-500' : (($level === 'day') ? 'bg-yellow-500' : 'bg-green-500');
+                                $textClass = ($level === 'final') ? 'text-red-600' : (($level === 'day') ? 'text-yellow-600' : 'text-gray-800');
+                                // Use specified Thai messages for day/final levels; otherwise show form name
+                                if ($level === 'final') {
+                                    $displayMessage = 'แบบฟอร์มนี้ใกล้จะสิ้นสุดการทำ';
+                                } elseif ($level === 'day') {
+                                    $displayMessage = 'แบบฟอร์มนี้ใกล้หมดอายุการทำแล้ว';
+                                } else {
+                                    $displayMessage = $notif['form_name'] ?? 'แบบฟอร์ม';
+                                }
+                            @endphp
                             <div id="notificationsRotator" class="flex items-center gap-2">
-                                <span class="inline-flex items-center justify-center bg-red-500 text-white rounded-full h-5 w-5 text-xs font-bold">!</span>
+                                <div id="notifIconContainer" class="flex items-center mr-2">
+                                    {{-- Single neutral SVG icon (no PNG) --}}
+                                    <svg id="notifIcon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                    </svg>
+                                </div>
                                 <div>
-                                    <p id="notifMessage" class="text-xs text-red-500 line-clamp-1">{{ $notifications[0]['message'] ?? '' }}</p>
-                                    <p id="notifRemaining" class="text-xs text-gray-400">{{ $notifications[0]['remaining'] ?? '' }}</p>
+                                    <p id="notifMessage" class="text-xs {{ $textClass }} line-clamp-1">{{ $displayMessage }}</p>
                                 </div>
                             </div>
                             <div class="text-xs text-blue-600">

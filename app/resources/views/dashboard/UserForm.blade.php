@@ -92,8 +92,8 @@
         </div>
 
         {{-- Data Table --}}
-        <div class="bg-white rounded-lg shadow-md border border-gray-300 overflow-hidden">
-            <table class="w-full border-collapse">
+        <div class="bg-white rounded-lg shadow-md border border-gray-300" style="max-height:450px; overflow-y:auto;">
+            <table class="w-full border-collapse" >
                 <thead style="background-color: var(--color-primary);">
                     <tr>
                         <th class="w-24 px-6 py-4 text-center text-lg font-bold text-gray-900">ลำดับ</th>
@@ -113,7 +113,18 @@
                         <tr class="border-b hover:bg-yellow-100" style="background-color: #FFF8DC;" data-name="{{ $response->display_name ?? '' }}" data-date="{{ $responseTime ? $responseTime->format('Y-m-d H:i') : '' }}">
                             <td class="px-6 py-4 text-center font-medium">{{ $index + 1 }}</td>
                             <td class="px-6 py-4 text-center font-medium text-gray-900">{{ $response->display_name ?? '-' }}</td>
-                            <td class="px-6 py-4 text-center">{{ $responseTime ? $responseTime->locale('th')->translatedFormat('j F Y H:i') : '-' }}</td>
+                            @php
+                                if ($responseTime) {
+                                    $rt = $responseTime->copy()->locale('th');
+                                    $dayMonth = $rt->translatedFormat('j F');
+                                    $year = (int)$rt->format('Y') + 543;
+                                    $time = $rt->format(' H:i');
+                                    $thaiDatetime = $dayMonth . ' ' . $year . $time;
+                                } else {
+                                    $thaiDatetime = '-';
+                                }
+                            @endphp
+                            <td class="px-6 py-4 text-center">{{ $thaiDatetime }}</td>
                             @if($hasFileUpload)
                                 @php
                                     // Collect uploaded files: prefer `uploaded_file`, then scan `answers` JSON deeply

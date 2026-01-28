@@ -50,11 +50,11 @@ class SubDashboardController extends Controller
 		$createdDate = null;
 		if ($form && $form->Form_end_date) {
 			try {
-				$createdDate = $form->Form_end_date
-					->copy()
-					->setTimezone('Asia/Bangkok')
-					->locale('th')
-					->translatedFormat('j F Y H:i');
+				$dt = $form->Form_end_date->copy()->setTimezone('Asia/Bangkok');
+				$dayMonth = $dt->locale('th')->translatedFormat('j F');
+				$year = (int) $dt->format('Y') + 543;
+				$time = $dt->format(' H:i');
+				$createdDate = $dayMonth . ' ' . $year . $time;
 			} catch (\Exception $e) {
 				$createdDate = (string) $form->Form_end_date;
 			}

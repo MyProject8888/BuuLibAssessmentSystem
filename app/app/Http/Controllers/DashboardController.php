@@ -174,20 +174,25 @@ class DashboardController extends Controller
              *    - เหลือเวลา <= 2 ชั่วโมง และ > 0
              *    - แสดงข้อความ "กำลังจะปิดในอีกไม่กี่ชั่วโมง (เตือนสุดท้าย)"
              */
-            if ($diffHours <= 24 && $diffHours > 2) {
+            if ($diffHours <= 24 && $diffHours > 3) {
+                // When within 1 day (but more than 3 hours) -> yellow/day level
                 $notifications[] = [
                     'form_name' => $form->Form_name,
-                    'message' => $form->Form_name . ' ใกล้จะหมดเวลาทำแบบประเมินแล้ว',
+                    // Show the 1-day warning message (no real-time remaining display)
+                    'message' => $form->Form_name . ' นี้จะหมดอายุในการทำอีก 1 วัน',
                     'level' => 'day',
-                    'remaining' => $end->diffForHumans($now, true),  // เช่น "5 hours"
+                    // Keep remaining_seconds for sorting, but do not show a live remaining string
+                    'remaining' => '',
                     'remaining_seconds' => (int) $remainingSeconds,
                 ];
-            } elseif ($diffHours <= 2 && $diffHours > 0) {
+            } elseif ($diffHours <= 3 && $diffHours > 0) {
+                // Final warning within 3 hours -> red/final level
                 $notifications[] = [
                     'form_name' => $form->Form_name,
-                    'message' => $form->Form_name . ' กำลังจะปิดในอีกไม่กี่ชั่วโมง (เตือนสุดท้าย)',
+                    // Final warning message (no real-time remaining display)
+                    'message' => $form->Form_name . ' นี้ใกล้จะสิ้นสุดการทำแล้ว',
                     'level' => 'final',
-                    'remaining' => $end->diffForHumans($now, true),
+                    'remaining' => '',
                     'remaining_seconds' => (int) $remainingSeconds,
                 ];
             }

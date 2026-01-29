@@ -35,6 +35,7 @@ class DatabaseSeeder extends Seeder
                 'User_type' => 'internal',
                 'Role_id' => 1,
                 'User_status' => '1',
+                'is_hidden' => false,
                 'User_created_at' => Carbon::now(),
             ],
             [
@@ -45,6 +46,7 @@ class DatabaseSeeder extends Seeder
                 'User_type' => 'internal',
                 'Role_id' => 1,
                 'User_status' => '1',
+                'is_hidden' => false,
                 'User_created_at' => Carbon::now(),
             ],
             [
@@ -55,6 +57,7 @@ class DatabaseSeeder extends Seeder
                 'User_type' => 'external',
                 'Role_id' => 1,
                 'User_status' => '1',
+                'is_hidden' => false,
                 'User_created_at' => Carbon::now(),
             ],
             [
@@ -65,6 +68,7 @@ class DatabaseSeeder extends Seeder
                 'User_type' => 'external',
                 'Role_id' => 1,
                 'User_status' => '1',
+                'is_hidden' => false,
                 'User_created_at' => Carbon::now(),
             ],
             [
@@ -75,6 +79,7 @@ class DatabaseSeeder extends Seeder
                 'User_type' => 'external',
                 'Role_id' => 1,
                 'User_status' => '1',
+                'is_hidden' => false,
                 'User_created_at' => Carbon::now(),
             ],
         ]);
@@ -91,8 +96,8 @@ class DatabaseSeeder extends Seeder
                 'Form_end_date' => Carbon::now()->addDays(30),
                 'Form_create_at' => Carbon::now(),
                 'User_id' => 1,
-                'Form_view_count' => 0,
                 'Form_json' => json_encode(['title' => 'CSAT', 'pages' => []]),
+                'course' => null,
             ],
             [
                 'Form_id' => 2,
@@ -104,8 +109,8 @@ class DatabaseSeeder extends Seeder
                 'Form_end_date' => null,
                 'Form_create_at' => Carbon::now(),
                 'User_id' => 2,
-                'Form_view_count' => 0,
                 'Form_json' => json_encode(['title' => 'Feedback', 'pages' => []]),
+                'course' => null,
             ],
             [
                 'Form_id' => 3,
@@ -117,8 +122,8 @@ class DatabaseSeeder extends Seeder
                 'Form_end_date' => Carbon::now()->addDays(7),
                 'Form_create_at' => Carbon::now(),
                 'User_id' => 3,
-                'Form_view_count' => 0,
                 'Form_json' => json_encode(['title' => 'Event', 'pages' => []]),
+                'course' => null,
             ],
         ]);
     }

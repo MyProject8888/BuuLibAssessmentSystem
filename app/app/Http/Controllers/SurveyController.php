@@ -684,7 +684,7 @@ class SurveyController extends Controller
             'Form_end_date' => $endDate,
             'Form_create_at' => now(),
             'User_id' => $userId,
-            'Form_view_count' => 0,
+            // 'Form_view_count' => 0,
             'Form_json' => $formJson,
             'course' => $course,
         ]);

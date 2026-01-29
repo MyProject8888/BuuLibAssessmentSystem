@@ -127,53 +127,48 @@
                         @if(!empty($notifications) && count($notifications) > 0)
                             @php
                                 $notif = $notifications[0];
-                                $remainingRaw = $notif['remaining'] ?? null;
-                                $remainingSec = null;
-                                if (is_numeric($remainingRaw)) {
-                                    $remainingSec = intval($remainingRaw);
-                                } elseif (is_string($remainingRaw) && $remainingRaw !== '') {
-                                    $r = $remainingRaw;
-                                    if (preg_match('/(\d+)\s*(day|days|วัน)/i', $r, $m)) {
-                                        $remainingSec = intval($m[1]) * 86400;
-                                    } elseif (preg_match('/(\d+)\s*(h|hr|hrs|hour|hours|ชั่วโมง)/i', $r, $m)) {
-                                        $remainingSec = intval($m[1]) * 3600;
-                                    } elseif (preg_match('/(\d+)\s*(m|min|minute|minutes|นาที)/i', $r, $m)) {
-                                        $remainingSec = intval($m[1]) * 60;
-                                    }
-                                }
-
-                                $level = 'normal';
-                                if ($remainingSec !== null) {
-                                    if ($remainingSec <= 3 * 3600) {
-                                        $level = 'final'; // red
-                                    } elseif ($remainingSec <= 24 * 3600) {
-                                        $level = 'day'; // yellow
-                                    }
-                                }
-
-                                $badgeBg = ($level === 'final') ? 'bg-red-500' : (($level === 'day') ? 'bg-yellow-500' : 'bg-green-500');
-                                $textClass = ($level === 'final') ? 'text-red-600' : (($level === 'day') ? 'text-yellow-600' : 'text-gray-800');
-                                // Use specified Thai messages for day/final levels; otherwise show form name
+                                $level = $notif['level'] ?? 'normal';
+                                $formName = $notif['form_name'] ?? 'แบบฟอร์ม';
+                                
+                                // กำหนดสีตาม level
                                 if ($level === 'final') {
-                                    $displayMessage = 'แบบฟอร์มนี้ใกล้จะสิ้นสุดการทำ';
+                                    // สีแดง - เหลือเวลา 3 ชั่วโมงหรือน้อยกว่า
+                                    $textClass = 'text-red-600 font-semibold';
+                                    $bgClass = 'bg-red-50';
+                                    $displayMessage = $formName . ' ใกล้จะสิ้นสุดการทำแล้ว';
                                 } elseif ($level === 'day') {
-                                    $displayMessage = 'แบบฟอร์มนี้ใกล้หมดอายุการทำแล้ว';
+                                    // สีเหลือง - เหลือเวลา 1 วันหรือน้อยกว่า
+                                    $textClass = 'text-yellow-600 font-semibold';
+                                    $bgClass = 'bg-yellow-50';
+                                    $displayMessage = $formName . ' ใกล้หมดอายุการทำแล้ว';
                                 } else {
-                                    $displayMessage = $notif['form_name'] ?? 'แบบฟอร์ม';
+                                    // สีปกติ
+                                    $textClass = 'text-gray-700';
+                                    $bgClass = 'bg-gray-50';
+                                    $displayMessage = $formName;
                                 }
                             @endphp
-                            <div id="notificationsRotator" class="flex items-center gap-2">
-                                <div id="notifIconContainer" class="flex items-center mr-2">
-                                    {{-- Single neutral SVG icon (no PNG) --}}
-                                    <svg id="notifIcon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                                    </svg>
+                            <div id="notificationsRotator" class="flex items-center gap-2 p-2 rounded-lg {{ $bgClass }}">
+                                <div id="notifIconContainer" class="flex items-center">
+                                    @if($level === 'final')
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                        </svg>
+                                    @elseif($level === 'day')
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                    @else
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                        </svg>
+                                    @endif
                                 </div>
-                                <div>
-                                    <p id="notifMessage" class="text-xs {{ $textClass }} line-clamp-1">{{ $displayMessage }}</p>
+                                <div class="flex-1 min-w-0">
+                                    <p id="notifMessage" class="text-xs {{ $textClass }} line-clamp-2">{{ $displayMessage }}</p>
                                 </div>
                             </div>
-                            <div class="text-xs text-blue-600">
+                            <div class="text-xs text-blue-600 mt-1">
                                 <span id="notifIndex">1</span>/<span id="notifTotal">{{ count($notifications) }}</span>
                             </div>
                         @else
@@ -207,17 +202,17 @@
                     </colgroup>
                     <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
                         <tr>
-                            <th class="w-12 px-4 py-2 text-left font-bold text-xs">ลำดับ</th>
+                            <th class="w-12 px-4 py-2 text-center font-bold text-xs">ลำดับ</th>
                             <th class="px-4 py-2 text-left font-bold text-xs">
                                 <div class="flex items-center gap-2">
                                     ชื่อ แบบประเมิน
                                     <button id="sortRespondentsBtn" class="text-xs text-gray-700" title="Sort by respondents">⇅</button>
                                 </div>
                             </th>
-                            <th class="px-4 py-2 text-left font-bold text-xs">ผู้ตอบ</th>
-                            <th class="px-4 py-2 text-left font-bold text-xs">สถานะ</th>
-                            <th class="px-4 py-2 text-left font-bold text-xs">วันที่เริ่ม</th>
-                            <th class="px-4 py-2 text-left font-bold text-xs">วันที่สิ้นสุด</th>
+                            <th class="px-4 py-2 text-center font-bold text-xs">ผู้ตอบ</th>
+                            <th class="px-4 py-2 text-center font-bold text-xs">สถานะ</th>
+                            <th class="px-4 py-2 text-center font-bold text-xs">วันที่เริ่ม</th>
+                            <th class="px-4 py-2 text-center font-bold text-xs">วันที่สิ้นสุด</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -279,12 +274,12 @@
                                     }
                             @endphp
                                 <tr class="border-b hover:bg-gray-50 cursor-pointer form-row" data-status="{{ $status }}" data-start="{{ $start ? $start->toIso8601String() : '' }}" data-end="{{ $end ? $end->toIso8601String() : '' }}" data-form-id="{{ $f->Form_id }}" data-respondents="{{ $f->responses_count ?? 0 }}" onclick="window.location='{{ route('Form.subdashboard', $f->Form_uuid ?? $f->Form_id) }}'">
-                                    <td class="px-4 py-2 text-xs index-cell">{{ $loop->iteration }}</td>
+                                    <td class="px-4 py-2 text-xs text-center index-cell">{{ $loop->iteration }}</td>
                                     <td class="px-4 py-2 text-xs name-cell">
                                         <span class="form-name-text">{{ $f->Form_name ?? '-' }}</span>
                                     </td>
-                                    <td class="px-4 py-2 text-xs respondents-cell">{{ number_format($f->responses_count ?? 0) }}</td>
-                                    <td class="px-4 py-2 text-xs">
+                                    <td class="px-4 py-2 text-xs text-center respondents-cell">{{ number_format($f->responses_count ?? 0) }}</td>
+                                    <td class="px-4 py-2 text-xs text-center">
                                         @php
                                             $badgeClass = 'bg-gray-100 text-gray-800';
                                             $statusLabel = ucfirst($status);
@@ -301,8 +296,8 @@
                                         @endphp
                                         <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold {{ $badgeClass }}">{{ $statusLabel }}</span>
                                     </td>
-                                    <td class="px-4 py-2 text-xs">{{ $startDisplay }}</td>
-                                    <td class="px-4 py-2 text-xs">{{ $endDisplay }}</td>
+                                    <td class="px-4 py-2 text-xs text-center">{{ $startDisplay }}</td>
+                                    <td class="px-4 py-2 text-xs text-center">{{ $endDisplay }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -320,15 +315,57 @@
             const total = notifications.length;
             let idx = 0;
             const msgEl = document.getElementById('notifMessage');
-            const remEl = document.getElementById('notifRemaining');
             const idxEl = document.getElementById('notifIndex');
+            const rotatorEl = document.getElementById('notificationsRotator');
+            const iconContainer = document.getElementById('notifIconContainer');
 
             function show(i) {
                 const n = notifications[i];
                 if (!n) return;
-                msgEl.textContent = n.message || '';
-                remEl.textContent = n.remaining ? ('เหลืออีก ' + n.remaining) : '';
-                idxEl.textContent = (i + 1);
+                
+                const formName = n.form_name || 'แบบฟอร์ม';
+                const level = n.level || 'normal';
+                let displayMessage = formName;
+                let textClass = 'text-gray-700';
+                let bgClass = 'bg-gray-50';
+                let iconHtml = '';
+
+                if (level === 'final') {
+                    // สีแดง - เหลือเวลา 3 ชั่วโมงหรือน้อยกว่า
+                    textClass = 'text-red-600 font-semibold';
+                    bgClass = 'bg-red-50';
+                    displayMessage = formName + ' ใกล้จะสิ้นสุดการทำแล้ว';
+                    iconHtml = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>';
+                } else if (level === 'day') {
+                    // สีเหลือง - เหลือเวลา 1 วันหรือน้อยกว่า
+                    textClass = 'text-yellow-600 font-semibold';
+                    bgClass = 'bg-yellow-50';
+                    displayMessage = formName + ' ใกล้หมดอายุการทำแล้ว';
+                    iconHtml = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>';
+                } else {
+                    iconHtml = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>';
+                }
+
+                // Update message
+                if (msgEl) {
+                    msgEl.textContent = displayMessage;
+                    msgEl.className = 'text-xs line-clamp-2 ' + textClass;
+                }
+
+                // Update background
+                if (rotatorEl) {
+                    rotatorEl.className = 'flex items-center gap-2 p-2 rounded-lg ' + bgClass;
+                }
+
+                // Update icon
+                if (iconContainer) {
+                    iconContainer.innerHTML = iconHtml;
+                }
+
+                // Update index
+                if (idxEl) {
+                    idxEl.textContent = (i + 1);
+                }
             }
 
             show(0);
@@ -598,8 +635,13 @@
             vertical-align: middle;
             line-height: 1.2;
             color: #333;
-            text-align: left;
+            text-align: center;
             white-space: nowrap;
+        }
+
+        /* Name column header - left align */
+        #formsTable thead th:nth-child(2) {
+            text-align: left;
         }
 
         /* Row styling */

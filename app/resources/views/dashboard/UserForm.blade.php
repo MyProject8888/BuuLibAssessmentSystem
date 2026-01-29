@@ -4,14 +4,19 @@
         @php
             // Detect whether this form includes a File Upload question type
             $hasFileUpload = false;
-            $scanElementsForFile = function ($els) use (&$scanElementsForFile, &$hasFileUpload) {
+            // Collect titles (labels) of file-upload question(s)
+            $fileQuestionTitles = [];
+            $scanElementsForFile = function ($els) use (&$scanElementsForFile, &$hasFileUpload, &$fileQuestionTitles) {
                 if (!is_array($els)) return;
                 foreach ($els as $el) {
                     $e = is_array($el) ? $el : (array) $el;
                     $type = strtolower(trim((string)($e['type'] ?? $e['Type'] ?? '')));
                     if ($type === 'file' || str_contains($type, 'file') || str_contains($type, 'upload')) {
                         $hasFileUpload = true;
-                        return;
+                        // Try to capture a human-friendly title/label for this question
+                        $title = $e['title'] ?? $e['label'] ?? $e['text'] ?? null;
+                        if ($title) $fileQuestionTitles[] = $title;
+                        // continue scanning children if present (some builders nest elements)
                     }
                     if (!empty($e['templateElements'])) $scanElementsForFile($e['templateElements']);
                     if (!empty($e['elements'])) $scanElementsForFile($e['elements']);
@@ -31,6 +36,8 @@
                     $scanElementsForFile($els);
                 }
             }
+            // dedupe titles
+            $fileQuestionTitles = array_values(array_unique($fileQuestionTitles));
         @endphp
         {{-- Header Section --}}
         <div class="relative flex items-center justify-between mb-6">
@@ -127,16 +134,13 @@
                             <td class="px-6 py-4 text-center">{{ $thaiDatetime }}</td>
                             @if($hasFileUpload)
                                 @php
-                                    // Collect uploaded files: prefer `uploaded_file`, then scan `answers` JSON deeply
+                                    // Collect uploaded files as flat array
                                     $filesFound = [];
-                                    if (!empty($response->uploaded_file)) {
-                                        $filesFound[] = $response->uploaded_file;
-                                    }
 
                                     $collectFiles = function ($val) use (&$collectFiles, &$filesFound) {
                                         if (is_string($val)) {
                                             $lower = strtolower($val);
-                                            $exts = ['.csv', '.xlsx', '.xls', '.pdf', '.docx', '.doc', '.txt', '.zip'];
+                                            $exts = ['.csv', '.xlsx', '.xls', '.pdf', '.docx', '.doc', '.txt', '.zip', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'];
                                             foreach ($exts as $ext) {
                                                 if (str_ends_with($lower, $ext)) {
                                                     $filesFound[] = $val;
@@ -150,72 +154,146 @@
                                             return;
                                         }
                                         if (is_array($val)) {
-                                            foreach ($val as $v) $collectFiles($v);
+                                            foreach ($val as $v) {
+                                                $collectFiles($v);
+                                            }
                                         }
                                     };
+
+                                    // prefer explicit uploaded_file field
+                                    if (!empty($response->uploaded_file)) {
+                                        $filesFound[] = $response->uploaded_file;
+                                    }
 
                                     if (!empty($response->answers) && count($response->answers) > 0) {
                                         foreach ($response->answers as $ansObj) {
                                             $ansText = $ansObj->Answer_text ?? null;
-                                            if (!$ansText) continue;
-                                            $decoded = json_decode($ansText, true);
-                                            $collectFiles($decoded);
+                                            if ($ansText) {
+                                                $decoded = json_decode($ansText, true);
+                                                if ($decoded !== null) {
+                                                    $collectFiles($decoded);
+                                                } else {
+                                                    $collectFiles($ansText);
+                                                }
+                                            }
                                         }
                                     }
 
-                                    // dedupe and normalize
+                                    // dedupe files
                                     $filesFound = array_values(array_unique(array_filter($filesFound)));
+
+                                    // Map files to question titles (pair by index)
+                                    $filesByQuestion = [];
+                                    foreach ($filesFound as $idx => $f) {
+                                        // Use question title from $fileQuestionTitles if available at same index
+                                        $qTitle = $fileQuestionTitles[$idx] ?? null;
+                                        if (!$qTitle) {
+                                            // fallback: use generic label with number if multiple titles exist
+                                            $qTitle = count($fileQuestionTitles) > 0 ? ($fileQuestionTitles[0] ?? 'ไฟล์') : 'ไฟล์';
+                                        }
+                                        if (!isset($filesByQuestion[$qTitle])) {
+                                            $filesByQuestion[$qTitle] = [];
+                                        }
+                                        $filesByQuestion[$qTitle][] = $f;
+                                    }
                                 @endphp
                                 <td class="px-6 py-4 text-center">
-                                    @if(!empty($filesFound))
+                                    @if(!empty($filesByQuestion))
                                         @php $modalId = 'folder-modal-' . ($response->Response_id ?? $index); @endphp
-                                        <button type="button" class="open-folder-btn group inline-flex items-center justify-center p-2 bg-transparent border-0 rounded-md hover:bg-yellow-200 transition duration-150" data-modal="{{ $modalId }}" aria-label="Open files">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-700 group-hover:text-gray-900 transition-colors duration-150" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h3l2 2h7a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+                                        <button type="button" class="open-folder-btn group inline-flex items-center justify-center p-3 bg-gradient-to-br from-blue-50 to-indigo-100 border border-blue-200 rounded-xl hover:from-blue-100 hover:to-indigo-200 hover:border-blue-300 hover:shadow-md transition-all duration-200" data-modal="{{ $modalId }}" aria-label="Open files">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-600 group-hover:text-blue-700 transition-colors duration-150" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                                             </svg>
-                                            @if(count($filesFound) > 1)
-                                                <span class="ml-2 text-sm text-gray-600">{{ count($filesFound) }}</span>
-                                            @endif
                                         </button>
 
                                         {{-- Modal (hidden) --}}
-                                        <div id="{{ $modalId }}" class="hidden fixed inset-0 z-50 flex items-center justify-center">
-                                            <div class="absolute inset-0 bg-black opacity-50"></div>
-                                            <div class="relative bg-white rounded-lg shadow-lg max-w-lg w-full mx-4 p-4">
-                                                <div class="flex items-center justify-between mb-3">
-                                                    <h3 class="text-lg font-semibold">ไฟล์ที่อัพโหลด</h3>
-                                                    <button type="button" class="close-folder-btn text-gray-600" data-modal-close="{{ $modalId }}">ปิด</button>
-                                                </div>
-                                                <div class="space-y-2">
-                                                    @foreach($filesFound as $f)
-                                                        @php
-                                                            $href = $f;
-                                                            if (!preg_match('#^https?://#', $f) && strpos($f, '/storage/') === false) {
-                                                                $href = asset('storage/' . ltrim($f, '/'));
-                                                            }
-                                                            if (strpos($f, '/storage/') !== false && !preg_match('#^https?://#', $f)) {
-                                                                // convert to absolute URL
-                                                                $href = url($f);
-                                                            }
-                                                            $displayName = basename(parse_url($f, PHP_URL_PATH) ?: $f);
-                                                        @endphp
-                                                        <div class="flex items-center justify-between border p-2 rounded">
-                                                            <div class="flex items-center gap-2">
-                                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h3l2 2h7a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+                                        <div id="{{ $modalId }}" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+                                            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+                                            <div class="relative bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden animate-modal-in">
+                                                {{-- Modal Header --}}
+                                                <div class="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4">
+                                                    <div class="flex items-center justify-between">
+                                                        <div class="flex items-center gap-3">
+                                                            <div class="p-2 bg-white/20 rounded-lg">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                                                                 </svg>
-                                                                <span class="text-sm text-gray-800">{{ $displayName }}</span>
                                                             </div>
-                                                            <div>
-                                                                <a href="{{ $href }}" target="_blank" rel="noopener" class="px-3 py-1 bg-transparent text-gray-800 border border-gray-200 rounded text-sm hover:bg-gray-100">เปิด/ดาวน์โหลด</a>
-                                                            </div>
+                                                            <h3 class="text-lg font-semibold text-white">ไฟล์ที่อัพโหลด</h3>
                                                         </div>
-                                                    @endforeach
+                                                        <button type="button" class="close-folder-btn p-2 bg-black/20 hover:bg-black/40 rounded-full transition-all duration-200 hover:rotate-90" data-modal-close="{{ $modalId }}" title="ปิด">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                                            </svg>
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                {{-- Modal Body --}}
+                                                <div class="p-4 max-h-[45vh] overflow-y-auto modal-scroll">
+                                                    <div class="space-y-6">
+                                                        @foreach($filesByQuestion as $qTitle => $files)
+                                                            <div class="file-group">
+                                                                {{-- Question Title Header --}}
+                                                                <div class="flex items-center gap-2 mb-3 pb-2 border-b border-gray-200">
+                                                                    <div class="w-1 h-5 bg-gradient-to-b from-blue-500 to-indigo-500 rounded-full"></div>
+                                                                    <h4 class="text-sm font-semibold text-gray-800">{{ $qTitle }}</h4>
+                                                                    <span class="ml-auto text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">{{ count($files) }} ไฟล์</span>
+                                                                </div>
+
+                                                                {{-- Files List --}}
+                                                                <div class="space-y-2">
+                                                                    @foreach($files as $f)
+                                                                        @php
+                                                                            $href = $f;
+                                                                            if (!preg_match('#^https?://#', $f) && strpos($f, '/storage/') === false) {
+                                                                                $href = asset('storage/' . ltrim($f, '/'));
+                                                                            }
+                                                                            if (strpos($f, '/storage/') !== false && !preg_match('#^https?://#', $f)) {
+                                                                                $href = url($f);
+                                                                            }
+                                                                            $displayName = basename(parse_url($f, PHP_URL_PATH) ?: $f);
+                                                                            $ext = strtolower(pathinfo($displayName, PATHINFO_EXTENSION));
+                                                                            $isImage = in_array($ext, ['png','jpg','jpeg','gif','webp','svg']);
+                                                                        @endphp
+                                                                        <div class="file-item group flex items-center gap-3 p-3 bg-gray-50 hover:bg-blue-50 rounded-xl border border-gray-200 hover:border-blue-300 transition-all duration-200">
+                                                                            {{-- File Icon --}}
+                                                                            <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-lg {{ $isImage ? 'bg-purple-100' : 'bg-blue-100' }}">
+                                                                                @if($isImage)
+                                                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                                                    </svg>
+                                                                                @else
+                                                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                                                    </svg>
+                                                                                @endif
+                                                                            </div>
+
+                                                                            {{-- File Name --}}
+                                                                            <div class="flex-1 min-w-0">
+                                                                                <p class="text-sm font-medium text-gray-800 truncate" title="{{ $displayName }}">{{ $displayName }}</p>
+                                                                                <p class="text-xs text-gray-500 uppercase">{{ $ext ?: 'file' }}</p>
+                                                                            </div>
+
+                                                                            {{-- Download Button --}}
+                                                                            <a href="{{ $href }}" data-href="{{ $href }}" class="download-file-link flex-shrink-0 inline-flex items-center gap-2 px-3 py-1.5 bg-gray-900 hover:bg-black text-white text-xs font-medium rounded-lg shadow-sm hover:shadow-md transition-all duration-200" rel="noopener">
+                                                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                                                                </svg>
+                                                                                ดาวน์โหลด
+                                                                            </a>
+                                                                        </div>
+                                                                    @endforeach
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
                                     @else
-                                        -
+                                        <span class="text-gray-400">-</span>
                                     @endif
                                 </td>
                             @endif
@@ -231,6 +309,45 @@
             </table>
         </div>
     </div>
+
+    <style>
+        @keyframes modal-in {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .animate-modal-in {
+            animation: modal-in 0.2s ease-out forwards;
+        }
+        .file-item:hover .download-file-link {
+            transform: translateX(2px);
+        }
+        
+        /* Custom scrollbar for modal */
+        .modal-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: #94a3b8 #f1f5f9;
+        }
+        .modal-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .modal-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .modal-scroll::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #6366f1 0%, #3b82f6 100%);
+            border-radius: 4px;
+        }
+        .modal-scroll::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #4f46e5 0%, #2563eb 100%);
+        }
+    </style>
 
     <script>
         // ฟังก์ชันค้นหา
@@ -297,6 +414,42 @@
             if (e.target.classList && e.target.classList.contains('fixed') && e.target.classList.contains('inset-0')) {
                 // assume this is overlay container; hide it
                 e.target.classList.add('hidden');
+            }
+        });
+
+        // Download handler: open file in new tab and trigger download
+        document.addEventListener('click', function (e) {
+            const dl = e.target.closest('.download-file-link');
+            if (!dl) return;
+            e.preventDefault();
+            const href = dl.getAttribute('data-href') || dl.getAttribute('href');
+            if (!href) return;
+            
+            // Open in new tab to show the file
+            const newTab = window.open(href, '_blank');
+            
+            // Also trigger download programmatically
+            setTimeout(function() {
+                try {
+                    const a = document.createElement('a');
+                    a.href = href;
+                    a.download = href.split('/').pop().split('?')[0] || 'download';
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                } catch (err) {
+                    // fallback: user can save from the opened tab
+                }
+            }, 100);
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('[id^="folder-modal-"]:not(.hidden)').forEach(function(modal) {
+                    modal.classList.add('hidden');
+                });
             }
         });
     </script>

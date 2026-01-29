@@ -263,15 +263,13 @@ class DashboardController extends Controller
         //     ->get(['Form_id', 'Form_name', 'Form_start_date', 'Form_end_date', 'Form_view_count']);
 
         /**
-         * นับจำนวนแบบประเมินที่ไม่ใช้งานทั้งหมด (ไม่จำกัด 5)
-         * ใช้เงื่อนไขเดียวกับ $inactiveForms แต่ใช้ count() แทน get()
+         * นับจำนวนแบบประเมินที่สิ้นสุดแล้ว (หมดอายุ)
+         * เงื่อนไข: Form_end_date < now (หมดเวลาแล้ว)
+         * ตรงกับการแสดงสถานะ 'ended' ใน Blade template
          */
-        $inactiveFormsCount = \App\Models\Form::where(function($q) use ($now) {
-                $q->where('Form_status', '!=', 1)
-                  ->orWhere(function($q2) use ($now) {
-                      $q2->whereNotNull('Form_end_date')->where('Form_end_date', '<', $now);
-                  });
-            })->count();
+        $inactiveFormsCount = \App\Models\Form::whereNotNull('Form_end_date')
+            ->where('Form_end_date', '<', $now)
+            ->count();
 
         // =====================================================================
         // ส่วนที่ 6: ดึง Top 5 แบบประเมินที่มีผู้ตอบมากที่สุด
@@ -358,7 +356,7 @@ class DashboardController extends Controller
             'notifications',
             'primaryNotification',
             'moreNotificationsCount',
-            // 'activeForms', 'topForms', 'inactiveForms', 'inactiveFormsCount'
+            'inactiveFormsCount'
         ));
     }
 

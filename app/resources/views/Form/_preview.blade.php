@@ -68,6 +68,14 @@
             }
         }
 
+        @media (max-width: 767px) {
+            .Form {
+                padding-bottom: 1.25rem;
+                padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1.25rem);
+                padding-bottom: calc(constant(safe-area-inset-bottom) + 1.25rem);
+            }
+        }
+
         /* Panel Styling - Default (Level 1) */
         .panel-instance {
             background-color: #ffffff;
@@ -219,14 +227,12 @@
             padding-bottom: 1rem;
         }
 
-        @supports (padding: max(0px)) {
-            #surveyFooter {
-                padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
-                padding-bottom: max(1rem, constant(safe-area-inset-bottom));
-            }
+        #surveyFooter {
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+            padding-bottom: calc(constant(safe-area-inset-bottom) + 1rem);
         }
     </style>
-    <div class="max-w-3xl mx-auto py-4 sm:py-8 px-4">
+    <div class="max-w-3xl mx-auto py-4 sm:py-8 px-4 ">
         <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell">
             {{-- แถบสีน้ำเงินด้านบน - เป็นเอกลักษณ์ของแบบสอบถาม --}}
             <div class="h-2 bg-blue-600 w-full"></div>

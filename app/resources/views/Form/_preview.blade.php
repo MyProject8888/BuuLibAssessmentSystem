@@ -41,6 +41,33 @@
             box-shadow: 0 0 0 2px #bfdbfe; /* ring effect */
         }
 
+        #surveyForm img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        @media (max-width: 767px) {
+            .survey-image-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            }
+
+            .image-picker-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            }
+        }
+
+        .file-upload-area {
+            padding: 1rem;
+        }
+
+        @media (min-width: 640px) {
+            .file-upload-area {
+                padding: 1.5rem;
+            }
+        }
+
         /* Panel Styling - Default (Level 1) */
         .panel-instance {
             background-color: #ffffff;
@@ -178,26 +205,46 @@
         }
         
         .survey-body {
-            padding-bottom: 5rem;
-            padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
-            padding-bottom: calc(5rem + constant(safe-area-inset-bottom));
+            padding-bottom: 7.5rem;
+            padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+            padding-bottom: calc(7.5rem + constant(safe-area-inset-bottom));
+            flex: 1 1 auto;
+        }
+        
+        @media (min-width: 640px) {
+            .survey-body {
+                padding-bottom: 6.5rem;
+                padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+                padding-bottom: calc(6.5rem + constant(safe-area-inset-bottom));
+            }
+        }
+
+        @media (min-width: 768px) {
+            .survey-body {
+                padding-bottom: 5rem;
+                padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+                padding-bottom: calc(5rem + constant(safe-area-inset-bottom));
+            }
         }
         
         .survey-shell {
             overflow-x: hidden;
             overflow-y: visible;
             min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
         
         #surveyFooter {
             position: sticky;
             bottom: 0;
             z-index: 10;
+            margin-top: auto;
             padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
             padding-bottom: calc(constant(safe-area-inset-bottom) + 1rem);
         }
     </style>
-    <div class="max-w-3xl mx-auto py-8 px-4 mb-10">
+    <div class="max-w-3xl mx-auto py-4 sm:py-8 px-4">
         <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell">
             {{-- แถบสีน้ำเงินด้านบน - เป็นเอกลักษณ์ของแบบสอบถาม --}}
             <div class="h-2 bg-blue-600 w-full"></div>
@@ -207,11 +254,11 @@
                  ===========================================================================================
                  คืออะไร: พื้นที่แสดงชื่อ คำอธิบาย และคำถามทั้งหมด
             --}}
-            <div class="p-8 survey-body">
+            <div class="p-4 sm:p-6 md:p-8 survey-body">
                 {{-- ชื่อแบบสอบถาม - แสดงหัวข้อหลัก --}}
-                <h1 id="surveyTitle" class="text-2xl font-bold text-gray-900 mb-2">ชื่อแบบสำรวจ</h1>
+                <h1 id="surveyTitle" class="text-xl sm:text-2xl font-bold text-gray-900 mb-2">ชื่อแบบสำรวจ</h1>
                 {{-- คำอธิบาย - อธิบายจุดประสงค์ของแบบสอบถาม --}}
-                <p id="surveyDesc" class="text-gray-500 mb-8 pb-6 border-b border-gray-100">คำอธิบาย</p>
+                <p id="surveyDesc" class="text-gray-500 mb-6 sm:mb-8 pb-6 border-b border-gray-100">คำอธิบาย</p>
                 
                 {{-- ===========================================================================================
                      ส่วนที่ 3: พื้นที่คำถาม (Form Questions)
@@ -219,7 +266,7 @@
                      คืออะไร: container ที่ JavaScript จะสร้างคำถามลงไป
                      ทำไมว่าง: เพราะคำถามถูกสร้างแบบ dynamic ตาม JSON ที่ได้จาก server
                 --}}
-                <form id="surveyForm" class="space-y-8">
+                <form id="surveyForm" class="space-y-6 sm:space-y-8">
                     {{-- คำถามจะถูกสร้างที่นี่โดย JavaScript --}}
                 </form>
             </div>
@@ -236,25 +283,25 @@
                     - หน้าแรก: ซ่อนปุ่มก่อนหน้า
                     - หน้าสุดท้าย: ซ่อนปุ่มถัดไป แสดงปุ่มส่ง
             --}}
-            <div id="surveyFooter" class="bg-gray-50 px-8 py-4 border-t border-gray-100 flex justify-between items-center ">
+            <div id="surveyFooter" class="bg-gray-50 px-4 sm:px-6 md:px-8 py-3 sm:py-4 border-t border-gray-100 flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center">
                 {{-- โลโก้/ลิขสิทธิ์ --}}
-                <span class="text-xs text-gray-400">Powered by BUU Library</span>
+                <span class="text-xs text-gray-400 order-2 sm:order-1">Powered by BUU Library</span>
                 
                 {{-- กลุ่มปุ่มนำทาง --}}
-                <div class="flex items-center gap-2">
+                <div class="flex w-full sm:w-auto flex-col sm:flex-row items-stretch sm:items-center gap-2 order-1 sm:order-2">
                     {{-- ปุ่มก่อนหน้า - ซ่อนโดย default, แสดงเมื่อไม่ใช่หน้าแรก --}}
                     <button id="prevBtn" type="button"
-                        class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-sm hidden">
+                        class="w-full sm:w-auto px-4 py-3 sm:py-2 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-sm hidden">
                         ก่อนหน้า
                     </button>
                     {{-- ปุ่มถัดไป - ซ่อนโดย default, แสดงเมื่อไม่ใช่หน้าสุดท้าย --}}
                     <button id="nextBtn" type="button"
-                        class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium text-sm hidden">
+                        class="w-full sm:w-auto px-4 py-3 sm:py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium text-sm hidden">
                         ถัดไป
                     </button>
                     {{-- ปุ่มส่งแบบสอบถาม - แสดงเมื่ออยู่หน้าสุดท้าย --}}
                     <button id="submitBtn" type="button"
-                        class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium text-sm">
+                        class="w-full sm:w-auto px-6 py-3 sm:py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium text-sm">
                         ส่งแบบสอบถาม
                     </button>
                 </div>
@@ -787,7 +834,7 @@
                 }
             } else if ((el.type === 'image' || el.type === 'image_display') && el.options && el.options.length) {
                 // Width and Height styles for display images
-                const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : 'width:100%;'; 
+                const wStyle = el.imageWidth ? `max-width:100%; width:${el.imageWidth}px;` : 'max-width:100%; width:100%;'; 
                 const hStyle = el.imageHeight ? `height:${el.imageHeight}px;` : 'height:auto;';
                 const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
                 
@@ -797,7 +844,7 @@
                     gridColsClass = `grid-cols-${el.imageCols}`;
                 }
                 
-                html += `<div class="grid ${gridColsClass} gap-2">`;
+                html += `<div class="survey-image-grid grid ${gridColsClass} gap-2">`;
                 el.options.forEach(src => {
                     html += `<img src="${src}" alt="" class="rounded border ${fitClass}" style="${wStyle} ${hStyle}">`;
                 });
@@ -904,7 +951,7 @@
                 break;
                 
             case 'boolean':
-                html += `<div class="flex items-center gap-6">
+                html += `<div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
                     <div class="radio-option" onclick="selectRadio('${el.id}', 0)">
                         <div class="radio-circle" data-radio="${el.id}-0"></div>
                         <span>${el.trueLabel || 'ใช่'}</span>
@@ -936,7 +983,7 @@
             case 'image':
                 if (el.options && el.options.length) {
                     // Width and Height styles
-                    const wStyle = el.imageWidth ? `width:${el.imageWidth}px;` : '';
+                    const wStyle = el.imageWidth ? `max-width:100%; width:${el.imageWidth}px;` : 'max-width:100%;';
                     const hStyle = el.imageHeight ? `height:${el.imageHeight}px;` : '';
                     const containerStyle = wStyle + hStyle;
                     

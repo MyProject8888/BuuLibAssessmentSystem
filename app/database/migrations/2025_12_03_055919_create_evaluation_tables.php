@@ -25,6 +25,7 @@ return new class extends Migration
             $table->enum('User_type', ['internal', 'external'])->default('external');
             $table->integer('Role_id');
             $table->enum('User_status', ['0', '1'])->default('1')->comment('ใช้งาน (1), ไม่ใช้ (0)');
+            $table->boolean('is_hidden')->default(false)->comment('ซ่อนผู้ใช้ (0), ไม่ซ่อน (1)');
             $table->dateTime('User_created_at')->useCurrent();
 
             $table->foreign('Role_id')->references('Role_id')->on('Role');
@@ -49,7 +50,6 @@ return new class extends Migration
             $table->dateTime('Form_end_date')->nullable()->comment('วันปิด');
             $table->dateTime('Form_create_at')->comment('วันที่สร้าง');
             $table->integer('User_id')->comment('ผู้สร้าง แบบประเมิน');
-            $table->integer('Form_view_count')->comment('จำนวนผู้ทำ');
             $table->json('Form_json')->nullable()->comment('ออกแบบแบบประเมิน');
             $table->string('course', 16)->nullable()->comment('uuidของคอสระบบอบรม');
 

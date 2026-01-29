@@ -205,43 +205,54 @@
         }
         
         .survey-body {
-            padding-bottom: 7.5rem;
-            padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
-            padding-bottom: calc(7.5rem + constant(safe-area-inset-bottom));
+            padding-bottom: 1.5rem;
             flex: 1 1 auto;
         }
         
-        @media (min-width: 640px) {
+        @media (max-width: 639px) {
+            .survey-body {
+                padding-bottom: 7.5rem;
+                padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+                padding-bottom: calc(7.5rem + constant(safe-area-inset-bottom));
+            }
+        }
+
+        @media (min-width: 640px) and (max-width: 767px) {
             .survey-body {
                 padding-bottom: 6.5rem;
                 padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
                 padding-bottom: calc(6.5rem + constant(safe-area-inset-bottom));
             }
         }
-
-        @media (min-width: 768px) {
-            .survey-body {
-                padding-bottom: 5rem;
-                padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
-                padding-bottom: calc(5rem + constant(safe-area-inset-bottom));
-            }
-        }
         
         .survey-shell {
             overflow-x: hidden;
             overflow-y: visible;
-            min-height: 100vh;
+            min-height: auto;
             display: flex;
             flex-direction: column;
         }
+
+        @media (max-width: 767px) {
+            .survey-shell {
+                min-height: 100vh;
+            }
+        }
         
         #surveyFooter {
-            position: sticky;
-            bottom: 0;
-            z-index: 10;
+            position: static;
             margin-top: auto;
-            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
-            padding-bottom: calc(constant(safe-area-inset-bottom) + 1rem);
+            padding-bottom: 1rem;
+        }
+        
+        @media (max-width: 767px) {
+            #surveyFooter {
+                position: sticky;
+                bottom: 0;
+                z-index: 10;
+                padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+                padding-bottom: calc(constant(safe-area-inset-bottom) + 1rem);
+            }
         }
     </style>
     <div class="max-w-3xl mx-auto py-4 sm:py-8 px-4">

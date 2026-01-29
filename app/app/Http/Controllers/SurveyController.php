@@ -389,7 +389,7 @@ class SurveyController extends Controller
             //       ตัวเลข Active ควรแสดงค่าที่กรองแล้ว ไม่ใช่ค่าทั้งหมดใน DB)
             $statsQuery = $query->clone();
 
-            $statusStats = $statsQuery->selectRaw('
+            $statusStats = $statsQuery->select([])->selectRaw('
                 count(*) as total,
                 sum(case when Form_status = 1 then 1 else 0 end) as active,
                 sum(case when Form_status = 2 then 1 else 0 end) as pending,
@@ -402,7 +402,7 @@ class SurveyController extends Controller
 
             // นำการเรียงลำดับมาใช้ตอนนี้ (หลังจากมี `responses_count`)
             if ($sort === 'participants') {
-                $query->orderBy('responses_count', 'desc')->orderBy('Form_view_count', 'desc');
+                $query->orderBy('responses_count', 'desc')->orderBy('Form_create_at', 'desc');
             } elseif ($sort === 'newest' || !$sort) {
                 $query->orderBy('Form_create_at', 'desc');
             } elseif ($sort === 'oldest') {

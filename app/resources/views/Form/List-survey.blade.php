@@ -54,7 +54,7 @@
             </div>
             <input type="text" name="q" id="search" value="{{ request()->get('q','') }}" class="block w-full p-2 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500  dark:border-gray-600 dark:placeholder-gray-400 dark:text-black dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="Search...">
             {{-- เก็บค่า filter/sort ปัจจุบันไว้เมื่อค้นหา --}}
-            @foreach(request()->except('q') as $k => $v)
+            @foreach(request()->except(['q', 'page']) as $k => $v)
             @if(is_string($v) || is_numeric($v))
             <input type="hidden" name="{{ $k }}" value="{{ $v }}">
             @endif
@@ -80,6 +80,12 @@
     elseif ($sortParamTop === 'participants') $sortLabel = 'จำนวนผู้มีส่วนร่วม';
     elseif ($sortParamTop === 'newest') $sortLabel = 'ล่าสุด';
     else $sortLabel = 'ลำดับ';
+
+    $qsNoPage = request()->except(['page']);
+    $qsNoStatus = request()->except(['status', 'page']);
+    $qsNoSort = request()->except(['sort', 'page']);
+    $qsNoFilter = request()->except(['filter', 'page']);
+    $qsNoSortFilter = request()->except(['sort', 'filter', 'page']);
     @endphp
 
     {{-- ===========================================================================================
@@ -104,21 +110,21 @@
         <div id="dropdownStatus" class="z-10 hidden bg-neutral-primary-medium border border-default-medium rounded-base shadow-lg w-44">
             <ul class="p-2 text-sm text-body font-medium" aria-labelledby="dropdownStatusButton">
                 <li>
-                    <a href="{{ request()->url() . (count(request()->except('status')) ? ('?' . http_build_query(request()->except('status'))) : '') }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ทั้งหมด</a>
+                    <a href="{{ request()->url() . (count($qsNoStatus) ? ('?' . http_build_query($qsNoStatus)) : '') }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ทั้งหมด</a>
                 </li>
                 <li>
-                    <a href="{{ request()->fullUrlWithQuery(['status'=>'active']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span class="dot small green"></span>ใช้งาน</a>
+                    <a href="{{ request()->url() . '?' . http_build_query(array_merge($qsNoStatus, ['status' => 'active'])) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span class="dot small green"></span>ใช้งาน</a>
                 </li>
                 <li>
-                    <a href="{{ request()->fullUrlWithQuery(['status'=>'pending']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span class="dot small orange"></span>รอดำเนินการ</a>
+                    <a href="{{ request()->url() . '?' . http_build_query(array_merge($qsNoStatus, ['status' => 'pending'])) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span class="dot small orange"></span>รอดำเนินการ</a>
                 </li>
                 <li>
-                    <a href="{{ request()->fullUrlWithQuery(['status'=>'draft']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">
+                    <a href="{{ request()->url() . '?' . http_build_query(array_merge($qsNoStatus, ['status' => 'draft'])) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">
                         <i data-lucide="pencil" class="w-4 h-4 text-orange-500 me-2" style="margin-right: 0.5rem;"></i>แบบร่าง
                     </a>
                 </li>
                 <li>
-                    <a href="{{ request()->fullUrlWithQuery(['status'=>'inactive']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span class="dot small red"></span>ปิดใช้งาน</a>
+                    <a href="{{ request()->url() . '?' . http_build_query(array_merge($qsNoStatus, ['status' => 'inactive'])) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter"><span class="dot small red"></span>ปิดใช้งาน</a>
                 </li>
 
             </ul>
@@ -136,16 +142,16 @@
         <div id="dropdownDelay" class="z-10 hidden bg-neutral-primary-medium border border-default-medium rounded-base shadow-lg w-44">
             <ul class="p-2 text-sm text-body font-medium" aria-labelledby="dropdownDelayButton">
                 <li>
-                    <a href="{{ request()->url() . (count(request()->except('sort','filter')) ? ('?' . http_build_query(request()->except('sort','filter'))) : '') }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ทั้งหมด</a>
+                    <a href="{{ request()->url() . (count($qsNoSortFilter) ? ('?' . http_build_query($qsNoSortFilter)) : '') }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ทั้งหมด</a>
                 </li>
                 <li>
-                    <a href="{{ request()->fullUrlWithQuery(['sort'=>'newest']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ล่าสุด</a>
+                    <a href="{{ request()->url() . '?' . http_build_query(array_merge($qsNoFilter, ['sort' => 'newest'])) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ล่าสุด</a>
                 </li>
                 <li>
-                    <a href="{{ request()->fullUrlWithQuery(['filter'=>'mine']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ของฉัน</a>
+                    <a href="{{ request()->url() . '?' . http_build_query(array_merge($qsNoSort, ['filter' => 'mine'])) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">ของฉัน</a>
                 </li>
                 <li>
-                    <a href="{{ request()->fullUrlWithQuery(['sort'=>'participants']) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">จำนวนผู้มีส่วนร่วม</a>
+                    <a href="{{ request()->url() . '?' . http_build_query(array_merge($qsNoFilter, ['sort' => 'participants'])) }}" class="inline-flex items-center w-full p-2 hover:bg-neutral-tertiary-medium hover:text-heading rounded ajax-filter">จำนวนผู้มีส่วนร่วม</a>
                 </li>
             </ul>
         </div>
@@ -363,6 +369,7 @@
                     e.preventDefault();
                     const params = new URLSearchParams(window.location.search);
                     params.set('q', input.value || '');
+                    params.delete('page');
                     fetchAndReplace(window.location.pathname + (params.toString() ? ('?' + params.toString()) : ''), true);
                 }
             });

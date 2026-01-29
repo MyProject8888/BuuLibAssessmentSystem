@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Form;
 use App\Models\Response as ResponseModel;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 
 class SubDashboardController extends Controller
 {
@@ -46,7 +47,6 @@ class SubDashboardController extends Controller
 		}
 
 		// ใช้วันที่ปิด (Form_end_date) เป็นวันที่แสดง และฟอร์แมตให้อ่านง่าย
-		// Form model casts Form_end_date to datetime (Carbon), so use directly
 		$createdDate = null;
 		if ($form && $form->Form_end_date) {
 			try {
@@ -60,42 +60,54 @@ class SubDashboardController extends Controller
 			}
 		}
 
-		// เตรียมข้อมูลสำหรับกราฟ (ไม่ใช้ mock ของคำถาม) - แสดงความจุและผู้ตอบเป็นตัวอย่าง
-		$barLabels = ['ผู้ตอบ', 'ความจุ'];
-		$barData = [$respondents, $quota];
-
-		$remaining = max(0, $quota - $respondents);
-		$pieLabels = ['ตอบแล้ว', 'ยังไม่ได้ตอบ'];
-		$pieData = [$respondents, $remaining];
-
-		$customerLoyalty = null; // ยังคงไม่มีข้อมูลเชิงสถิติจริงในตอนนี้
-		$answers = 0;
-
 		// คำนวณอัตราการตอบกลับเป็นเปอร์เซ็นต์
 		$responseRate = 0;
 		if ($quota > 0) {
-			$responseRate = round((($respondents / $quota) * 100), 1); // เก็บเป็นทศนิยม 1 ตำแหน่ง
+			$responseRate = round((($respondents / $quota) * 100), 1);
 		}
 
-		// รูปแบบการแสดงจำนวน: "ตอบแล้ว/โควต้า"
-		$totalUsers = $respondents . '/' . $quota;
+		// ===== Permission Logic (ย้ายมาจาก Blade) =====
+		$currentUser = Auth::user();
+		$currentUserRole = $currentUser && $currentUser->role ? $currentUser->role->Role_name : null;
+		$formOwnerRole = $form && $form->user && $form->user->role ? $form->user->role->Role_name : null;
+
+		$canEdit = false;
+		if ($currentUserRole === 'Super Admin') {
+			$canEdit = true;
+		} elseif ($currentUserRole === 'Admin') {
+			if ($form && $form->User_id === ($currentUser->User_id ?? null) && $formOwnerRole !== 'Super Admin') {
+				$canEdit = true;
+			}
+		}
+
+		// If there is at least one respondent, lock editing for everyone
+		$lockedByResponses = $respondents > 0;
+		if ($lockedByResponses) {
+			$canEdit = false;
+		}
+
+		// สร้าง edit URL
+		$editUrl = null;
+		$uuidForEdit = $form->Form_uuid ?? $formUuid ?? null;
+		if ($uuidForEdit && $canEdit) {
+			$editUrl = route('Form.edit', $uuidForEdit);
+		}
 
 		return view('dashboard.Subdashboard', compact(
 			'surveyName',
-			'totalUsers',
 			'createdDate',
 			'quota',
-			'customerLoyalty',
 			'responseRate',
-			'barLabels',
-			'barData',
-			'pieLabels',
-			'pieData',
 			'respondents',
-			'answers',
 			'formId',
 			'formUuid',
-			'form'
+			'form',
+			// Permission variables
+			'currentUserRole',
+			'formOwnerRole',
+			'canEdit',
+			'lockedByResponses',
+			'editUrl'
 		));
 	}
 

@@ -206,50 +206,23 @@
         
         .survey-body {
             padding-bottom: 1.5rem;
-            flex: 1 1 auto;
-        }
-                
-        @media (max-width: 767px) {
-            .survey-body {
-                padding-bottom: calc(var(--survey-footer-height, 96px) + 1.25rem);
-                padding-bottom: calc(var(--survey-footer-height, 96px) + env(safe-area-inset-bottom, 0px) + 1.25rem);
-                padding-bottom: calc(var(--survey-footer-height, 96px) + constant(safe-area-inset-bottom) + 1.25rem);
-            }
         }
         
         .survey-shell {
             overflow-x: hidden;
             overflow-y: visible;
             min-height: auto;
-            display: flex;
-            flex-direction: column;
         }
 
-        @media (max-width: 767px) {
-            .survey-shell {
-                min-height: 100dvh;
-                min-height: 100vh;
-            }
-        }
-        
         #surveyFooter {
             position: static;
-            margin-top: auto;
             padding-bottom: 1rem;
         }
-        
-        @media (max-width: 767px) {
+
+        @supports (padding: max(0px)) {
             #surveyFooter {
-                position: fixed;
-                left: 50%;
-                transform: translateX(-50%);
-                width: min(48rem, calc(100% - 2rem));
-                bottom: calc(var(--vv-bottom-offset, 0px) + 0px);
-                bottom: calc(var(--vv-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
-                bottom: calc(var(--vv-bottom-offset, 0px) + constant(safe-area-inset-bottom));
-                z-index: 50;
-                border-radius: 0 0 0.5rem 0.5rem;
-                box-shadow: 0 -1px 0 rgba(17, 24, 39, 0.06), 0 -8px 20px rgba(17, 24, 39, 0.06);
+                padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+                padding-bottom: max(1rem, constant(safe-area-inset-bottom));
             }
         }
     </style>
@@ -480,20 +453,6 @@
         }
     }
 
-    function updateMobileViewportVars() {
-        const shell = document.querySelector('.survey-shell');
-        if (!shell) return;
-
-        const footer = document.getElementById('surveyFooter');
-        if (footer) shell.style.setProperty('--survey-footer-height', `${footer.offsetHeight}px`);
-
-        let bottomOffset = 0;
-        if (window.visualViewport) {
-            bottomOffset = Math.max(0, window.innerHeight - (window.visualViewport.height + window.visualViewport.offsetTop));
-        }
-        shell.style.setProperty('--vv-bottom-offset', `${bottomOffset}px`);
-    }
-    
     /**
      * ===========================================================================================
      * ส่วนที่ 5.3: ฟังก์ชันเริ่มต้นแบบสอบถาม (Initialize Form)
@@ -709,7 +668,6 @@
         
         // ผูก event listeners สำหรับ interactive elements (ranking drag/drop)
         attachEventListeners();
-        updateMobileViewportVars();
     }
     
     /**
@@ -1415,8 +1373,6 @@
             nextBtn.classList.add('hidden');
             submitBtn.classList.remove('hidden');
         }
-        
-        updateMobileViewportVars();
     }
     
     document.getElementById('prevBtn').addEventListener('click', () => {
@@ -1686,12 +1642,5 @@
     // Initialize on page load
     document.addEventListener('DOMContentLoaded', () => {
         initForm();
-        updateMobileViewportVars();
     });
-
-    window.addEventListener('resize', updateMobileViewportVars);
-    if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', updateMobileViewportVars);
-        window.visualViewport.addEventListener('scroll', updateMobileViewportVars);
-    }
 </script>

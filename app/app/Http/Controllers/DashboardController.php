@@ -87,20 +87,18 @@ class DashboardController extends Controller
          * - ใช้ Carbon::now() เพื่อดึงวันที่/เวลาปัจจุบัน
          * - นำไปใช้เปรียบเทียบกับ Form_start_date และ Form_end_date
          */
-        $now = Carbon::now();
-        
+        // Use Asia/Bangkok timezone for all date comparisons
+        $now = Carbon::now('Asia/Bangkok');
+        $todayDate = $now->copy()->startOfDay()->toDateString();
+
         /**
          * นับแบบประเมินที่รอดำเนินการ (Pending)
-         * คือแบบประเมินที่:
-         * - Form_status = 1 (เปิดใช้งาน)
-         * - มี Form_start_date (วันเริ่มต้น)
-         * - Form_start_date > now (ยังไม่ถึงวันเริ่มต้น)
-         * 
-         * ตัวอย่าง: สร้างแบบประเมินวันนี้ แต่ตั้งให้เริ่มใช้งานวันพรุ่งนี้
+         * เงื่อนไข: Form_status = 1 และ Form_start_date (date-only) > today
+         * ใช้ whereDate เพื่อเปรียบเทียบเฉพาะวันที่ (ไม่เทียบเวลา)
          */
-        $pendingFormsCount = \App\Models\Form::where('Form_status', 1)
-            ->whereNotNull('Form_start_date')  // ต้องมีวันเริ่มต้น
-            ->where('Form_start_date', '>', $now)  // วันเริ่มต้นยังมาไม่ถึง
+        // Count pending forms as any form whose start date is in the future (regardless of Form_status)
+        $pendingFormsCount = \App\Models\Form::whereNotNull('Form_start_date')
+            ->whereDate('Form_start_date', '>', $todayDate)
             ->count();
 
         // =====================================================================
@@ -233,18 +231,18 @@ class DashboardController extends Controller
          * 
          * เรียงลำดับ: ตาม Form_view_count (จำนวนการเข้าชม) มากไปน้อย
          */
-        $activeForms = \App\Models\Form::where('Form_status', 1)
-            ->where(function ($q) use ($now) {
-                // วันเริ่มต้นเป็น null หรือ <= ปัจจุบัน
-                $q->whereNull('Form_start_date')->orWhere('Form_start_date', '<=', $now);
-            })
-            ->where(function ($q) use ($now) {
-                // วันสิ้นสุดเป็น null หรือ >= ปัจจุบัน
-                $q->whereNull('Form_end_date')->orWhere('Form_end_date', '>=', $now);
-            })
-            ->orderByDesc('Form_view_count')  // เรียงตามยอดเข้าชมมากไปน้อย
-            ->take(5)  // จำกัด 5 รายการ
-            ->get(['Form_id', 'Form_name', 'Form_start_date', 'Form_end_date', 'Form_view_count']);
+        // $activeForms = \App\Models\Form::where('Form_status', 1)
+        //     ->where(function ($q) use ($now) {
+        //         // วันเริ่มต้นเป็น null หรือ <= ปัจจุบัน
+        //         $q->whereNull('Form_start_date')->orWhere('Form_start_date', '<=', $now);
+        //     })
+        //     ->where(function ($q) use ($now) {
+        //         // วันสิ้นสุดเป็น null หรือ >= ปัจจุบัน
+        //         $q->whereNull('Form_end_date')->orWhere('Form_end_date', '>=', $now);
+        //     })
+        //     ->orderByDesc('Form_view_count')  // เรียงตามยอดเข้าชมมากไปน้อย
+        //     ->take(5)  // จำกัด 5 รายการ
+        //     ->get(['Form_id', 'Form_name', 'Form_start_date', 'Form_end_date', 'Form_view_count']);
 
         /**
          * ดึงรายการแบบประเมินที่สิ้นสุดหรือไม่ใช้งาน (Inactive) (Top 5)
@@ -254,15 +252,15 @@ class DashboardController extends Controller
          * หรือ
          * 2. มี Form_end_date และ < now (หมดเวลาแล้ว)
          */
-        $inactiveForms = \App\Models\Form::where(function($q) use ($now) {
-                $q->where('Form_status', '!=', 1)
-                  ->orWhere(function($q2) use ($now) {
-                      $q2->whereNotNull('Form_end_date')->where('Form_end_date', '<', $now);
-                  });
-            })
-            ->orderByDesc('Form_view_count')
-            ->take(5)
-            ->get(['Form_id', 'Form_name', 'Form_start_date', 'Form_end_date', 'Form_view_count']);
+        // $inactiveForms = \App\Models\Form::where(function($q) use ($now) {
+        //         $q->where('Form_status', '!=', 1)
+        //           ->orWhere(function($q2) use ($now) {
+        //               $q2->whereNotNull('Form_end_date')->where('Form_end_date', '<', $now);
+        //           });
+        //     })
+        //     ->orderByDesc('Form_view_count')
+        //     ->take(5)
+        //     ->get(['Form_id', 'Form_name', 'Form_start_date', 'Form_end_date', 'Form_view_count']);
 
         /**
          * นับจำนวนแบบประเมินที่ไม่ใช้งานทั้งหมด (ไม่จำกัด 5)
@@ -307,8 +305,20 @@ class DashboardController extends Controller
             ->get();
 
             // ดึงแบบประเมินทั้งหมด (สำหรับตารางแบบ default)
-            $allForms = \App\Models\Form::orderByDesc('Form_view_count')
-                ->get(['Form_id', 'Form_name', 'Form_start_date', 'Form_end_date', 'Form_view_count', 'Form_status']);
+            // ใช้การ join กับ Response เพื่อนับจำนวนผู้ตอบแทน Form_view_count
+            $allForms = \App\Models\Form::leftJoin('Response', 'Form.Form_id', '=', 'Response.Form_id')
+                ->select(
+                    'Form.Form_id',
+                    'Form.Form_uuid',
+                    'Form.Form_name',
+                    'Form.Form_start_date',
+                    'Form.Form_end_date',
+                    'Form.Form_status',
+                    DB::raw('COUNT(Response.Response_id) as responses_count')
+                )
+                ->groupBy('Form.Form_id', 'Form.Form_uuid', 'Form.Form_name', 'Form.Form_start_date', 'Form.Form_end_date', 'Form.Form_status')
+                ->orderByDesc('responses_count')
+                ->get();
 
         // =====================================================================
         // ส่วนที่ 7: ส่งข้อมูลไปยัง View
@@ -348,7 +358,7 @@ class DashboardController extends Controller
             'notifications',
             'primaryNotification',
             'moreNotificationsCount',
-            'activeForms', 'topForms', 'inactiveForms', 'inactiveFormsCount'
+            // 'activeForms', 'topForms', 'inactiveForms', 'inactiveFormsCount'
         ));
     }
 

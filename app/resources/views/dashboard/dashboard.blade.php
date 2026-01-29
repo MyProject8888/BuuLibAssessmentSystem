@@ -197,8 +197,17 @@
             <h3 class="text-lg font-medium text-gray-800 mb-3">รายการแบบประเมิน</h3>
             <div class="table-scroll rounded-lg responsive-table-container" style="max-height:320px;">
                 <table id="formsTable" class="w-full text-sm text-gray-800 border-collapse">
+                    <colgroup>
+                        <col style="width:5%;">
+                        <col style="width:40%;">
+                        <col style="width:10%;">
+                        <col style="width:15%;">
+                        <col style="width:15%;">
+                        <col style="width:15%;">
+                    </colgroup>
                     <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
                         <tr>
+                            <th class="w-12 px-4 py-2 text-left font-bold text-xs">ลำดับ</th>
                             <th class="px-4 py-2 text-left font-bold text-xs">
                                 <div class="flex items-center gap-2">
                                     ชื่อ แบบประเมิน
@@ -209,26 +218,46 @@
                             <th class="px-4 py-2 text-left font-bold text-xs">สถานะ</th>
                             <th class="px-4 py-2 text-left font-bold text-xs">วันที่เริ่ม</th>
                             <th class="px-4 py-2 text-left font-bold text-xs">วันที่สิ้นสุด</th>
-                            
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($allForms as $f)
                             @php
-                                    $start = $f->Form_start_date;
-                                    $end = $f->Form_end_date;
-                                    $status = 'unknown';
-                                if ($f->Form_status != 1) {
-                                    $status = 'ended';
-                                } else {
-                                    if ($start && $start->gt($now)) {
-                                        $status = 'pending';
-                                    } elseif ($end && $end->lt($now)) {
-                                        $status = 'ended';
+                                        $start = $f->Form_start_date;
+                                        $end = $f->Form_end_date;
+                                        $status = 'unknown';
+                                        // Compare dates using Asia/Bangkok date-only to decide "pending"
+                                        $nowDate = null;
+                                        try {
+                                            $nowDate = $now->copy()->setTimezone('Asia/Bangkok')->format('Y-m-d');
+                                        } catch (\Exception $e) {
+                                            $nowDate = date('Y-m-d');
+                                        }
+
+                                    // Determine status with priority: future-start -> pending, expired -> ended,
+                                    // otherwise active if Form_status == 1; if not active treat as pending.
+                                    if ($start) {
+                                        try {
+                                            $startDate = $start->copy()->setTimezone('Asia/Bangkok')->format('Y-m-d');
+                                        } catch (\Exception $e) {
+                                            $startDate = (string) ($start instanceof \Carbon\Carbon ? $start->format('Y-m-d') : date('Y-m-d', strtotime($start)));
+                                        }
+                                        if ($startDate > $nowDate) {
+                                            $status = 'pending';
+                                        } elseif ($end && $end->lt($now)) {
+                                            $status = 'ended';
+                                        } else {
+                                            // within period: active only when Form_status == 1, otherwise show pending
+                                            $status = ($f->Form_status == 1) ? 'active' : 'pending';
+                                        }
                                     } else {
-                                        $status = 'active';
+                                        // no start date: expired check first, then active if status==1, otherwise pending
+                                        if ($end && $end->lt($now)) {
+                                            $status = 'ended';
+                                        } else {
+                                            $status = ($f->Form_status == 1) ? 'active' : 'pending';
+                                        }
                                     }
-                                }
                                     // Prepare Thai Buddhist Era display for dates
                                     $startDisplay = '-';
                                     $endDisplay = '-';
@@ -249,10 +278,29 @@
                                         }
                                     }
                             @endphp
-                                <tr class="border-b hover:bg-gray-50 cursor-pointer form-row" data-status="{{ $status }}" data-start="{{ $start ? $start->toIso8601String() : '' }}" data-end="{{ $end ? $end->toIso8601String() : '' }}" data-form-id="{{ $f->Form_id }}" data-respondents="0" onclick="window.location='{{ route('Form.subdashboard', $f->Form_id) }}'">
-                                    <td class="px-4 py-2 text-xs">{{ $f->Form_name ?? '-' }}</td>
-                                    <td class="px-4 py-2 text-xs respondents-cell">-</td>
-                                    <td class="px-4 py-2 text-xs">{{ ucfirst($status) }}</td>
+                                <tr class="border-b hover:bg-gray-50 cursor-pointer form-row" data-status="{{ $status }}" data-start="{{ $start ? $start->toIso8601String() : '' }}" data-end="{{ $end ? $end->toIso8601String() : '' }}" data-form-id="{{ $f->Form_id }}" data-respondents="{{ $f->responses_count ?? 0 }}" onclick="window.location='{{ route('Form.subdashboard', $f->Form_uuid ?? $f->Form_id) }}'">
+                                    <td class="px-4 py-2 text-xs index-cell">{{ $loop->iteration }}</td>
+                                    <td class="px-4 py-2 text-xs name-cell">
+                                        <span class="form-name-text">{{ $f->Form_name ?? '-' }}</span>
+                                    </td>
+                                    <td class="px-4 py-2 text-xs respondents-cell">{{ number_format($f->responses_count ?? 0) }}</td>
+                                    <td class="px-4 py-2 text-xs">
+                                        @php
+                                            $badgeClass = 'bg-gray-100 text-gray-800';
+                                            $statusLabel = ucfirst($status);
+                                            if ($status === 'active') {
+                                                $badgeClass = 'bg-green-100 text-green-800';
+                                                $statusLabel = 'ใช้งาน';
+                                            } elseif ($status === 'pending') {
+                                                $badgeClass = 'bg-yellow-100 text-yellow-800';
+                                                $statusLabel = 'รอดำเนินการ';
+                                            } elseif ($status === 'ended') {
+                                                $badgeClass = 'bg-red-100 text-red-800';
+                                                $statusLabel = 'สิ้นสุด';
+                                            }
+                                        @endphp
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold {{ $badgeClass }}">{{ $statusLabel }}</span>
+                                    </td>
                                     <td class="px-4 py-2 text-xs">{{ $startDisplay }}</td>
                                     <td class="px-4 py-2 text-xs">{{ $endDisplay }}</td>
                             </tr>
@@ -338,12 +386,21 @@
                     const ra = Number(a.getAttribute('data-respondents') || 0);
                     const rb = Number(b.getAttribute('data-respondents') || 0);
                     if (ra === rb) {
-                        // tie-breaker: name
-                        return a.querySelector('td').textContent.trim().localeCompare(b.querySelector('td').textContent.trim(), 'th');
+                        // tie-breaker: name (use .name-cell)
+                        const nameAEl = a.querySelector('td.name-cell');
+                        const nameBEl = b.querySelector('td.name-cell');
+                        const nameA = nameAEl ? nameAEl.textContent.trim() : '';
+                        const nameB = nameBEl ? nameBEl.textContent.trim() : '';
+                        return nameA.localeCompare(nameB, 'th');
                     }
                     return respondentsDesc ? (rb - ra) : (ra - rb);
                 });
                 rows.forEach(r => tbody.appendChild(r));
+                // Update index numbers after reordering
+                Array.from(tbody.querySelectorAll('tr')).forEach((tr, i) => {
+                    const idxCell = tr.querySelector('.index-cell');
+                    if (idxCell) idxCell.textContent = i + 1;
+                });
             }
 
             if (sortBtn) {
@@ -412,11 +469,24 @@
                         dateMatch = (rowEndTs >= fromTs) && (rowStartTs <= toTs);
                     }
 
-                    const name = (row.querySelector('td') && row.querySelector('td').textContent || '').trim().toLowerCase();
+                    const nameEl = row.querySelector('td.name-cell');
+                    const name = (nameEl && nameEl.textContent) ? nameEl.textContent.trim().toLowerCase() : '';
                     const searchMatch = !searchTerm || name.indexOf(searchTerm) !== -1;
 
                     row.style.display = (statusMatch && searchMatch && dateMatch) ? '' : 'none';
                 });
+
+                // Re-index visible rows after filtering
+                const tbodyEl = document.querySelector('#formsTable tbody');
+                if (tbodyEl) {
+                    let visibleIdx = 0;
+                    Array.from(tbodyEl.querySelectorAll('tr')).forEach(tr => {
+                        if (tr.style.display === 'none') return;
+                        visibleIdx++;
+                        const idxCell = tr.querySelector('.index-cell');
+                        if (idxCell) idxCell.textContent = visibleIdx;
+                    });
+                }
             }
 
             // Attach click handlers for cards
@@ -504,43 +574,157 @@
             box-sizing: border-box;
         }
 
-        /* Use fixed table layout so columns are predictable and do not force the page wider
-           Define column widths in percentages so the table adapts to desktop widths */
+        /* ============= TABLE LAYOUT IMPROVEMENTS ============= */
+        /* Optimize table for better visual hierarchy and spacing */
         #formsTable {
-            table-layout: fixed;
+            table-layout: auto;
             width: 100%;
-            min-width: 680px; /* allow some horizontal scroll on very small screens */
+            border-spacing: 0;
+            background-color: #ffffff;
         }
 
-        #formsTable th,
-        #formsTable td {
+        /* Header styling */
+        #formsTable thead tr {
+            background-color: #FFD700;
+            border-bottom: 2px solid #333;
+        }
+
+        #formsTable thead th {
+            padding: 0.75rem 0.9rem;
+            font-weight: 700;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            vertical-align: middle;
+            line-height: 1.2;
+            color: #333;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        /* Row styling */
+        #formsTable tbody tr {
+            border-bottom: 1px solid #e5e7eb;
+            background-color: #ffffff;
+            transition: background-color 0.15s ease;
+        }
+
+        #formsTable tbody tr:hover {
+            background-color: #f9fafb;
+        }
+
+        /* Body cell styling */
+        #formsTable tbody td {
+            padding: 0.65rem 0.9rem;
+            font-size: 0.875rem;
+            vertical-align: middle;
+            color: #1f2937;
+        }
+
+        /* Index column - narrow and centered */
+        #formsTable .index-cell {
+            width: 5%;
+            text-align: center;
+            font-weight: 600;
+            color: #6b7280;
+            padding: 0.65rem 0.6rem;
+        }
+
+        /* Name column - clean and simple */
+        #formsTable .name-cell {
+            width: 40%;
+            padding: 0.65rem 0.9rem;
             overflow: hidden;
             text-overflow: ellipsis;
-            padding: 0.35rem 0.6rem; /* reduce horizontal padding to tighten columns */
+            white-space: nowrap;
         }
 
-        /* Reduce gap specifically between first (name) and second (respondents) columns */
-        #formsTable th:first-child, #formsTable td:first-child { padding-right: 0.4rem; }
-        #formsTable th:nth-child(2), #formsTable td:nth-child(2) { padding-left: 0.25rem; text-align: left; }
-
-        /* Column width distribution for desktop/tablet */
-        @media (min-width: 768px) {
-            #formsTable th:first-child, #formsTable td:first-child { width: 50%; }
-            #formsTable th:nth-child(2), #formsTable td:nth-child(2) { width: 12%; }
-            #formsTable th:nth-child(3), #formsTable td:nth-child(3) { width: 12%; }
-            #formsTable th:nth-child(4), #formsTable td:nth-child(4) { width: 13%; }
-            #formsTable th:nth-child(5), #formsTable td:nth-child(5) { width: 13%; }
-            #formsTable th, #formsTable td { white-space: nowrap; }
+        .form-name-text {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
-        /* On small screens allow wrapping and horizontal scroll as needed */
-        @media (max-width: 767px) {
-            #formsTable {
-                table-layout: auto;
+        /* Respondents cell */
+        #formsTable .respondents-cell {
+            width: 10%;
+            text-align: center;
+            font-weight: 500;
+            padding: 0.65rem 0.9rem;
+            cursor: default;
+        }
+
+        /* Status column */
+        #formsTable td:nth-child(4) {
+            width: 15%;
+            text-align: center;
+            padding: 0.65rem 0.9rem;
+        }
+
+        /* Date columns */
+        #formsTable td:nth-child(5),
+        #formsTable td:nth-child(6) {
+            width: 15%;
+            text-align: left;
+            font-size: 0.85rem;
+            color: #4b5563;
+            padding: 0.65rem 0.9rem;
+            white-space: nowrap;
+        }
+
+        /* Status badge styling */
+        #formsTable .inline-flex {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.4rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+            min-width: 80px;
+        }
+
+        /* Make clickable area work correctly */
+        .form-row { cursor: pointer; }
+        .form-row .index-cell, .form-row .respondents-cell { cursor: default; }
+
+        /* Improve responsive behavior */
+        @media (max-width: 1024px) {
+            #formsTable .name-cell {
+                width: 35%;
             }
-            #formsTable th, #formsTable td {
-                white-space: normal;
-                word-break: break-word;
+            #formsTable td:nth-child(5),
+            #formsTable td:nth-child(6) {
+                width: 12%;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            #formsTable {
+                font-size: 0.8rem;
+            }
+            #formsTable thead th {
+                padding: 0.5rem 0.6rem;
+                font-size: 0.7rem;
+            }
+            #formsTable tbody td {
+                padding: 0.5rem 0.6rem;
+                font-size: 0.8rem;
+            }
+            #formsTable .index-cell {
+                padding: 0.5rem 0.4rem;
+            }
+            #formsTable .name-cell {
+                width: 35%;
+                padding: 0.5rem 0.6rem;
+            }
+            #formsTable .inline-flex {
+                padding: 0.3rem 0.5rem;
+                font-size: 0.7rem;
+                min-width: auto;
             }
         }
     </style>

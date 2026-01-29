@@ -16,6 +16,12 @@
     background: linear-gradient(180deg, #64748b, #475569);
 }
 
+/* Always show scrollbar on all platforms for subdashboard container */
+#subdashboard-container {
+    -ms-overflow-style: scrollbar; /* IE and Edge */
+    scrollbar-width: thin; /* Firefox */
+}
+
 /* Chart container scrollbar */
 .overflow-x-auto::-webkit-scrollbar {
     height: 8px;

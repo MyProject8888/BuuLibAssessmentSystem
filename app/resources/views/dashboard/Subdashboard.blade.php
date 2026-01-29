@@ -10,7 +10,7 @@
 @endpush
 
 @section('content')
-    <div class="space-y-6 max-h-[calc(100vh-100px)] overflow-y-auto pr-2" id="subdashboard-container">
+    <div class="space-y-6 pr-2" id="subdashboard-container" style="max-height: calc(100vh - 140px); height: calc(100vh - 140px); overflow-y: auto;">
         
         {{-- Header Section --}}
         <div class="rounded-lg p-6 flex flex-col md:flex-row items-center justify-between text-gray-900 shadow-md mb-6 border border-black"
@@ -62,15 +62,30 @@
             </div>
         </div>
 
+        @php
+            $hasColumn = false;
+            $hasPie = false;
+            if (isset($questionTypes) && is_array($questionTypes)) {
+                $colTypes = ['radio','select','boolean','rating'];
+                $pieTypes = ['checkbox','multiselect'];
+                $hasColumn = (count(array_intersect($questionTypes, $colTypes)) > 0);
+                $hasPie = (count(array_intersect($questionTypes, $pieTypes)) > 0);
+            }
+        @endphp
+
         {{-- Column Chart (Radio, Select, Boolean, Rating) --}}
-        <div class="grid grid-cols-1 gap-4 mb-6">
-            @include('dashboard.partials.column-chart')
-        </div>
+        @if($hasColumn)
+            <div class="grid grid-cols-1 gap-4 mb-6">
+                @include('dashboard.partials.column-chart')
+            </div>
+        @endif
 
         {{-- Pie Chart (Checkbox, Multi Select) --}}
-        <div class="grid grid-cols-1 gap-4 mb-6">
-            @include('dashboard.partials.pie-chart')
-        </div>
+        @if($hasPie)
+            <div class="grid grid-cols-1 gap-4 mb-6">
+                @include('dashboard.partials.pie-chart')
+            </div>
+        @endif
     </div>
 
     {{-- Modal --}}
@@ -84,8 +99,12 @@
         const graphUrl = '{{ route('Form.subdashboard.graph', $formUuid ?? '') }}';
         
         // Initialize charts
-        initColumnChart(graphUrl);
-        initPieChart(graphUrl);
+        @if(!empty($hasColumn))
+            initColumnChart(graphUrl);
+        @endif
+        @if(!empty($hasPie))
+            initPieChart(graphUrl);
+        @endif
         initEditDeniedHandler();
         
         // Initialize Lucide icons

@@ -93,6 +93,20 @@ class SubDashboardController extends Controller
 			$editUrl = route('Form.edit', $uuidForEdit);
 		}
 
+		// ===== Question types (for conditional chart rendering) =====
+		$questionTypes = [];
+		if ($form && !empty($form->Form_json) && is_array($form->Form_json)) {
+			$pages = $form->Form_json['pages'] ?? [];
+			foreach ($pages as $page) {
+				$elements = $page['elements'] ?? [];
+				foreach ($elements as $el) {
+					$type = $el['type'] ?? null;
+					if ($type) $questionTypes[] = $type;
+				}
+			}
+			$questionTypes = array_values(array_unique($questionTypes));
+		}
+
 		return view('dashboard.Subdashboard', compact(
 			'surveyName',
 			'createdDate',
@@ -108,6 +122,7 @@ class SubDashboardController extends Controller
 			'canEdit',
 			'lockedByResponses',
 			'editUrl'
+			,'questionTypes'
 		));
 	}
 

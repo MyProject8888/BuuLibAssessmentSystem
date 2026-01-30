@@ -368,6 +368,7 @@ function showSuccessAlert(message) {
  * openEditModal:
  * - เติมค่าฟอร์มแก้ไขจาก object user ที่รับมา (จาก AJAX หรือ data-* attribute)
  * - ตั้ง action ของฟอร์มให้ชี้ไปยัง route update ของ user นั้นๆ
+ * - ถ้า login_type เป็น 'buu' จะปิดใช้งานการแก้ไขเฉพาะ Role เท่านั้น
  */
 function openEditModal(user) {
     document.getElementById('edit_User_id').value = user.User_id;
@@ -376,9 +377,52 @@ function openEditModal(user) {
     document.getElementById('edit_Role_id').value = user.Role_id;
     document.getElementById('edit_User_type').value = user.User_type;
 
+    // ล้างช่องรหัสผ่าน (เสมอว่างเพราะไม่ควรแสดง password ที่เก่า)
+    document.getElementById('edit_User_password').value = '';
+
     // Update form action URL (replace :id placeholder)
     let form = document.getElementById('editUserForm');
     form.action = window.userRoutes.update.replace(':id', user.User_id);
+
+    // ถ้า login_type เป็น 'buu' ให้ปิดใช้งานการแก้ไขทั้งหมดยกเว้น Role
+    if (user.login_type === 'buu') {
+        // ปิดใช้งานฟิลด์ที่ไม่ต้องการแก้ไข
+        document.getElementById('edit_User_name').disabled = true;
+        document.getElementById('edit_User_Email').disabled = true;
+        document.getElementById('edit_User_password').disabled = true;
+        document.getElementById('edit_User_type').disabled = true;
+
+        // เปิดใช้งาน Role เท่านั้น
+        document.getElementById('edit_Role_id').disabled = false;
+
+        // เพิ่มสีบ้างให้แสดงว่าปิดใช้งาน
+        const disabledFields = ['edit_User_name', 'edit_User_Email', 'edit_User_password', 'edit_User_type'];
+        disabledFields.forEach(fieldId => {
+            const field = document.getElementById(fieldId);
+            if (field) {
+                field.classList.add('opacity-60', 'bg-gray-100', 'cursor-not-allowed');
+            }
+        });
+
+        // แสดงข้อมูลเพิ่มเติม
+        showToast('ผู้ใช้ BUU สามารถแก้ไขได้เฉพาะสิทธิ์การใช้งานเท่านั้น', 'info');
+    } else {
+        // เปิดใช้งานฟิลด์ทั้งหมดสำหรับผู้ใช้ปกติ
+        document.getElementById('edit_User_name').disabled = false;
+        document.getElementById('edit_User_Email').disabled = false;
+        document.getElementById('edit_User_password').disabled = false;
+        document.getElementById('edit_User_type').disabled = false;
+        document.getElementById('edit_Role_id').disabled = false;
+
+        // ลบสีที่เพิ่มให้
+        const allFields = ['edit_User_name', 'edit_User_Email', 'edit_User_password', 'edit_User_type', 'edit_Role_id'];
+        allFields.forEach(fieldId => {
+            const field = document.getElementById(fieldId);
+            if (field) {
+                field.classList.remove('opacity-60', 'bg-gray-100', 'cursor-not-allowed');
+            }
+        });
+    }
 }
 
 // ========================================
@@ -1661,3 +1705,43 @@ function confirmBulkDelete() {
         }
     });
 }
+
+// ========================================
+// Clear Create User Form
+// ========================================
+
+/**
+ * clearCreateUserForm: ล้างฟอร์มเพิ่มผู้ใช้ใหม่เมื่อเปิด modal
+ */
+function clearCreateUserForm() {
+    const form = document.querySelector('#createUserModal form');
+    if (form) {
+        form.reset();
+    }
+}
+
+// เมื่อหน้าโหลดเสร็จ ให้เพิ่ม event listener ให้กับ modal
+document.addEventListener('DOMContentLoaded', function() {
+    const createUserModal = document.getElementById('createUserModal');
+    if (createUserModal) {
+        // ฟัง event เมื่อ modal เปิด
+        createUserModal.addEventListener('show.modal', clearCreateUserForm);
+        // ใน Flowbite อาจใช้ custom event หรือ classList change
+        // ดังนั้นเราจะ observer class change ด้วย
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                if (mutation.attributeName === 'class') {
+                    // ถ้า modal ไม่มี class 'hidden' แสดงว่า modal กำลังเปิด
+                    if (!createUserModal.classList.contains('hidden')) {
+                        clearCreateUserForm();
+                    }
+                }
+            });
+        });
+
+        observer.observe(createUserModal, {
+            attributes: true,
+            attributeFilter: ['class']
+        });
+    }
+});

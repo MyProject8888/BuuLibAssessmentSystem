@@ -93,22 +93,34 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        $request->validate([
-            'User_name' => 'required|string|max:255',
-            'User_Email' => 'required|email|unique:User,User_Email,'.$id.',User_id',
-            'Role_id' => 'required|exists:Role,Role_id',
-            'User_type' => 'required|in:internal,external',
-        ]);
+        // ถ้า login_type เป็น 'buu' จะอนุญาตเฉพาะการแก้ไข Role เท่านั้น
+        if ($user->login_type === 'buu') {
+            $request->validate([
+                'Role_id' => 'required|exists:Role,Role_id',
+            ]);
 
-        $data = [
-            'User_name' => $request->User_name,
-            'User_Email' => $request->User_Email,
-            'Role_id' => $request->Role_id,
-            'User_type' => $request->User_type,
-        ];
+            $data = [
+                'Role_id' => $request->Role_id,
+            ];
+        } else {
+            // สำหรับผู้ใช้ปกติ อนุญาตการแก้ไขทุกฟิลด์
+            $request->validate([
+                'User_name' => 'required|string|max:255',
+                'User_Email' => 'required|email|unique:User,User_Email,'.$id.',User_id',
+                'Role_id' => 'required|exists:Role,Role_id',
+                'User_type' => 'required|in:internal,external',
+            ]);
 
-        if ($request->filled('User_password')) {
-            $data['User_password'] = Hash::make($request->User_password);
+            $data = [
+                'User_name' => $request->User_name,
+                'User_Email' => $request->User_Email,
+                'Role_id' => $request->Role_id,
+                'User_type' => $request->User_type,
+            ];
+
+            if ($request->filled('User_password')) {
+                $data['User_password'] = Hash::make($request->User_password);
+            }
         }
 
         $user->update($data);

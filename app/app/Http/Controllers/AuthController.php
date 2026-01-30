@@ -27,27 +27,51 @@ class AuthController extends Controller
         $data = $request->all();
 
         // ตรงนี้จะทำงานได้ ถ้า Model map ถูกต้อง
-        $User = User::where('User_name', $data['username'])->first();
-
-        // เช็คว่า User มีอยู่หรือไม่
-        if (!$User) {
-            throw ValidationException::withMessages(['msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง']);
-        }
-
-        // เช็ค User ถูกปิดใช้งานหรือไม่
-        if ($User->User_status !== '1') { // หรือใช้ != '1' ถ้า status เป็น string
+        $user = User::where('User_name', $data['username'])->first();
+        if ($user && $user->User_status !== '1') {
             throw ValidationException::withMessages(['msg' => 'บัญชีของคุณถูกปิดใช้งานกรุณาติดต่อผู้ดูแลระบบ']);
         }
-
-        // เช็ครหัสผ่าน
-        if (!Hash::check($data['password'], $User->User_password)) {
-            throw ValidationException::withMessages(['msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง']);
+        // ถ้าเจอ User ในระบบ และเป็นแบบ Local
+        if ($user && !is_null($user->User_password)) {
+            if (Hash::check($data['password'], $user->User_password)) {
+                return $this->completeLogin($user, $request);
+            }
         }
 
-        // Login สำเร็จ
-        Auth::login($User);
-        $request->session()->regenerate();
+        $Ldap = User::API_Oauth2('service-api/ldap.loginBuu', 'read', 'm4uWGFUSP39Wl7E0pRlEcvy4F75dCsJK');
+        // dd('น่าจะถูกแล้วนะ', $Ldap, is_null($user->User_password), $user->User_password);
+        if (isset($Ldap['access_token'])) {
+            $api = User::APILoginBuu('service-api/ldap.loginBuu', $data['username'], $data['password'], $Ldap['access_token']);
+            // API มอ susses
+            if (isset($api['status']) && $api['status'] !== 'fail') {
+                // dd('น่าจะถูกแล้วนะ', $api);
+                if (!$user) {
+                    $user = User::Create(
+                        [
+                            'User_name' => $data['username'],
+                            'User_Email' => $api['result']['email'],
+                            'User_type' => 'internal',
+                            'User_status' => '1',
+                            'login_type' => 'buu',
+                            'User_created_at' => now(),
+                            'Role_id' => 3,
+                            'User_status' => '1'
+                        ]
+                    );
+                    // dd('น่าจะถูกแล้วนะ', $user);}
 
+                }
+                return $this->completeLogin($user, $request);
+            }
+            throw ValidationException::withMessages(['msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง']);
+        }
+    }
+
+    private function completeLogin($user, $request)
+    {
+        // dd($user);
+        Auth::login($user);
+        $request->session()->regenerate();
         return redirect()->route('overview');
     }
 

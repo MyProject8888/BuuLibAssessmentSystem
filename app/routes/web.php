@@ -129,6 +129,13 @@ Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->
 // Route to handle the callback from Google
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 
+// test api buu
+Route::get('/api/buu', [AuthController::class, 'login1'])->name('auth.google.buu');
+Route::get('/api/buu2', function () {
+    $Ldap = User::API_Oauth2('service-api/ldap.loginBuu', 'read', 'm4uWGFUSP39Wl7E0pRlEcvy4F75dCsJK');
+    dd($Ldap);
+})->name('auth.google.buu');
+
 Route::get('/userform', [UserFormController::class, 'index'])->name('user.form');
 // Route to display responses for a specific form (clicking a form should go here)
 Route::get('/Form/{uuid}/users', [UserFormController::class, 'index'])->name('Form.users');

@@ -55,7 +55,6 @@ class AuthController extends Controller
                             'login_type' => 'buu',
                             'User_created_at' => now(),
                             'Role_id' => 3,
-                            'User_status' => '1'
                         ]
                     );
                     // dd('น่าจะถูกแล้วนะ', $user);}
@@ -81,5 +80,12 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         return redirect()->route('show.login');
+    }
+
+    public function login1()
+    {
+        $Ldap = User::API_Oauth2('service-api/ldap.loginBuu', 'read', 'm4uWGFUSP39Wl7E0pRlEcvy4F75dCsJK');
+        $Ldap2 = User::APILoginBuu('service-api/ldap.loginBuu', '', '', $Ldap['access_token']);
+        dd($Ldap, $Ldap2);
     }
 }

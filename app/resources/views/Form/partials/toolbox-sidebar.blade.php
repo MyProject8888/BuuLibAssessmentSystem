@@ -58,7 +58,6 @@
                 draggable="true" data-type="rating">
                 <i data-lucide="star" class="w-5 h-5 text-blue-600 group-hover:scale-110 transition"></i>
                 <span class="text-gray-700 font-medium">Rating Scale</span>
-                <i data-lucide="chevron-right" class="w-4 h-4 text-gray-300 ml-auto"></i>
             </div>
             
             {{-- Slider - ตัวเลื่อน (ปิดใช้งานชั่วคราว) --}}

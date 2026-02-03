@@ -271,7 +271,8 @@ function showModal(title, message, type) {
     const focusable = modal.querySelector('button, [href], input, select, textarea');
     if (focusable) focusable.focus();
 
-    modal.querySelectorAll('[data-modal-hide]').forEach(btn => {
+    // Use class selector instead of data-modal-hide to avoid Flowbite warnings
+    modal.querySelectorAll('.popup-modal-close').forEach(btn => {
         btn.addEventListener('click', function handler() {
             modal.classList.add('hidden');
             btn.removeEventListener('click', handler);

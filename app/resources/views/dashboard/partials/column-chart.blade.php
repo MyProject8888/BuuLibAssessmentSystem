@@ -13,14 +13,6 @@
                 <p class="text-sm text-gray-500">จำนวนคำตอบทั้งหมด</p>
             </div>
         </div>
-        <div>
-            <span class="inline-flex items-center bg-green-50 border border-green-100 text-green-700 text-xs font-medium px-2 py-1 rounded-full">
-                <svg class="w-4 h-4 me-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v13m0-13 4 4m-4-4-4 4"/>
-                </svg>
-                <span id="chartPercentage">0%</span>
-            </span>
-        </div>
     </div>
 
     {{-- Question selector --}}

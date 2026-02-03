@@ -219,7 +219,7 @@
                                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                                                                 </svg>
                                                             </div>
-                                                            <h3 class="text-lg font-semibold text-white">ไฟล์ที่อัพโหลด</h3>
+                                                            <h3 class="text-lg font-semibold text-black">ไฟล์ที่อัพโหลด</h3>
                                                         </div>
                                                         <button type="button" class="close-folder-btn p-2 bg-black/20 hover:bg-black/40 rounded-full transition-all duration-200 hover:rotate-90" data-modal-close="{{ $modalId }}" title="ปิด">
                                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">

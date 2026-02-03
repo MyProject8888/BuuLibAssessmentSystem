@@ -94,15 +94,36 @@ class SubDashboardController extends Controller
 		}
 
 		// ===== Question types (for conditional chart rendering) =====
+		// Recursively collect question types including those inside panels
 		$questionTypes = [];
 		if ($form && !empty($form->Form_json) && is_array($form->Form_json)) {
 			$pages = $form->Form_json['pages'] ?? [];
-			foreach ($pages as $page) {
-				$elements = $page['elements'] ?? [];
+
+			// Recursive function to collect types from elements (including nested panels)
+			$collectTypes = function ($elements) use (&$collectTypes, &$questionTypes) {
+				if (!is_array($elements)) return;
 				foreach ($elements as $el) {
 					$type = $el['type'] ?? null;
-					if ($type) $questionTypes[] = $type;
+					if (!$type) continue;
+
+					// If this is a panel-like container, recurse into child elements
+					if (in_array($type, ['panel', 'paneldynamic', 'page'])) {
+						$childs = $el['elements'] ?? $el['items'] ?? $el['templateElements'] ?? [];
+						if (is_array($childs) && !empty($childs)) {
+							$collectTypes($childs);
+						}
+						// Do NOT add 'panel' to questionTypes - only add actual question types
+						continue;
+					}
+
+					// Add this type (radio, checkbox, select, etc.)
+					$questionTypes[] = $type;
 				}
+			};
+
+			foreach ($pages as $page) {
+				$elements = $page['elements'] ?? $page['questions'] ?? [];
+				$collectTypes($elements);
 			}
 			$questionTypes = array_values(array_unique($questionTypes));
 		}

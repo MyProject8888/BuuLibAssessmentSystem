@@ -33,37 +33,83 @@ class SubDBGraphController extends Controller
         $pages = $formJson['pages'] ?? [];
 
         $questions = [];
-        // collect question-like elements from pages
-        foreach ($pages as $page) {
-            $elements = $page['elements'] ?? [];
+
+        // Helper: normalize an option entry into a string label
+        $normalizeOption = function ($opt) {
+            if (is_string($opt) || is_numeric($opt)) return (string)$opt;
+            if (is_array($opt)) {
+                // common array structures: ['value' => 'x', 'text' => 'Label'] or indexed
+                if (isset($opt['text'])) return (string)$opt['text'];
+                if (isset($opt['label'])) return (string)$opt['label'];
+                if (isset($opt['value'])) return (string)$opt['value'];
+                // fallback to first element
+                return (string)reset($opt);
+            }
+            if (is_object($opt)) {
+                if (isset($opt->text)) return (string)$opt->text;
+                if (isset($opt->label)) return (string)$opt->label;
+                if (isset($opt->value)) return (string)$opt->value;
+                return (string)json_encode($opt);
+            }
+            return '';
+        };
+
+        // Recursive traversal: collect question-like elements, tracking parent panel context
+        // When questions are inside panels, answers are stored with keys like: panelId_instanceIndex_questionId
+        $collectElements = function ($elements, $parentPanelId = null) use (&$collectElements, &$questions, $normalizeOption) {
             foreach ($elements as $el) {
                 $type = $el['type'] ?? null;
                 $id = $el['id'] ?? null;
-                if (!$id || !$type) continue;
+                if (!$type) continue;
 
-                // only include elements that can be summarized as options
+                // If the element is a panel-like container, recurse into its child elements
+                if (in_array($type, ['panel', 'paneldynamic', 'page'])) {
+                    // For paneldynamic, also check templateElements
+                    $childs = $el['elements'] ?? $el['items'] ?? $el['templateElements'] ?? [];
+                    if (is_array($childs) && !empty($childs)) {
+                        // Pass the panel ID as parent context for nested questions
+                        $panelId = $id ?: $parentPanelId;
+                        $collectElements($childs, $panelId);
+                    }
+                    continue;
+                }
+
+                // only include elements that can be summarized as options or ratings/boolean
                 $include = in_array($type, ['radio','checkbox','select','multiselect','rating','boolean']);
                 if (!$include) continue;
 
+                // ensure we have an id; some builders may nest without explicit ids (skip those)
+                if (!$id) continue;
+
                 $opts = [];
-                if (isset($el['options']) && is_array($el['options'])) {
-                    $opts = $el['options'];
+                // Survey definitions may use 'options' or 'choices'
+                if (isset($el['options']) && is_array($el['options']) && count($el['options']) > 0) {
+                    foreach ($el['options'] as $o) $opts[] = $normalizeOption($o);
+                } elseif (isset($el['choices']) && is_array($el['choices']) && count($el['choices']) > 0) {
+                    foreach ($el['choices'] as $o) $opts[] = $normalizeOption($o);
                 } elseif ($type === 'rating') {
                     $start = isset($el['start']) ? (int)$el['start'] : 1;
                     $max = isset($el['max']) ? (int)$el['max'] : ($start + 4);
                     for ($i = $start; $i <= $max; $i++) $opts[] = (string)$i;
                 } elseif ($type === 'boolean') {
-                    $opts[] = ($el['trueLabel'] ?? 'ใช่');
-                    $opts[] = ($el['falseLabel'] ?? 'ไม่ใช่');
+                    $opts[] = ($el['trueLabel'] ?? ($el['labelTrue'] ?? 'ใช่'));
+                    $opts[] = ($el['falseLabel'] ?? ($el['labelFalse'] ?? 'ไม่ใช่'));
                 }
 
                 $questions[] = [
                     'id' => $id,
-                    'label' => $el['label'] ?? $id,
+                    'label' => isset($el['label']) ? (is_array($el['label']) ? ($el['label']['text'] ?? $id) : $el['label']) : $id,
                     'type' => $type,
-                    'options' => $opts,
+                    'options' => array_values(array_filter($opts, function($v){ return $v !== ''; })),
+                    'parentPanelId' => $parentPanelId, // Track parent panel for answer matching
                 ];
             }
+        };
+
+        // collect question-like elements from pages (pages may contain elements and panels)
+        foreach ($pages as $page) {
+            $elements = $page['elements'] ?? $page['questions'] ?? [];
+            if (is_array($elements) && !empty($elements)) $collectElements($elements, null);
         }
 
         // choose questionId to produce chart for
@@ -79,6 +125,20 @@ class SubDBGraphController extends Controller
             $counts = [];
             foreach ($labels as $lab) $counts[$lab] = 0;
 
+            // Get the parent panel ID if this question is inside a panel
+            $parentPanelId = $qMeta['parentPanelId'] ?? null;
+            $questionType = $qMeta['type'] ?? '';
+
+            // For boolean type, create a mapping from stored values to display labels
+            // Boolean stores "true"/"false" but displays custom labels like "ใช่"/"ไม่ใช่"
+            $booleanMap = [];
+            if ($questionType === 'boolean' && count($labels) >= 2) {
+                $booleanMap['true'] = $labels[0];  // trueLabel
+                $booleanMap['false'] = $labels[1]; // falseLabel
+                $booleanMap['1'] = $labels[0];     // Also map "1" to trueLabel
+                $booleanMap['0'] = $labels[1];     // Also map "0" to falseLabel
+            }
+
             // Fetch answers for this form
             $answers = Answer::whereIn('Response_id', function($q) use ($form) {
                 $q->select('Response_id')->from('Response')->where('Form_id', $form->Form_id);
@@ -90,20 +150,52 @@ class SubDBGraphController extends Controller
                 $decoded = @json_decode($text, true);
                 if (!is_array($decoded)) continue;
 
-                if (!array_key_exists($questionId, $decoded)) continue;
-                $val = $decoded[$questionId];
+                // Try to find the answer value - check multiple key formats:
+                // 1. Direct key: questionId (for questions not in panels)
+                // 2. Panel-prefixed keys: panelId_0_questionId, panelId_1_questionId, etc. (for questions inside panels)
+                $foundValues = [];
+                
+                // Check direct key first
+                if (array_key_exists($questionId, $decoded)) {
+                    $foundValues[] = $decoded[$questionId];
+                }
+                
+                // Check for panel-prefixed keys (panelId_instanceIndex_questionId pattern)
+                // This matches keys like: panel1_0_q_radio, panel1_1_q_radio, etc.
+                foreach ($decoded as $key => $value) {
+                    // Match pattern: {anything}_{digit(s)}_{questionId}
+                    // Or: {panelId}_{digit(s)}_{questionId}
+                    if (preg_match('/^(.+)_(\d+)_' . preg_quote($questionId, '/') . '$/', $key, $matches)) {
+                        $foundValues[] = $value;
+                    }
+                    // Also match if the key ends with the questionId (simpler pattern)
+                    elseif (str_ends_with($key, '_' . $questionId) && $key !== $questionId) {
+                        $foundValues[] = $value;
+                    }
+                }
 
-                // normalize values: arrays (checkbox/multiselect), single values
-                if (is_array($val)) {
-                    foreach ($val as $v) {
-                        $vStr = (string)$v;
+                // Process all found values
+                foreach ($foundValues as $val) {
+                    // normalize values: arrays (checkbox/multiselect), single values
+                    if (is_array($val)) {
+                        foreach ($val as $v) {
+                            $vStr = (string)$v;
+                            // Apply boolean mapping if applicable
+                            if (!empty($booleanMap) && isset($booleanMap[$vStr])) {
+                                $vStr = $booleanMap[$vStr];
+                            }
+                            if (array_key_exists($vStr, $counts)) $counts[$vStr]++;
+                            else $counts[$vStr] = ($counts[$vStr] ?? 0) + 1;
+                        }
+                    } else {
+                        $vStr = (string)$val;
+                        // Apply boolean mapping if applicable
+                        if (!empty($booleanMap) && isset($booleanMap[$vStr])) {
+                            $vStr = $booleanMap[$vStr];
+                        }
                         if (array_key_exists($vStr, $counts)) $counts[$vStr]++;
                         else $counts[$vStr] = ($counts[$vStr] ?? 0) + 1;
                     }
-                } else {
-                    $vStr = (string)$val;
-                    if (array_key_exists($vStr, $counts)) $counts[$vStr]++;
-                    else $counts[$vStr] = ($counts[$vStr] ?? 0) + 1;
                 }
             }
 

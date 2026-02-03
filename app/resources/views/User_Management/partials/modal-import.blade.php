@@ -22,25 +22,17 @@
         <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
             {{-- ปุ่มปิด (X) มุมขวาบน --}}
             <button type="button"
-                class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center z-10"
+                class="absolute top-3 right-2.5 text-black bg-transparent hover:bg-gray-200 hover:text-black rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center z-10"
                 onclick="hideImportModal()">
                 {{-- ไอคอน X --}}
-                <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none"
-                    viewBox="0 0 14 14">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
-                </svg>
+                <i data-lucide="x" class="w-5 h-5" aria-hidden="true" stroke-width="2.5"></i>
                 <span class="sr-only">Close modal</span>
             </button>
 
             {{-- เนื้อหา Modal --}}
             <div class="px-6 py-6 text-center">
                 {{-- ไอคอน Cloud Upload ขนาดใหญ่ --}}
-                <svg class="mx-auto mb-4 text-gray-400 w-12 h-12" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
-                    fill="none" viewBox="0 0 20 16">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2" />
-                </svg>
+                <i data-lucide="cloud-upload" class="mx-auto mb-4 text-gray-400 w-12 h-12" aria-hidden="true" stroke-width="1.5"></i>
 
                 {{-- หัวข้อ Modal --}}
                 <h3 class="mb-4 text-lg font-medium text-gray-900">นำเข้าข้อมูลผู้ใช้</h3>
@@ -61,12 +53,7 @@
                             {{-- สถานะ: ยังไม่ได้เลือกไฟล์ (แสดง placeholder) --}}
                             <div class="flex flex-col items-center justify-center pt-5 pb-6" id="upload-placeholder">
                                 {{-- ไอคอน Cloud --}}
-                                <svg class="w-8 h-8 mb-2 text-gray-500" aria-hidden="true"
-                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
-                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2" />
-                                </svg>
+                                <i data-lucide="cloud-upload" class="w-8 h-8 mb-2 text-gray-500" aria-hidden="true" stroke-width="1.5"></i>
                                 {{-- ข้อความให้คลิกเลือกไฟล์ --}}
                                 <p class="mb-1 text-sm text-gray-500"><span
                                         class="font-semibold">คลิกเพื่อเลือกไฟล์</span></p>
@@ -77,11 +64,7 @@
                             {{-- สถานะ: เลือกไฟล์แล้ว (ซ่อนไว้ก่อน) --}}
                             <div class="hidden flex-col items-center justify-center pt-5 pb-6" id="file-selected">
                                 {{-- ไอคอนเครื่องหมายถูกสีเขียว --}}
-                                <svg class="w-8 h-8 mb-2 text-green-500" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
+                                <i data-lucide="check-circle" class="w-8 h-8 mb-2 text-green-500" aria-hidden="true" stroke-width="2"></i>
                                 {{-- แสดงชื่อไฟล์ที่เลือก (update โดย JS) --}}
                                 <p class="mb-1 text-sm text-gray-700 font-semibold" id="file-name"></p>
                             </div>
@@ -101,24 +84,14 @@
                         <a href="{{ route('users.template') }}"
                             class="py-2.5 px-5 text-sm font-medium text-gray-700 bg-white rounded-lg border border-gray-300 hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-gray-200">
                             {{-- ไอคอน Download --}}
-                            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
+                            <i data-lucide="download" class="w-4 h-4 inline mr-1" aria-hidden="true" stroke-width="2"></i>
                             Template
                         </a>
 
                         {{-- Loading indicator: แสดงขณะกำลังอ่านไฟล์ (ซ่อนไว้ก่อน) --}}
                         <div id="importLoading" class="hidden py-2.5 px-5 text-sm font-medium text-gray-700">
                             {{-- ไอคอน Spinner หมุน --}}
-                            <svg class="animate-spin h-5 w-5 inline mr-2" xmlns="http://www.w3.org/2000/svg" fill="none"
-                                viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                    stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor"
-                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                                </path>
-                            </svg>
+                            <i data-lucide="loader" class="animate-spin h-5 w-5 inline mr-2" aria-hidden="true"></i>
                             กำลังโหลด Preview...
                         </div>
                     </div>
@@ -191,18 +164,14 @@
         {{-- ปุ่มปิด (X) มุมขวาบน - สีขาวเพราะอยู่บน header สีเขียว --}}
         <button type="button" onclick="closeImportSuccessModal()"
             class="absolute top-3 right-3 text-white hover:text-gray-200 z-10">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <i data-lucide="x" class="w-6 h-6" aria-hidden="true" stroke-width="2.5"></i>
         </button>
 
         {{-- Header: Gradient สีเขียว พร้อมไอคอนเครื่องหมายถูก --}}
         <div class="bg-gradient-to-r from-green-500 to-green-600 px-6 py-8 text-center relative">
             {{-- วงกลมสีขาวพร้อมไอคอน checkmark --}}
             <div class="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg">
-                <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
+                <i data-lucide="check" class="w-10 h-10 text-green-500" aria-hidden="true" stroke-width="3"></i>
             </div>
             {{-- ข้อความหัวข้อ --}}
             <h3 class="text-white text-xl font-bold">นำเข้าข้อมูลสำเร็จ</h3>
@@ -243,19 +212,14 @@
         {{-- ปุ่มปิด (X) มุมขวาบน - สีขาวเพราะอยู่บน header สีแดง --}}
         <button type="button" onclick="closeImportErrorModal()"
             class="absolute top-3 right-3 text-white hover:text-gray-200 z-10">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <i data-lucide="x" class="w-6 h-6" aria-hidden="true" stroke-width="2.5"></i>
         </button>
 
         {{-- Header: Gradient สีแดง พร้อมไอคอนเตือน (warning triangle) --}}
         <div class="bg-gradient-to-r from-red-500 to-red-600 px-6 py-8 text-center relative">
             {{-- วงกลมสีขาวพร้อมไอคอน warning --}}
             <div class="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg">
-                <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
+                <i data-lucide="alert-triangle" class="w-10 h-10 text-red-500" aria-hidden="true" stroke-width="2"></i>
             </div>
             {{-- ข้อความหัวข้อ --}}
             <h3 class="text-white text-xl font-bold">เกิดข้อผิดพลาด</h3>
@@ -283,3 +247,10 @@
         </div>
     </div>
 </div>
+
+{{-- เรียกใช้งาน Lucide สำหรับไอคอนใน modals นี้ --}}
+<script>
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+    }
+</script>

@@ -16,15 +16,11 @@
         <div id="deleteModalHeader" class="bg-gradient-to-r from-red-500 to-red-600 px-6 py-8 text-center relative">
             {{-- ไอคอนสำหรับลบจริง (สีแดง) --}}
             <div id="deleteIconDelete" class="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg">
-                <svg class="w-10 h-10 text-red-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 20">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 5h16M7 8v8m4-8v8M7 1h4a1 1 0 0 1 1 1v3H6V2a1 1 0 0 1 1-1ZM3 5h12v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5Z"/>
-                </svg>
+                <i data-lucide="trash-2" class="w-10 h-10 text-red-500" stroke-width="2"></i>
             </div>
             {{-- ไอคอนสำหรับซ่อน (สีเหลือง) - ซ่อนไว้ก่อน --}}
             <div id="deleteIconHide" class="hidden mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg">
-                <svg class="w-10 h-10 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
-                </svg>
+                <i data-lucide="eye-off" class="w-10 h-10 text-amber-500" stroke-width="2"></i>
             </div>
             {{-- หัวข้อ (จะเปลี่ยนตาม action) --}}
             <h3 id="deleteModalTitle" class="text-white text-xl font-bold">ยืนยันการลบผู้ใช้</h3>
@@ -35,10 +31,7 @@
             <div class="text-center">
                 {{-- Loading indicator --}}
                 <div id="deleteModalLoading" class="hidden py-4">
-                    <svg class="animate-spin h-8 w-8 mx-auto text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
+                    <i data-lucide="loader" class="animate-spin h-8 w-8 mx-auto text-gray-400"></i>
                     <p class="mt-2 text-gray-500">กำลังตรวจสอบ...</p>
                 </div>
 
@@ -49,9 +42,7 @@
                     <div id="deleteUserBox" class="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
                         <div class="flex items-center justify-center gap-2">
                             {{-- ไอคอนผู้ใช้ --}}
-                            <svg class="w-5 h-5 text-red-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 14 18">
-                                <path d="M7 9a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm2 1H5a5.006 5.006 0 0 0-5 5v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2a5.006 5.006 0 0 0-5-5Z"/>
-                            </svg>
+                            <i data-lucide="user" class="w-5 h-5 text-red-500" stroke-width="2"></i>
                             {{-- ชื่อผู้ใช้ (จะถูกเติมค่าจาก JS) --}}
                             <span id="deleteUserName" class="font-semibold text-red-700"></span>
                         </div>
@@ -104,9 +95,7 @@
         <div class="bg-gradient-to-r from-red-500 to-red-600 px-6 py-8 text-center relative">
             {{-- ไอคอนถังขยะในวงกลมขาว --}}
             <div class="mx-auto w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-lg">
-                <svg class="w-10 h-10 text-red-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 18 20">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 5h16M7 8v8m4-8v8M7 1h4a1 1 0 0 1 1 1v3H6V2a1 1 0 0 1 1-1ZM3 5h12v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5Z"/>
-                </svg>
+                <i data-lucide="trash-2" class="w-10 h-10 text-red-500" stroke-width="2"></i>
             </div>
             {{-- หัวข้อ --}}
             <h3 class="text-white text-xl font-bold">ยืนยันการลบผู้ใช้หลายรายการ</h3>
@@ -120,10 +109,7 @@
                 <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
                     <div class="flex items-center justify-center gap-2 mb-3">
                         {{-- ไอคอนรายการ --}}
-                        <svg class="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/>
-                            <path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/>
-                        </svg>
+                        <i data-lucide="list" class="w-5 h-5 text-red-500" stroke-width="2"></i>
                         {{-- จำนวนรายการที่เลือก (จะถูกเติมค่าจาก JS) --}}
                         <span class="font-semibold text-red-700">จำนวน <span id="bulkDeleteCount">0</span> รายการ</span>
                     </div>
@@ -226,3 +212,9 @@
         </div>
     </div>
 </div>
+{{-- เรียกใช้งาน Lucide สำหรับไอคอนใน modal นี้ --}}
+<script>
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+    }
+</script>

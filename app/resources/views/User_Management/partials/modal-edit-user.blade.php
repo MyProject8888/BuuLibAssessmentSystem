@@ -10,11 +10,9 @@
         <div class="relative bg-white rounded-lg shadow max-h-[85vh] overflow-y-auto">
             {{-- ปุ่มปิด Modal (X) มุมขวาบน --}}
             <button type="button"
-                class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center"
+                class="absolute top-3 right-2.5 text-black bg-transparent hover:bg-gray-200 hover:text-black rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center"
                 data-modal-hide="editUserModal">
-                <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
-                </svg>
+                <i data-lucide="x" class="w-5 h-5" aria-hidden="true" stroke-width="2.5"></i>
                 <span class="sr-only">Close modal</span>
             </button>
 
@@ -96,3 +94,10 @@
         </div>
     </div>
 </div>
+
+{{-- เรียกใช้งาน Lucide สำหรับไอคอนใน modal นี้ --}}
+<script>
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+    }
+</script>

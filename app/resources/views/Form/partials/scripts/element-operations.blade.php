@@ -77,8 +77,8 @@
         }
         if (type === 'boolean') {                         // ใช่/ไม่ใช่ (boolean)
             el.label = '';
-            el.trueLabel = 'ใช่';
-            el.falseLabel = 'ไม่ใช่';
+            el.trueLabel = 'ใช่ (YES)';
+            el.falseLabel = 'ไม่ใช่ (NO)';
         }
         if (type === 'file') el.label = '';
         if (type === 'image') {
@@ -157,8 +157,8 @@
         }
         if (type === 'boolean') {
             el.label = '';
-            el.trueLabel = 'ใช่';
-            el.falseLabel = 'ไม่ใช่';
+            el.trueLabel = 'ใช่ (YES)';
+            el.falseLabel = 'ไม่ใช่ (NO)';
         }
         if (type === 'file') el.label = '';
         if (type === 'image') {

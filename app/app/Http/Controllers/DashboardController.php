@@ -74,7 +74,7 @@ class DashboardController extends Controller
          * - Form_status = 1 หมายถึง แบบประเมินที่เปิดใช้งาน
          * - ไม่ได้ตรวจสอบวันที่เริ่ม/สิ้นสุด (นับเฉพาะตามสถานะ)
          */
-        $activeFormsCount = \App\Models\Form::where('Form_status', 1)->count();
+        // active count will be calculated after $now is defined (below)
 
         /**
          * นับจำนวนแบบประเมินทั้งหมดในระบบ
@@ -91,14 +91,25 @@ class DashboardController extends Controller
         $now = Carbon::now('Asia/Bangkok');
         $todayDate = $now->copy()->startOfDay()->toDateString();
 
+        // Calculate active forms count (consider both date and time)
+        $activeFormsCount = \App\Models\Form::where('Form_status', 1)
+            ->where(function ($q) use ($now) {
+                $q->whereNull('Form_start_date')->orWhere('Form_start_date', '<=', $now);
+            })
+            ->where(function ($q) use ($now) {
+                $q->whereNull('Form_end_date')->orWhere('Form_end_date', '>=', $now);
+            })
+            ->count();
+
         /**
          * นับแบบประเมินที่รอดำเนินการ (Pending)
          * เงื่อนไข: Form_status = 1 และ Form_start_date (date-only) > today
          * ใช้ whereDate เพื่อเปรียบเทียบเฉพาะวันที่ (ไม่เทียบเวลา)
          */
-        // Count pending forms as any form whose start date is in the future (regardless of Form_status)
+        // Count pending forms as any form whose start datetime is in the future
+        // This ensures that forms scheduled for "today" but at a later time remain 'pending'.
         $pendingFormsCount = \App\Models\Form::whereNotNull('Form_start_date')
-            ->whereDate('Form_start_date', '>', $todayDate)
+            ->where('Form_start_date', '>', $now)
             ->count();
 
         // =====================================================================

@@ -1210,6 +1210,9 @@
                 item.addEventListener('touchmove', handleTouchMove, { passive: false });
                 item.addEventListener('touchend', handleTouchEnd, { passive: false });
             });
+            
+            // Initialize ranking value with current order
+            updateRankingValue(container);
         });
     }
     
@@ -1242,6 +1245,36 @@
     
     function handleDragEnd(e) {
         this.classList.remove('dragging');
+        
+        // Update ranking value after drag end
+        const container = this.closest('[id^="ranking-"]');
+        if (container) {
+            updateRankingValue(container);
+        }
+    }
+    
+    /**
+     * Update hidden input value for ranking question
+     * เก็บลำดับของ items เป็น JSON array
+     */
+    function updateRankingValue(container) {
+        const rankingId = container.id.replace('ranking-', '');
+        const hiddenInput = document.querySelector(`input[type="hidden"][name="${rankingId}"]`);
+        if (!hiddenInput) return;
+        
+        const items = container.querySelectorAll('.ranking-item');
+        const orderedValues = [];
+        items.forEach(item => {
+            // Get the text content (option label)
+            const span = item.querySelector('span');
+            if (span) {
+                orderedValues.push(span.textContent.trim());
+            }
+        });
+        
+        // Store as JSON string
+        hiddenInput.value = JSON.stringify(orderedValues);
+        console.log('Updated ranking value:', rankingId, orderedValues);
     }
     
     // ===== Mobile Touch Events for Ranking =====
@@ -1335,6 +1368,12 @@
         if (placeholder && placeholder.parentNode) {
             placeholder.parentNode.insertBefore(touchDraggedItem, placeholder);
             placeholder.remove();
+        }
+        
+        // Update ranking value after touch end
+        const container = touchDraggedItem ? touchDraggedItem.closest('[id^="ranking-"]') : null;
+        if (container) {
+            updateRankingValue(container);
         }
         
         // รีเซ็ตตัวแปร

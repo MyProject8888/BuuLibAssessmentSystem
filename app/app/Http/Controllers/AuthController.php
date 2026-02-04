@@ -44,7 +44,8 @@ class AuthController extends Controller
             $Ldap = User::API_Oauth2('service-api/ldap.loginBuu', 'read', 'm4uWGFUSP39Wl7E0pRlEcvy4F75dCsJK');
             // dd('น่าจะถูกแล้วนะ', $Ldap, is_null($user->User_password), $user->User_password);
             if (isset($Ldap['access_token'])) {
-                $api = User::APILoginBuu('service-api/ldap.loginBuu', $data['username'], $data['password'], $Ldap['access_token']);                // API มอ susses
+                $api = User::APILoginBuu('service-api/ldap.loginBuu', $data['username'], $data['password'], $Ldap['access_token']);
+                // API มอ susses
                 if (isset($api['status']) && $api['status'] !== 'fail') {
                     $apiData = $api['result'];
                     // ค้นหา User ที่มีอยู่แล้ว (เช็คทั้ง Username หรือ Email)
@@ -62,6 +63,7 @@ class AuthController extends Controller
                             'User_name'  => $data['username'], // เผื่อกรณี Email ซ้ำแต่ Username ในระบบไม่ตรงกับมอ
                             'User_Email' => $apiData['email'],
                             'login_type' => 'buu',
+                            'User_type'   => 'internal',
                             'User_password' => null, // ลบรหัสผ่านเก่าออก
                         ]);
                     } else {

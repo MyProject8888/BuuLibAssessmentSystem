@@ -103,14 +103,25 @@ class DashboardController extends Controller
 
         /**
          * นับแบบประเมินที่รอดำเนินการ (Pending)
-         * เงื่อนไข: Form_status = 1 และ Form_start_date (date-only) > today
-         * ใช้ whereDate เพื่อเปรียบเทียบเฉพาะวันที่ (ไม่เทียบเวลา)
+         * เงื่อนไข:
+         * 1. Form_start_date > $now (ยังไม่ถึงเวลาเริ่ม) หรือ
+         * 2. Form_status != 1 และยังไม่หมดอายุ (Form_end_date >= $now หรือ null)
          */
-        // Count pending forms as any form whose start datetime is in the future
-        // This ensures that forms scheduled for "today" but at a later time remain 'pending'.
-        $pendingFormsCount = \App\Models\Form::whereNotNull('Form_start_date')
-            ->where('Form_start_date', '>', $now)
-            ->count();
+        $pendingFormsCount = \App\Models\Form::where(function ($query) use ($now) {
+            // เงื่อนไข 1: ยังไม่ถึงเวลาเริ่ม
+            $query->where(function ($q) use ($now) {
+                $q->whereNotNull('Form_start_date')
+                  ->where('Form_start_date', '>', $now);
+            })
+            // เงื่อนไข 2: Form_status != 1 และยังไม่หมดอายุ
+            ->orWhere(function ($q) use ($now) {
+                $q->where('Form_status', '!=', 1)
+                  ->where(function ($q2) use ($now) {
+                      $q2->whereNull('Form_end_date')
+                         ->orWhere('Form_end_date', '>=', $now);
+                  });
+            });
+        })->count();
 
         // =====================================================================
         // ส่วนที่ 3: นับจำนวนการตอบแบบประเมิน

@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\Http;
 class TrainingAccessController extends Controller
 {
 
-    public function verify(Request $request, $form, string $uuid)
+    public function verify(Request $request, $form, string $uuid): array
     {
         $data = $request->query('data');
         $sig  = $request->query('sig');
 
         if (!$data || !$sig) {
-            abort(403, 'This form is only accessible via Training System');
+            return $this->error('This form is only accessible via Training System');
         }
 
         $secret = env('CROSS_SYSTEM_SECRET');
@@ -24,36 +24,42 @@ class TrainingAccessController extends Controller
             hash_hmac('sha256', $data, $secret),
             (string) $sig
         )) {
-            abort(403, 'Invalid training link signature.');
+            return $this->error('Invalid training link signature.');
         }
 
         [$enrollmentId] = explode('|', $data);
 
         if (!$enrollmentId) {
-            abort(403, 'Invalid enrollment data.');
+            return $this->error('Invalid enrollment data.');
         }
 
         $status = $this->checkEnrollmentStatus($enrollmentId);
-        // เช็คว่า ถ้าระบบประเมินมีการ login อยู่ แล้วได้ลิงค์มา ต้องเป็นของ user คนเดียวกัน
-        $this->checkEmail($status);
+
+        if ($emailError = $this->checkEmail($status)) {
+            // dd($this->checkEmail($status), $emailError);
+            return $emailError;
+        }
 
         if (!$status['success']) {
-            // dd($status);
-            abort(403, 'Enrollment: ' . ($status['msg'] ?? 'Invalid'));
+            return $this->error($status['msg'] ?? 'Enrollment invalid');
         }
-        // ทำแบบประเมินแล้ว
+
         if ($status['evaluated']) {
-            // dd($status);
-            // return view('Form.AlertPage.Alert', ['variant' => 'accept']);
-            return $status;
+            return [
+                'ok' => false,
+                'view' => 'evaluated'
+            ];
         }
 
         session([
             'enrollment_for_form_' . $form->Form_id => $enrollmentId
         ]);
-        return $status;
-    }
 
+        return [
+            'ok' => true,
+            'status' => $status
+        ];
+    }
     public function checkEnrollmentStatus(string $enrollmentId): array
     {
         // ติดต่อระบบ TMS เพื่อตรวจสอบสถานะการลงทะเบียน
@@ -77,18 +83,30 @@ class TrainingAccessController extends Controller
         return $res->json();
     }
 
-    protected function checkEmail(array $status): void
+    protected function checkEmail(array $status): ?array
     {
         if (!Auth::check()) {
-            return;
+            return null;
         }
-        // dd($status);
 
         if (
             isset($status['user']) &&
             Auth::user()->User_Email !== $status['user']['email']
         ) {
-            abort(403, 'This enrollment link belongs to another user. invalid email not match.');
+            return $this->error(
+                'This enrollment link belongs to another user. Plaese logout assess'
+            );
         }
+
+        return null;
+    }
+
+    protected function error(string $message): array
+    {
+        return [
+            'ok' => false,
+            'type' => 'danger',
+            'message' => $message
+        ];
     }
 }

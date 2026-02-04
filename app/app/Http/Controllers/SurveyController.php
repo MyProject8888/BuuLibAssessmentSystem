@@ -798,10 +798,21 @@ class SurveyController extends Controller
         // การตรวจสอบว่ามากจากระบบอบรมอีกครั้ง
         if (!empty($form->course)) {
             $status = app(TrainingAccessController::class)->verify($request, $form, $uuid);
-            // dd($status);
-            if (!empty($status['evaluated'])) {
-                // ทำไปแล้ว
-                return view('Form.AlertPage.Alert', ['variant' => 'accept']);
+            if (!$status['ok']) {
+
+                if (($status['view'] ?? null) === 'evaluated') {
+                    return view('Form.AlertPage.Alert', ['variant' => 'accept']);
+                }
+
+                return view('Form.AlertPage.Assess', [
+                    'type' => $status['type'],
+                    'title' => 'Access denied',
+                    'message' => $status['message'],
+                    'action' => [
+                        'text' => 'กลับหน้าแรก',
+                        'url' => url('/')
+                    ]
+                ]);
             }
         } else {
             // ฟอร์มอิสระ → ล้าง context ทิ้งกันพลาด

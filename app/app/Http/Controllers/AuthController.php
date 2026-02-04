@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Exception;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -38,32 +40,38 @@ class AuthController extends Controller
             }
         }
 
-        $Ldap = User::API_Oauth2('service-api/ldap.loginBuu', 'read', 'm4uWGFUSP39Wl7E0pRlEcvy4F75dCsJK');
-        // dd('น่าจะถูกแล้วนะ', $Ldap, is_null($user->User_password), $user->User_password);
-        if (isset($Ldap['access_token'])) {
-            $api = User::APILoginBuu('service-api/ldap.loginBuu', $data['username'], $data['password'], $Ldap['access_token']);
-            // API มอ susses
-            if (isset($api['status']) && $api['status'] !== 'fail') {
-                // dd('น่าจะถูกแล้วนะ', $api);
-                if (!$user) {
-                    $user = User::Create(
-                        [
-                            'User_name' => $data['username'],
-                            'User_Email' => $api['result']['email'],
-                            'User_type' => 'internal',
-                            'User_status' => '1',
-                            'login_type' => 'buu',
-                            'User_created_at' => now(),
-                            'Role_id' => 3,
-                        ]
-                    );
-                    // dd('น่าจะถูกแล้วนะ', $user);}
+        try {
+            $Ldap = User::API_Oauth2('service-api/ldap.loginBuu', 'read', 'm4uWGFUSP39Wl7E0pRlEcvy4F75dCsJK');
+            // dd('น่าจะถูกแล้วนะ', $Ldap, is_null($user->User_password), $user->User_password);
+            if (isset($Ldap['access_token'])) {
+                $api = User::APILoginBuu('service-api/ldap.loginBuu', $data['username'], $data['password'], $Ldap['access_token']);
+                // API มอ susses
+                if (isset($api['status']) && $api['status'] !== 'fail') {
+                    // dd('น่าจะถูกแล้วนะ', $api);
+                    if (!$user) {
+                        $user = User::Create(
+                            [
+                                'User_name' => $data['username'],
+                                'User_Email' => $api['result']['email'],
+                                'User_type' => 'internal',
+                                'User_status' => '1',
+                                'login_type' => 'buu',
+                                'User_created_at' => now(),
+                                'Role_id' => 3,
+                            ]
+                        );
+                        // dd('น่าจะถูกแล้วนะ', $user);}
 
+                    }
+                    return $this->completeLogin($user, $request);
                 }
-                return $this->completeLogin($user, $request);
             }
-            throw ValidationException::withMessages(['msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง']);
+        } catch (Exception $e) {
+            Log::error('BUU API Error: ' . $e->getMessage());
+            throw ValidationException::withMessages(['msg' => `เกิดปัญหาขัดข้องชั่วคราว กรุณาลองใหม่ภายหลัง ` . $e->getMessage()]);
         }
+
+        throw ValidationException::withMessages(['msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง']);
     }
 
     private function completeLogin($user, $request)

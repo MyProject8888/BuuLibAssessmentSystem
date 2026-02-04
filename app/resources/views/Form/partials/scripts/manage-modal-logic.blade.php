@@ -265,7 +265,7 @@ const submitSurvey = async (status) => {
         } catch (err) {}
 
         if (typeof window.hideLoading === 'function') window.hideLoading();
-        alert('บันทึกแบบสอบถามเรียบร้อยแล้ว! ID: ' + (data.id || 'n/a'));
+        // alert('บันทึกแบบสอบถามเรียบร้อยแล้ว! ID: ' + (data.id || 'n/a'));
         window.location.href = "{{ route('Form.list') }}";
 
     } catch (e) {

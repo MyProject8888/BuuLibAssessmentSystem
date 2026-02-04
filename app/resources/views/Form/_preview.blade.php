@@ -1665,7 +1665,7 @@
         .then(async res => {
             if (res.status === 201) {
                 const data = await res.json();
-                alert('ขอบคุณสำหรับการตอบแบบสอบถาม!\nID การตอบ: ' + (data.response_id || '-'));
+                // alert('ขอบคุณสำหรับการตอบแบบสอบถาม!\nID การตอบ: ' + (data.response_id || '-'));
                 // Redirect to accept page for this form
                 window.location.href = `/Form/${formUuid}/accept`;
             } else if (res.status === 419) {

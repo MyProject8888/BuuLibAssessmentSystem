@@ -69,11 +69,26 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'User_name' => 'required|string|max:255',
+            'User_name' => 'required|string|max:255|unique:User,User_name',
             'User_Email' => 'required|email|unique:User,User_Email',
             'User_password' => 'required|string|min:6',
             'Role_id' => 'required|exists:Role,Role_id',
             'User_type' => 'required|in:internal,external',
+        ], [
+            'User_name.required' => 'กรุณาระบุชื่อผู้ใช้',
+            'User_name.string' => 'ชื่อผู้ใช้ต้องเป็นข้อความ',
+            'User_name.max' => 'ชื่อผู้ใช้ต้องไม่เกิน 255 ตัวอักษร',
+            'User_name.unique' => 'ชื่อผู้ใช้นี้ถูกใช้ไปแล้ว',
+            'User_Email.required' => 'กรุณาระบุอีเมล',
+            'User_Email.email' => 'รูปแบบอีเมลไม่ถูกต้อง',
+            'User_Email.unique' => 'อีเมลนี้ถูกใช้ไปแล้ว',
+            'User_password.required' => 'กรุณาระบุรหัสผ่าน',
+            'User_password.string' => 'รหัสผ่านต้องเป็นข้อความ',
+            'User_password.min' => 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร',
+            'Role_id.required' => 'กรุณาเลือกสิทธิ์การใช้งาน',
+            'Role_id.exists' => 'สิทธิ์การใช้งานที่เลือกไม่มีในระบบ',
+            'User_type.required' => 'กรุณาเลือกประเภทผู้ใช้',
+            'User_type.in' => 'ประเภทผู้ใช้ต้องเป็น internal หรือ external',
         ]);
 
         $user = User::create([
@@ -97,6 +112,9 @@ class UserController extends Controller
         if ($user->login_type === 'buu') {
             $request->validate([
                 'Role_id' => 'required|exists:Role,Role_id',
+            ], [
+                'Role_id.required' => 'กรุณาเลือกสิทธิ์การใช้งาน',
+                'Role_id.exists' => 'สิทธิ์การใช้งานที่เลือกไม่มีในระบบ',
             ]);
 
             $data = [
@@ -105,10 +123,22 @@ class UserController extends Controller
         } else {
             // สำหรับผู้ใช้ปกติ อนุญาตการแก้ไขทุกฟิลด์
             $request->validate([
-                'User_name' => 'required|string|max:255',
+                'User_name' => 'required|string|max:255|unique:User,User_name,'.$id.',User_id',
                 'User_Email' => 'required|email|unique:User,User_Email,'.$id.',User_id',
                 'Role_id' => 'required|exists:Role,Role_id',
                 'User_type' => 'required|in:internal,external',
+            ], [
+                'User_name.required' => 'กรุณาระบุชื่อผู้ใช้',
+                'User_name.string' => 'ชื่อผู้ใช้ต้องเป็นข้อความ',
+                'User_name.max' => 'ชื่อผู้ใช้ต้องไม่เกิน 255 ตัวอักษร',
+                'User_name.unique' => 'ชื่อผู้ใช้นี้ถูกใช้ไปแล้ว',
+                'User_Email.required' => 'กรุณาระบุอีเมล',
+                'User_Email.email' => 'รูปแบบอีเมลไม่ถูกต้อง',
+                'User_Email.unique' => 'อีเมลนี้ถูกใช้ไปแล้ว',
+                'Role_id.required' => 'กรุณาเลือกสิทธิ์การใช้งาน',
+                'Role_id.exists' => 'สิทธิ์การใช้งานที่เลือกไม่มีในระบบ',
+                'User_type.required' => 'กรุณาเลือกประเภทผู้ใช้',
+                'User_type.in' => 'ประเภทผู้ใช้ต้องเป็น internal หรือ external',
             ]);
 
             $data = [
@@ -134,6 +164,9 @@ class UserController extends Controller
 
         $request->validate([
             'User_status' => 'required|in:0,1',
+        ], [
+            'User_status.required' => 'กรุณาระบุสถานะ',
+            'User_status.in' => 'สถานะต้องเป็น 0 หรือ 1',
         ]);
 
         $user->update([
@@ -243,6 +276,11 @@ class UserController extends Controller
         $request->validate([
             'user_ids' => 'required|array|min:1',
             'user_ids.*' => 'exists:User,User_id'
+        ], [
+            'user_ids.required' => 'กรุณาเลือกผู้ใช้อย่างน้อยหนึ่งรายการ',
+            'user_ids.array' => 'รูปแบบข้อมูลไม่ถูกต้อง',
+            'user_ids.min' => 'กรุณาเลือกผู้ใช้อย่างน้อยหนึ่งรายการ',
+            'user_ids.*.exists' => 'ผู้ใช้ที่เลือกไม่มีในระบบ',
         ]);
 
         $userIds = $request->input('user_ids');
@@ -290,6 +328,11 @@ class UserController extends Controller
     {
         $request->validate([
             'file' => 'required|file|mimes:xlsx,xls,csv|max:10240'
+        ], [
+            'file.required' => 'กรุณาเลือกไฟล์',
+            'file.file' => 'ไฟล์ไม่ถูกต้อง',
+            'file.mimes' => 'ไฟล์ต้องเป็น Excel (.xlsx, .xls) หรือ CSV',
+            'file.max' => 'ไฟล์ต้องไม่เกิน 10 MB',
         ]);
 
         $storedPath = null;
@@ -438,6 +481,10 @@ class UserController extends Controller
             $request->validate([
                 'token' => 'nullable|string',
                 'file' => 'nullable|file|mimes:xlsx,xls,csv|max:10240'
+            ], [
+                'file.file' => 'ไฟล์ไม่ถูกต้อง',
+                'file.mimes' => 'ไฟล์ต้องเป็น Excel (.xlsx, .xls) หรือ CSV',
+                'file.max' => 'ไฟล์ต้องไม่เกิน 10 MB',
             ]);
 
             $import = new UsersImport;

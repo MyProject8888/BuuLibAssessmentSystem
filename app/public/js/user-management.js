@@ -606,8 +606,10 @@ async function confirmDeleteUser() {
                 showToast(data.message, 'success');
             }
 
-            // Refresh table
-            loadUsers();
+            // รีเฟรชหน้าเพื่อแสดงข้อมูลที่อัพเดตแล้ว
+            setTimeout(() => {
+                location.reload();
+            }, 1500);
         } else {
             showToast(data.message || 'เกิดข้อผิดพลาด', 'error');
             confirmBtn.disabled = false;
@@ -1204,7 +1206,7 @@ function showImportSuccessModal(message, importedCount, totalCount) {
 }
 
 /**
- * closeImportSuccessModal: ปิด success modal
+ * closeImportSuccessModal: ปิด success modal และรีเฟรชหน้า
  */
 function closeImportSuccessModal() {
     console.log('closeImportSuccessModal called');
@@ -1216,6 +1218,9 @@ function closeImportSuccessModal() {
 
     // ลบ backdrop และคืนสถานะหน้าจอ
     removeAllBackdrops();
+
+    // รีเฟรชหน้าเพื่อแสดงข้อมูลที่อัพเดตแล้ว
+    location.reload();
 
     console.log('closeImportSuccessModal completed');
 }
@@ -1674,7 +1679,10 @@ function confirmBulkDelete() {
             if (typeof resetBulkSelectMode === 'function') {
                 resetBulkSelectMode();
             }
-            reloadUserTable();
+            // รีเฟรชหน้าเพื่อแสดงข้อมูลที่อัพเดตแล้ว
+            setTimeout(() => {
+                location.reload();
+            }, 1500);
         },
         error: function(xhr) {
             // แสดง error alert

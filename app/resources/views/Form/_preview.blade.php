@@ -674,6 +674,9 @@
         
         // ผูก event listeners สำหรับ interactive elements (ranking drag/drop)
         attachEventListeners();
+
+        // คืนค่าคำตอบที่เคยตอบไว้ (ถ้ามี)
+        restorePageAnswers();
     }
     
     /**

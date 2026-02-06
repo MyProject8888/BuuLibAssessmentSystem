@@ -72,7 +72,7 @@
          *    - Delete: ลบ (เรียก deleteChildElement)
          */
         s +=
-            `<div class="flex justify-between items-start mb-3"><div class="flex items-center gap-3">${childBadge}<div class="text-sm text-gray-700 truncate">${c.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'}</div></div><div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">`;
+            `<div class="flex justify-between items-start mb-3"><div class="flex items-center gap-3">${childBadge}<div class="text-sm text-gray-700 truncate">${c.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'}</div></div><div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition flex gap-2 items-center">`;
         // Move Up
         if (parentId) s +=
             `<button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="(function(ev){ ev.stopPropagation(); moveChild('${parentId}','${c.id}','up', ev); }).call(this,event)">&#9650;</button>`;
@@ -234,7 +234,7 @@
          * เงื่อนไข: ถ้ามี parentArg จะใช้ปุ่ม moveChild, ถ้าไม่มีจะใช้ปุ่ม moveCard
          */
         html +=
-            `<div class="flex justify-between items-start mb-4"><div class="flex items-center gap-3"><span class="flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-xs font-bold text-gray-500">${prefix}</span><h4 class="font-medium text-gray-800 text-lg whitespace-nowrap overflow-hidden truncate">${panel.label} ${panel.required ? '<span class="text-red-500">*</span>' : ''}</h4></div><div class="opacity-0 group-hover:opacity-100 transition flex gap-2 items-center">`;
+            `<div class="flex justify-between items-start mb-4"><div class="flex items-center gap-3"><span class="flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-xs font-bold text-gray-500">${prefix}</span><h4 class="font-medium text-gray-800 text-lg whitespace-nowrap overflow-hidden truncate">${panel.label} ${panel.required ? '<span class="text-red-500">*</span>' : ''}</h4></div><div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition flex gap-2 items-center">`;
         var parentArg = typeof arguments[2] !== 'undefined' ? arguments[2] : null;
         if (parentArg) {
             html +=

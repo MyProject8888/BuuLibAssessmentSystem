@@ -38,20 +38,45 @@
     const previewNextBtn = document.getElementById('previewNextBtn');
     const previewSubmitBtn = document.getElementById('previewSubmitBtn');
 
+    let previewPages = [];
+
     /**
-     * getPreviewPages - ดึงรายการหน้าจาก state
-     * คืออะไร: แปลง state.pages เป็นรูปแบบที่ preview ใช้ได้
+     * initPreviewPages - Clone state เพื่อบ้องกันการแก้ไขกระทบหน้าหลัก (Deep Copy)
+     */
+    function initPreviewPages() {
+        let source = [];
+        if (state.pages && state.pages.length) {
+            source = state.pages;
+        } else {
+            // กรณีไม่มี pages (single page mode)
+            source = [{
+                name: (document.getElementById('surveyTitle') && document.getElementById('surveyTitle').value) || 'page1',
+                elements: state.elements || []
+            }];
+        }
+
+        // Deep clone เพื่อแยก memory reference
+        try {
+            previewPages = JSON.parse(JSON.stringify(source));
+        } catch (e) {
+            console.error('Error cloning preview state:', e);
+            previewPages = [];
+        }
+
+        // Normalize fields
+        previewPages.forEach((p, idx) => {
+            // map title -> name
+            p.name = p.title || p.name || ('Page ' + (idx + 1));
+            if (!p.elements) p.elements = [];
+        });
+    }
+
+    /**
+     * getPreviewPages - ดึงรายการหน้าจาก local preview state (previewPages)
      * คืนค่า: array ของ { name, elements }
      */
     function getPreviewPages() {
-        if (state.pages && state.pages.length) return state.pages.map(p => ({
-            name: p.title || p.name || 'page',
-            elements: p.elements || []
-        }));
-        return [{
-            name: document.getElementById('surveyTitle').value || 'page1',
-            elements: state.elements || []
-        }];
+        return previewPages;
     }
 
     /*
@@ -541,6 +566,7 @@
 
     // ปุ่มเปิด Preview Modal
     document.getElementById('previewBtn').addEventListener('click', () => {
+        initPreviewPages();     // Clone state ก่อนเริ่ม Preview
         previewIndex = 0;       // เริ่มที่หน้าแรก
         pageHistory = [];       // Reset history
         previewModal.classList.remove('hidden');

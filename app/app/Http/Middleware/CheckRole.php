@@ -26,7 +26,15 @@ class CheckRole
         //เช็คว่า Role ของเขา อยู่ในรายการที่อนุญาตไหม
         if (!in_array($userRole, $roles)) {
             // ถ้าไม่มีสิทธิ์ ให้แสดง Error 403 หรือดีดไปหน้าอื่น
-            abort(403, 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้');
+            return response()->view('Form.AlertPage.Assess', [
+                'type' => 'warning',
+                'title' => 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้',
+                'message' => '',
+                'action' => [
+                    'text' => 'กลับหน้าแรก',
+                    'url' => url('/overview')
+                ]
+            ], 403);
         }
 
         return $next($request);

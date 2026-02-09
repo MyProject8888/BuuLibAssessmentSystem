@@ -95,8 +95,8 @@ function showToast(message, type = 'info') {
     document.body.classList.add('alert-active');
 
     // Initialize Lucide icons
-    if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
+    if (typeof window.recreateLucide === 'function') {
+        window.recreateLucide();
     }
 
     // Auto close after 5 seconds
@@ -1248,8 +1248,8 @@ function loadUsers() {
             $('#userTableSection').html(data);
             // Re-initialize Lucide icons หลังจากโหลดข้อมูลใหม่ (ใช้ setTimeout เพื่อให้ DOM render เสร็จก่อน)
             setTimeout(function() {
-                if (window.lucide && typeof window.lucide.replace === 'function') {
-                    window.lucide.replace({ 'stroke-width': 1.5 });
+                if (typeof window.recreateLucide === 'function') {
+                    window.recreateLucide();
                 }
                 // Re-init Flowbite components ถ้ามี
                 if (typeof initFlowbite === 'function') {
@@ -1297,8 +1297,8 @@ function initLiveSearch() {
 
                     // Re-initialize Lucide icons หลังจากโหลดข้อมูลใหม่ (ใช้ setTimeout เพื่อให้ DOM render เสร็จก่อน)
                     setTimeout(function() {
-                        if (window.lucide && typeof window.lucide.replace === 'function') {
-                            window.lucide.replace({ 'stroke-width': 1.5 });
+                        if (typeof window.recreateLucide === 'function') {
+                            window.recreateLucide();
                         }
                         // Re-init Flowbite components ถ้ามี
                         if (typeof initFlowbite === 'function') {
@@ -1368,8 +1368,8 @@ function loadUsersPage(page) {
             $('#userTableSection').html(data);
             // Re-initialize Lucide icons
             setTimeout(function() {
-                if (window.lucide && typeof window.lucide.replace === 'function') {
-                    window.lucide.replace({ 'stroke-width': 1.5 });
+                if (typeof window.recreateLucide === 'function') {
+                    window.recreateLucide();
                 }
                 // Re-init Flowbite components
                 if (typeof initFlowbite === 'function') {

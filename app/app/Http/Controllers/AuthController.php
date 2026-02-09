@@ -7,6 +7,7 @@ use Exception;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
@@ -37,49 +38,58 @@ class AuthController extends Controller
         if ($user && !is_null($user->User_password)) {
             if (Hash::check($data['password'], $user->User_password)) {
                 return $this->completeLogin($user, $request);
+            } else {
+                throw ValidationException::withMessages(['msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง']);
             }
         }
 
         try {
-            $Ldap = User::API_Oauth2('service-api/ldap.loginBuu', 'read', 'm4uWGFUSP39Wl7E0pRlEcvy4F75dCsJK');
-            // dd('น่าจะถูกแล้วนะ', $Ldap, is_null($user->User_password), $user->User_password);
-            if (isset($Ldap['access_token'])) {
-                $api = User::APILoginBuu('service-api/ldap.loginBuu', $data['username'], $data['password'], $Ldap['access_token']);
-                // API มอ susses
-                if (isset($api['status']) && $api['status'] !== 'fail') {
-                    $apiData = $api['result'];
-                    // ค้นหา User ที่มีอยู่แล้ว (เช็คทั้ง Username หรือ Email)
-                    $user = User::where('User_name', $data['username'])
-                        ->orWhere('User_Email', $apiData['email'])
-                        ->first();
+            $accessToken = Cache::remember('buu_oauth_token', 50 * 60, function () {
+                $ldapData = User::API_Oauth2('service-api/ldap.loginBuu', 'read', 'm4uWGFUSP39Wl7E0pRlEcvy4F75dCsJK');
+                Log::info('Fetched new BUU OAuth token' . json_encode($ldapData));
+                return $ldapData['access_token'] ?? null;
+            });
 
-                    if ($user && $user->User_status !== '1') {
-                        throw ValidationException::withMessages(['msg' => 'บัญชีของคุณถูกปิดใช้งานกรุณาติดต่อผู้ดูแลระบบ']);
-                    }
+            // Log::info('accessToken' . json_encode($accessToken));
+            if (!$accessToken) {
+                throw new Exception('Cannot get access token');
+            }
 
-                    if ($user) {
-                        // กรณี "ซ้ำ": ให้ทำการ Sync ข้อมูลจากมอทับลงไป (หรือเลือก Update เฉพาะจุด)
-                        $user->update([
-                            'User_name'  => $data['username'], // เผื่อกรณี Email ซ้ำแต่ Username ในระบบไม่ตรงกับมอ
-                            'User_Email' => $apiData['email'],
-                            'login_type' => 'buu',
-                            'User_type'   => 'internal',
-                            'User_password' => null, // ลบรหัสผ่านเก่าออก
-                        ]);
-                    } else {
-                        // กรณี "ไม่ซ้ำเลย": สร้างใหม่
-                        $user = User::create([
-                            'User_name'   => $data['username'],
-                            'User_Email'  => $apiData['email'],
-                            'login_type'  => 'buu',
-                            'User_type'   => 'internal',
-                            'User_status' => '1',
-                            'Role_id'     => 3,
-                        ]);
-                    }
+            $api = User::APILoginBuu('service-api/ldap.loginBuu', $data['username'], $data['password'], $accessToken);
+            // API มอ susses
+            if (isset($api['status']) && $api['status'] !== 'fail') {
+                $apiData = $api['result'];
+                // ค้นหา User ที่มีอยู่แล้ว (เช็คทั้ง Username หรือ Email)
+                $user = User::where('User_name', $data['username'])
+                    ->orWhere('User_Email', $apiData['email'])
+                    ->first();
 
-                    return $this->completeLogin($user, $request);
+                if ($user && $user->User_status !== '1') {
+                    throw ValidationException::withMessages(['msg' => 'บัญชีของคุณถูกปิดใช้งานกรุณาติดต่อผู้ดูแลระบบ']);
                 }
+
+                if ($user) {
+                    // กรณี "ซ้ำ": ให้ทำการ Sync ข้อมูลจากมอทับลงไป (หรือเลือก Update เฉพาะจุด)
+                    $user->update([
+                        'User_name'  => $data['username'], // เผื่อกรณี Email ซ้ำแต่ Username ในระบบไม่ตรงกับมอ
+                        'User_Email' => $apiData['email'],
+                        'login_type' => 'buu',
+                        'User_type'   => 'internal',
+                        'User_password' => null, // ลบรหัสผ่านเก่าออก
+                    ]);
+                } else {
+                    // กรณี "ไม่ซ้ำเลย": สร้างใหม่
+                    $user = User::create([
+                        'User_name'   => $data['username'],
+                        'User_Email'  => $apiData['email'],
+                        'login_type'  => 'buu',
+                        'User_type'   => 'internal',
+                        'User_status' => '1',
+                        'Role_id'     => 3,
+                    ]);
+                }
+
+                return $this->completeLogin($user, $request);
             }
         } catch (Exception $e) {
             Log::error('BUU API Error: ' . $e->getMessage());

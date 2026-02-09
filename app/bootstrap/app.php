@@ -17,6 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\CheckRole::class,
             'prevent-back' => PreventBack::class,
         ]);
+        $middleware->validateCsrfTokens(except: [
+            '/',
+            '/logout',
+            '/auth/login',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

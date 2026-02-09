@@ -71,7 +71,7 @@ class UserController extends Controller
         $request->validate([
             'User_name' => 'required|string|max:255|unique:User,User_name',
             'User_Email' => 'required|email|unique:User,User_Email',
-            'User_password' => 'required|string|min:6',
+            'User_password' => ['required', 'string', 'min:6', 'regex:/^[^\x{0E00}-\x{0E7F}]+$/u'],
             'Role_id' => 'required|exists:Role,Role_id',
             'User_type' => 'required|in:internal,external',
         ], [
@@ -85,6 +85,7 @@ class UserController extends Controller
             'User_password.required' => 'กรุณาระบุรหัสผ่าน',
             'User_password.string' => 'รหัสผ่านต้องเป็นข้อความ',
             'User_password.min' => 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร',
+            'User_password.regex' => 'รหัสผ่านต้องไม่มีภาษาไทย',
             'Role_id.required' => 'กรุณาเลือกสิทธิ์การใช้งาน',
             'Role_id.exists' => 'สิทธิ์การใช้งานที่เลือกไม่มีในระบบ',
             'User_type.required' => 'กรุณาเลือกประเภทผู้ใช้',
@@ -149,6 +150,14 @@ class UserController extends Controller
             ];
 
             if ($request->filled('User_password')) {
+                // Validate password ถ้ามีการกรอก
+                $request->validate([
+                    'User_password' => ['string', 'min:6', 'regex:/^[^\x{0E00}-\x{0E7F}]+$/u'],
+                ], [
+                    'User_password.string' => 'รหัสผ่านต้องเป็นข้อความ',
+                    'User_password.min' => 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร',
+                    'User_password.regex' => 'รหัสผ่านต้องไม่มีภาษาไทย',
+                ]);
                 $data['User_password'] = Hash::make($request->User_password);
             }
         }

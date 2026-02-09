@@ -52,7 +52,11 @@
                             class="block text-sm font-medium text-gray-700">รหัสผ่านใหม่</label>
                         <input type="password" name="User_password" id="edit_User_password"
                             class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                            placeholder="เว้นว่างถ้าไม่ต้องการเปลี่ยน">
+                            placeholder="เว้นว่างถ้าไม่ต้องการเปลี่ยน"
+                            pattern="^[^\u0E00-\u0E7F]+$"
+                            title="รหัสผ่านต้องไม่มีภาษาไทย"
+                            minlength="6">
+                        <span class="text-xs text-gray-500">เว้นว่างถ้าไม่ต้องการเปลี่ยน (ต้องมีอย่างน้อย 6 ตัวอักษร และไม่มีภาษาไทย)</span>
                     </div>
 
                     {{-- แถว 2 คอลัมน์: สิทธิ์การใช้งาน และ ประเภทบัญชี --}}
@@ -64,7 +68,7 @@
                             <select name="Role_id" id="edit_Role_id"
                                 class="form-select h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                                 required>
-                                <option value="">เลือกสิทธิ์</option>
+
                                 {{-- วนลูปแสดง role จาก $roles collection --}}
                                 @foreach($roles as $role)
                                 <option value="{{ $role->Role_id }}">{{ $role->Role_name }}</option>
@@ -79,7 +83,7 @@
                             <select name="User_type" id="edit_User_type"
                                 class="form-select h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                                 required>
-                                <option value="">เลือกประเภท</option>
+
                                 <option value="internal">บุคคลภายใน</option>
                                 <option value="external">บุคคลภายนอก</option>
                             </select>

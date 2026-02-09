@@ -47,7 +47,12 @@
                         <label for="User_password" class="block text-sm font-medium text-gray-700">รหัสผ่าน</label>
                         <input type="password" name="User_password" id="User_password"
                             class="form-input h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                            placeholder="กรอกรหัสผ่าน" required>
+                            placeholder="กรอกรหัสผ่าน"
+                            pattern="^[^\u0E00-\u0E7F]+$"
+                            title="รหัสผ่านต้องไม่มีภาษาไทย"
+                            minlength="6"
+                            required>
+                        <span class="text-xs text-gray-500">ต้องมีอย่างน้อย 6 ตัวอักษร และไม่มีภาษาไทย</span>
                     </div>
 
                     {{-- แถว 2 คอลัมน์: สิทธิ์การใช้งาน และ ประเภทบัญชี --}}
@@ -58,7 +63,7 @@
                             <select name="Role_id" id="Role_id"
                                 class="form-select h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                                 required>
-                                <option value="">เลือกสิทธิ์</option>
+
                                 {{-- วนลูปแสดง role จาก $roles collection --}}
                                 @foreach($roles as $role)
                                 <option value="{{ $role->Role_id }}">{{ $role->Role_name }}</option>
@@ -72,7 +77,7 @@
                             <select name="User_type" id="User_type"
                                 class="form-select h-12 px-4 text-base w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                                 required>
-                                <option value="">เลือกประเภท</option>
+
                                 <option value="internal">บุคคลภายใน</option>
                                 <option value="external">บุคคลภายนอก</option>
                             </select>

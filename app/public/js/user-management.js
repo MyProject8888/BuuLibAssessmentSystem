@@ -1331,6 +1331,28 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Initialize pagination click handler (delegated for dynamic content)
     initPaginationHandler();
+
+    // Password validation: ห้ามภาษาไทย
+    const passwordFields = ['User_password', 'edit_User_password'];
+    passwordFields.forEach(function(fieldId) {
+        const field = document.getElementById(fieldId);
+        if (field) {
+            field.addEventListener('input', function(e) {
+                const thaiRegex = /[\u0E00-\u0E7F]/;
+                if (thaiRegex.test(e.target.value)) {
+                    e.target.setCustomValidity('รหัสผ่านต้องไม่มีภาษาไทย');
+                    e.target.reportValidity();
+                } else {
+                    e.target.setCustomValidity('');
+                }
+            });
+
+            // Clear custom validity on blur
+            field.addEventListener('blur', function(e) {
+                e.target.setCustomValidity('');
+            });
+        }
+    });
 });
 
 // ========================================

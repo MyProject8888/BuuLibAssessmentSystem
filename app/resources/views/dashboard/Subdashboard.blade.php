@@ -66,7 +66,7 @@
             $hasColumn = false;
             $hasPie = false;
             if (isset($questionTypes) && is_array($questionTypes)) {
-                $colTypes = ['radio','select','boolean','rating'];
+                $colTypes = ['radio','select','boolean','rating','ranking'];
                 $pieTypes = ['checkbox','multiselect'];
                 $hasColumn = (count(array_intersect($questionTypes, $colTypes)) > 0);
                 $hasPie = (count(array_intersect($questionTypes, $pieTypes)) > 0);

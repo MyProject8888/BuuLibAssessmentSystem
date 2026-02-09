@@ -293,37 +293,6 @@ class DashboardController extends Controller
             ->where('Form_end_date', '<', $now)
             ->count();
 
-        // =====================================================================
-        // ส่วนที่ 6: ดึง Top 5 แบบประเมินที่มีผู้ตอบมากที่สุด
-        // =====================================================================
-        
-        /**
-         * ดึง Top 5 แบบประเมินโดยนับจำนวน Response (ผู้ตอบ)
-         * 
-         * การทำงาน:
-         * 1. LEFT JOIN ตาราง Form กับ Response
-         *    - ใช้ LEFT JOIN เพื่อรวมแบบประเมินที่ยังไม่มีผู้ตอบด้วย
-         * 2. COUNT จำนวน Response_id ของแต่ละ Form
-         * 3. GROUP BY ตาม Form_id และข้อมูลอื่นๆ ของ Form
-         * 4. เรียงลำดับตาม responses_count มากไปน้อย
-         * 5. จำกัด 5 รายการ
-         * 
-         * หมายเหตุ:
-         * - ใช้ DB::raw() สำหรับ COUNT() เพราะเป็น SQL function
-         */
-        $topForms = \App\Models\Form::leftJoin('Response', 'Form.Form_id', '=', 'Response.Form_id')
-            ->select(
-                'Form.Form_id', 
-                'Form.Form_name', 
-                'Form.Form_start_date', 
-                'Form.Form_end_date', 
-                DB::raw('COUNT(Response.Response_id) as responses_count')
-            )
-            ->groupBy('Form.Form_id', 'Form.Form_name', 'Form.Form_start_date', 'Form.Form_end_date')
-            ->orderByDesc('responses_count')
-            ->take(5)
-            ->get();
-
             // ดึงแบบประเมินทั้งหมด (สำหรับตารางแบบ default)
             // ใช้การ join กับ Response เพื่อนับจำนวนผู้ตอบแทน Form_view_count
             $allForms = \App\Models\Form::leftJoin('Response', 'Form.Form_id', '=', 'Response.Form_id')
@@ -360,7 +329,6 @@ class DashboardController extends Controller
          * - $primaryNotification    : แจ้งเตือนหลัก
          * - $moreNotificationsCount : จำนวนแจ้งเตือนที่เหลือ
          * - $activeForms            : รายการแบบประเมินที่ใช้งาน (Top 5)
-         * - $topForms               : รายการแบบประเมินที่มีผู้ตอบมากที่สุด (Top 5)
          * - $inactiveForms          : รายการแบบประเมินที่สิ้นสุด (Top 5)
          * - $inactiveFormsCount     : จำนวนแบบประเมินที่สิ้นสุดทั้งหมด
          */
@@ -380,39 +348,6 @@ class DashboardController extends Controller
             'moreNotificationsCount',
             'inactiveFormsCount'
         ));
-    }
-
-    /**
-     * ==========================================================================
-     * topFormsJson() - ดึง Top 5 แบบประเมินในรูปแบบ JSON
-     * ==========================================================================
-     * 
-     * Method นี้ใช้สำหรับ AJAX Polling
-     * เพื่อให้หน้าเว็บสามารถอัพเดทข้อมูล Top 5 แบบประเมินแบบ Real-time
-     * โดยไม่ต้อง refresh หน้า
-     * 
-     * การทำงาน:
-     * 1. ใช้ Query เดียวกับ $topForms ใน index()
-     * 2. Return เป็น JSON response
-     * 
-     * @return \Illuminate\Http\JsonResponse - JSON array ของ top 5 forms
-     */
-    public function topFormsJson()
-    {
-        $topForms = \App\Models\Form::leftJoin('Response', 'Form.Form_id', '=', 'Response.Form_id')
-            ->select(
-                'Form.Form_id', 
-                'Form.Form_name', 
-                'Form.Form_start_date', 
-                'Form.Form_end_date', 
-                DB::raw('COUNT(Response.Response_id) as responses_count')
-            )
-            ->groupBy('Form.Form_id', 'Form.Form_name', 'Form.Form_start_date', 'Form.Form_end_date')
-            ->orderByDesc('responses_count')
-            ->take(5)
-            ->get();
-
-        return response()->json($topForms);
     }
 
     /**

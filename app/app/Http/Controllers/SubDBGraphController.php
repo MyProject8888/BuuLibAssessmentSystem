@@ -74,8 +74,8 @@ class SubDBGraphController extends Controller
                     continue;
                 }
 
-                // only include elements that can be summarized as options or ratings/boolean
-                $include = in_array($type, ['radio','checkbox','select','multiselect','rating','boolean']);
+                // only include elements that can be summarized as options or ratings/boolean/ranking
+                $include = in_array($type, ['radio','checkbox','select','multiselect','rating','boolean','ranking']);
                 if (!$include) continue;
 
                 // ensure we have an id; some builders may nest without explicit ids (skip those)
@@ -94,6 +94,13 @@ class SubDBGraphController extends Controller
                 } elseif ($type === 'boolean') {
                     $opts[] = ($el['trueLabel'] ?? ($el['labelTrue'] ?? 'ใช่'));
                     $opts[] = ($el['falseLabel'] ?? ($el['labelFalse'] ?? 'ไม่ใช่'));
+                } elseif ($type === 'ranking') {
+                    // Ranking uses choices or options as the items to rank
+                    if (isset($el['choices']) && is_array($el['choices'])) {
+                        foreach ($el['choices'] as $o) $opts[] = $normalizeOption($o);
+                    } elseif (isset($el['options']) && is_array($el['options'])) {
+                        foreach ($el['options'] as $o) $opts[] = $normalizeOption($o);
+                    }
                 }
 
                 $questions[] = [

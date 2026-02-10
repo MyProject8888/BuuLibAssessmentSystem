@@ -183,7 +183,18 @@ class SubDBGraphController extends Controller
 
                 // Process all found values
                 foreach ($foundValues as $val) {
-                    // normalize values: arrays (checkbox/multiselect), single values
+                    // Ranking answers are stored as JSON string of ordered labels (e.g. ["Dog","Cat","Bunny"])
+                    // Decode them back to array so we can count each label correctly
+                    if ($questionType === 'ranking') {
+                        if (is_string($val) && $val !== '' && $val !== '[]') {
+                            $decodedRank = json_decode($val, true);
+                            if (is_array($decodedRank)) {
+                                $val = $decodedRank;
+                            }
+                        }
+                    }
+
+                    // normalize values: arrays (checkbox/multiselect/ranking), single values
                     if (is_array($val)) {
                         foreach ($val as $v) {
                             $vStr = (string)$v;

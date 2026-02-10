@@ -30,6 +30,14 @@ function initColumnChart(graphUrl) {
     };
 
     function renderColumnChart(labels, data, questionType) {
+        // Sort data from highest to lowest (เรียงจากมากไปน้อย)
+        if (labels.length > 0 && data.length > 0) {
+            const combined = labels.map((label, i) => ({ label, value: data[i] || 0 }));
+            combined.sort((a, b) => b.value - a.value);
+            labels = combined.map(item => item.label);
+            data = combined.map(item => item.value);
+        }
+
         const total = data.reduce((a, b) => a + b, 0);
         const maxVal = Math.max(...data, 1);
         const percentage = total > 0 ? Math.round((maxVal / total) * 100) : 0;
@@ -135,6 +143,128 @@ function initColumnChart(graphUrl) {
     });
 
     loadGraph();
+}
+
+// ===== Bar Chart (Ranking) =====
+function initBarChart(graphUrl) {
+    const barChartEl = document.querySelector('#bar-chart');
+    const barSelectEl = document.getElementById('barQuestionSelect');
+    const barTotalEl = document.getElementById('barTotalResponses');
+    const barTypeEl = document.getElementById('barQuestionType');
+
+    if (!barChartEl || typeof ApexCharts === 'undefined') {
+        console.warn('ApexCharts or bar chart element not available');
+        return;
+    }
+
+    let currentBarChart = null;
+    const barColors = ['#10B981', '#34D399', '#6EE7B7', '#A7F3D0', '#D1FAE5', '#059669', '#047857', '#065F46'];
+
+    function renderBarChart(labels, data, questionType) {
+        // Sort data from highest to lowest (เรียงจากมากไปน้อย)
+        if (labels.length > 0 && data.length > 0) {
+            const combined = labels.map((label, i) => ({ label, value: data[i] || 0 }));
+            combined.sort((a, b) => b.value - a.value);
+            labels = combined.map(item => item.label);
+            data = combined.map(item => item.value);
+        }
+
+        const total = data.reduce((a, b) => a + b, 0);
+
+        if (barTotalEl) barTotalEl.textContent = total.toLocaleString();
+        if (barTypeEl) barTypeEl.textContent = 'ประเภท: Ranking (เรียงลำดับ)';
+
+        const options = {
+            chart: {
+                type: 'bar', height: '100%', toolbar: { show: false }, fontFamily: 'inherit',
+                animations: { enabled: true, easing: 'easeinout', speed: 500 }
+            },
+            series: [{ name: 'ค่าเฉลี่ยลำดับ', data: data }],
+            colors: barColors.slice(0, labels.length),
+            plotOptions: {
+                bar: { 
+                    horizontal: true, 
+                    distributed: true, 
+                    borderRadius: 6, 
+                    barHeight: '60%', 
+                    dataLabels: { position: 'center' } 
+                }
+            },
+            dataLabels: {
+                enabled: true,
+                formatter: val => val > 0 ? val : '',
+                style: { fontSize: '12px', fontWeight: 'bold', colors: ['#fff'] }
+            },
+            legend: { show: false },
+            xaxis: {
+                labels: { style: { fontSize: '12px', colors: '#6B7280' }, formatter: val => Math.floor(val) },
+                axisBorder: { show: false }, axisTicks: { show: false }
+            },
+            yaxis: {
+                categories: labels,
+                labels: { style: { fontSize: '12px', colors: '#6B7280' } }
+            },
+            grid: { borderColor: '#E5E7EB', strokeDashArray: 4, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
+            tooltip: {
+                enabled: true,
+                y: { formatter: val => { const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0; return val + ' คำตอบ (' + pct + '%)'; } }
+            },
+            states: { hover: { filter: { type: 'darken', value: 0.9 } } }
+        };
+
+        if (currentBarChart) { try { currentBarChart.destroy(); } catch (e) {} }
+        currentBarChart = new ApexCharts(barChartEl, options);
+        currentBarChart.render();
+    }
+
+    function loadBarGraph(questionId = null) {
+        const url = questionId ? (graphUrl + '?questionId=' + encodeURIComponent(questionId)) : graphUrl;
+        fetch(url, { credentials: 'same-origin' })
+            .then(r => r.json())
+            .then(json => {
+                if (json.questions && json.questions.length) {
+                    const rankingQuestions = json.questions.filter(q => q.type === 'ranking');
+
+                    if (barSelectEl.options.length <= 1 || barSelectEl.options[0].textContent === 'โหลดคำถาม...') {
+                        barSelectEl.innerHTML = '';
+                        if (rankingQuestions.length === 0) {
+                            barSelectEl.innerHTML = '<option>ไม่มีคำถามประเภท Ranking</option>';
+                            renderBarChart([], [], '');
+                            return;
+                        }
+                        rankingQuestions.forEach(q => {
+                            const opt = document.createElement('option');
+                            opt.value = q.id;
+                            opt.textContent = q.label + ' (' + q.type + ')';
+                            opt.dataset.type = q.type;
+                            barSelectEl.appendChild(opt);
+                        });
+                    }
+
+                    const targetId = questionId || (rankingQuestions[0] ? rankingQuestions[0].id : null);
+
+                    if (targetId && json.chart && json.chart.questionId === targetId) {
+                        renderBarChart(json.chart.labels || [], json.chart.data || [], 'ranking');
+                    } else if (targetId) {
+                        fetch(graphUrl + '?questionId=' + encodeURIComponent(targetId), { credentials: 'same-origin' })
+                            .then(r => r.json())
+                            .then(d => renderBarChart(d.chart?.labels || [], d.chart?.data || [], 'ranking'));
+                    } else {
+                        renderBarChart([], [], '');
+                    }
+                } else {
+                    barSelectEl.innerHTML = '<option>ไม่มีคำถามที่สรุปได้</option>';
+                    renderBarChart([], [], '');
+                }
+            })
+            .catch(err => console.error('Failed to load bar graph:', err));
+    }
+
+    barSelectEl.addEventListener('change', function() {
+        loadBarGraph(this.value);
+    });
+
+    loadBarGraph();
 }
 
 // ===== Pie Chart (Checkbox, Multi Select) =====

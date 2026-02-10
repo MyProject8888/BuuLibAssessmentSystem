@@ -65,11 +65,14 @@
         @php
             $hasColumn = false;
             $hasPie = false;
+            $hasBar = false;
             if (isset($questionTypes) && is_array($questionTypes)) {
-                $colTypes = ['radio','select','boolean','rating','ranking'];
+                $colTypes = ['radio','select','boolean','rating'];
                 $pieTypes = ['checkbox','multiselect'];
+                $barTypes = ['ranking'];
                 $hasColumn = (count(array_intersect($questionTypes, $colTypes)) > 0);
                 $hasPie = (count(array_intersect($questionTypes, $pieTypes)) > 0);
+                $hasBar = (count(array_intersect($questionTypes, $barTypes)) > 0);
             }
         @endphp
 
@@ -84,6 +87,13 @@
         @if($hasPie)
             <div class="grid grid-cols-1 gap-4 mb-6">
                 @include('dashboard.partials.pie-chart')
+            </div>
+        @endif
+
+        {{-- Bar Chart (Ranking) --}}
+        @if($hasBar)
+            <div class="grid grid-cols-1 gap-4 mb-6">
+                @include('dashboard.partials.bar-chart')
             </div>
         @endif
     </div>
@@ -104,6 +114,9 @@
         @endif
         @if(!empty($hasPie))
             initPieChart(graphUrl);
+        @endif
+        @if(!empty($hasBar))
+            initBarChart(graphUrl);
         @endif
         initEditDeniedHandler();
         

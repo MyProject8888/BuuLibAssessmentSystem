@@ -231,6 +231,40 @@
             padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
             padding-bottom: calc(constant(safe-area-inset-bottom) + 1rem);
         }
+
+        /* Validation Error Styling */
+        .question-error {
+            border-left: 3px solid #ef4444;
+            padding-left: 12px;
+            border-radius: 0.25rem;
+            transition: all 0.3s ease;
+        }
+
+        .question-error .validation-error-msg {
+            display: flex;
+        }
+
+        .validation-error-msg {
+            display: none;
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            padding-left: 2rem;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+
+        .question-shake {
+            animation: shakeError 0.4s ease-in-out;
+        }
     </style>
     <div class="max-w-3xl mx-auto py-4 sm:py-8 px-4 ">
         <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell">
@@ -445,6 +479,7 @@
             text.textContent = data.name || file.name;
             text.classList.add('text-green-600', 'font-medium');
             hiddenInput.value = data.url;
+            clearQuestionError(elementId);
             
             // Add visual helper
             area.classList.add('border-green-500', 'bg-green-50');
@@ -844,6 +879,9 @@
             return html;
         }
         
+        // Wrap non-display elements with a question wrapper for validation targeting
+        html += `<div data-question-id="${el.id}" class="question-wrapper">`;
+        
         /**
          * ส่วนหัวของคำถาม: หมายเลข + ข้อความคำถาม
          * - displayNum: วงกลมแสดงลำดับ (1, 2, 3...)
@@ -869,11 +907,11 @@
         
         switch(el.type) {
             case 'text':
-                html += `<input type="text" name="${el.id}" class="form-control" placeholder="${el.placeholder || 'คำตอบของคุณ...'}" ${el.required ? 'required' : ''}>`;
+                html += `<input type="text" name="${el.id}" class="form-control" placeholder="${el.placeholder || 'คำตอบของคุณ...'}" ${el.required ? 'required' : ''} oninput="clearQuestionError('${el.id}')">`;
                 break;
                 
             case 'textarea':
-                html += `<textarea name="${el.id}" rows="4" class="form-control" placeholder="${el.placeholder || 'คำตอบของคุณ...'}" ${el.required ? 'required' : ''}></textarea>`;
+                html += `<textarea name="${el.id}" rows="4" class="form-control" placeholder="${el.placeholder || 'คำตอบของคุณ...'}" ${el.required ? 'required' : ''} oninput="clearQuestionError('${el.id}')"></textarea>`;
                 break;
                 
             case 'radio':
@@ -925,7 +963,7 @@
                 break;
                 
             case 'select':
-                html += `<select name="${el.id}" class="form-control" ${el.required ? 'required' : ''}>
+                html += `<select name="${el.id}" class="form-control" ${el.required ? 'required' : ''} onchange="clearQuestionError('${el.id}')">
                     <option value="">กรุณาเลือก...</option>`;
                 (el.options || []).forEach(opt => {
                     html += `<option value="${opt}">${opt}</option>`;
@@ -934,7 +972,7 @@
                 break;
                 
             case 'multiselect':
-                html += `<select name="${el.id}[]" class="form-control" multiple ${el.required ? 'required' : ''}>`;
+                html += `<select name="${el.id}[]" class="form-control" multiple ${el.required ? 'required' : ''} onchange="clearQuestionError('${el.id}')">`;
                 (el.options || []).forEach(opt => {
                     html += `<option value="${opt}">${opt}</option>`;
                 });
@@ -1090,6 +1128,11 @@
         
         html += `</div>`;
         
+        // Error message placeholder (hidden by default, shown by validation)
+        html += `<div class="validation-error-msg"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> กรุณาตอบคำถามข้อนี้</div>`;
+        
+        html += `</div>`; // close question-wrapper
+        
         return html;
     }
     
@@ -1138,6 +1181,7 @@
     
     // Event handlers
     function selectRadio(name, index) {
+        clearQuestionError(name);
         // Clear all radio circles for this question
         document.querySelectorAll(`[data-radio^="${name}-"]`).forEach(circle => {
             circle.classList.remove('checked');
@@ -1153,6 +1197,7 @@
     }
     
     function toggleCheckbox(name, index) {
+        clearQuestionError(name);
         const square = document.querySelector(`[data-checkbox="${name}-${index}"]`);
         const input = document.querySelectorAll(`input[name="${name}[]"]`)[index];
         
@@ -1163,6 +1208,7 @@
     }
     
     function selectRating(name, value) {
+        clearQuestionError(name);
         // Clear all rating buttons for this question
         document.querySelectorAll(`[data-rating^="${name}-"]`).forEach(btn => {
             btn.classList.remove('selected');
@@ -1183,6 +1229,7 @@
     }
     
     function selectImage(name, index) {
+        clearQuestionError(name);
         // Clear all image selections for this question
         document.querySelectorAll(`[data-image^="${name}-"]`).forEach(img => {
             img.classList.remove('selected');
@@ -1423,6 +1470,142 @@
         }
     }
     
+    /**
+     * ===========================================================================================
+     * ส่วน Validation: ตรวจสอบคำตอบที่จำเป็นในหน้าปัจจุบัน
+     * ===========================================================================================
+     * ทำไมต้องมี: browser ไม่ validate hidden input (rating, image, ranking)
+     *             และ checkbox group ต้องตรวจสอบเอง
+     */
+    function clearQuestionError(elementId) {
+        const wrapper = document.querySelector(`[data-question-id="${elementId}"]`);
+        if (wrapper) {
+            wrapper.classList.remove('question-error', 'question-shake');
+        }
+    }
+    
+    /**
+     * ตรวจสอบว่า element ที่กำหนดมีคำตอบหรือไม่
+     * @returns {boolean} true = มีคำตอบแล้ว
+     */
+    function isElementAnswered(el, elementId) {
+        const form = document.getElementById('surveyForm');
+        if (!form) return true;
+        
+        switch(el.type) {
+            case 'text':
+            case 'textarea': {
+                const input = form.querySelector(`[name="${elementId}"]`);
+                return input && input.value.trim() !== '';
+            }
+            case 'radio':
+            case 'boolean': {
+                const checked = form.querySelector(`input[name="${elementId}"]:checked`);
+                return !!checked;
+            }
+            case 'checkbox': {
+                const checked = form.querySelectorAll(`input[name="${elementId}[]"]:checked`);
+                return checked.length > 0;
+            }
+            case 'rating':
+            case 'image': {
+                const hidden = form.querySelector(`input[type="hidden"][name="${elementId}"]`);
+                return hidden && hidden.value.trim() !== '';
+            }
+            case 'ranking': {
+                const hidden = form.querySelector(`input[type="hidden"][name="${elementId}"]`);
+                return hidden && hidden.value.trim() !== '' && hidden.value !== '[]';
+            }
+            case 'select': {
+                const select = form.querySelector(`select[name="${elementId}"]`);
+                return select && select.value !== '';
+            }
+            case 'multiselect': {
+                const select = form.querySelector(`select[name="${elementId}[]"]`);
+                return select && Array.from(select.selectedOptions).length > 0;
+            }
+            case 'file': {
+                const hidden = form.querySelector(`input[type="hidden"][name="${elementId}"]`);
+                return hidden && hidden.value.trim() !== '';
+            }
+            case 'slider':
+                return true; // slider always has a value
+            case 'paneldynamic':
+                return true; // panel itself is not validated, children are
+            default:
+                return true;
+        }
+    }
+    
+    /**
+     * ตรวจสอบคำตอบที่ required ทั้งหมดในหน้าปัจจุบัน
+     * @returns {boolean} true = ผ่านทั้งหมด
+     */
+    function validateCurrentPage() {
+        const page = surveyData.pages[currentPageIndex];
+        if (!page || !page.elements) return true;
+        
+        const form = document.getElementById('surveyForm');
+        if (!form) return true;
+        
+        // ลบ error เก่าทั้งหมด
+        form.querySelectorAll('.question-error').forEach(el => {
+            el.classList.remove('question-error', 'question-shake');
+        });
+        
+        const errors = [];
+        
+        // ฟังก์ชันตรวจสอบ element เดี่ยว
+        function checkElement(el, elementId) {
+            // ข้าม display-only elements
+            if (el.displayOnly || el.type === 'image_display' || el.type === 'video' || el.type === 'html') return;
+            // ข้าม image ที่ไม่มี options (display-only)
+            if (el.type === 'image' && (!el.options || !el.options.length)) return;
+            
+            if (!el.required) return;
+            
+            if (!isElementAnswered(el, elementId)) {
+                const wrapper = form.querySelector(`[data-question-id="${elementId}"]`);
+                if (wrapper) {
+                    errors.push({ element: el, elementId: elementId, wrapper: wrapper });
+                }
+            }
+        }
+        
+        // ตรวจสอบทุก element ในหน้า (รวม panel children)
+        page.elements.forEach(el => {
+            checkElement(el, el.id);
+            
+            if (el.type === 'paneldynamic' && el.templateElements && Array.isArray(el.templateElements)) {
+                const panelCount = el.panelCount || 1;
+                for (let pi = 0; pi < panelCount; pi++) {
+                    el.templateElements.forEach(child => {
+                        const childId = `${el.id}_${pi}_${child.id}`;
+                        checkElement(child, childId);
+                    });
+                }
+            }
+        });
+        
+        if (errors.length === 0) return true;
+        
+        // แสดง error บนทุกข้อที่ยังไม่ได้ตอบ
+        errors.forEach(err => {
+            err.wrapper.classList.add('question-error', 'question-shake');
+            // ลบ shake animation หลังจบ เพื่อให้ trigger ใหม่ได้
+            err.wrapper.addEventListener('animationend', () => {
+                err.wrapper.classList.remove('question-shake');
+            }, { once: true });
+        });
+        
+        // Scroll ไปข้อแรกที่ยังไม่ตอบ
+        if (errors[0] && errors[0].wrapper) {
+            errors[0].wrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        
+        return false;
+    }
+    
     document.getElementById('prevBtn').addEventListener('click', () => {
         // บันทึกคำตอบหน้าปัจจุบันก่อน
         saveCurrentPageAnswers();
@@ -1436,10 +1619,8 @@
     });
     
     document.getElementById('nextBtn').addEventListener('click', () => {
-        // Validate current page before proceeding
-        const form = document.getElementById('surveyForm');
-        if (!form.checkValidity()) {
-            form.reportValidity();
+        // Custom validation สำหรับทุกประเภทคำถาม (รวม hidden inputs)
+        if (!validateCurrentPage()) {
             return;
         }
         
@@ -1626,11 +1807,8 @@
     }
     
     document.getElementById('submitBtn').addEventListener('click', () => {
-        const form = document.getElementById('surveyForm');
-        
-        // Validate form
-        if (!form.checkValidity()) {
-            form.reportValidity();
+        // Custom validation สำหรับทุกประเภทคำถาม (รวม hidden inputs)
+        if (!validateCurrentPage()) {
             return;
         }
         

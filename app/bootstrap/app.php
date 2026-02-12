@@ -33,7 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         //
         $exceptions->respond(function (Response $response) {
             if ($response->getStatusCode() === 419) {
-                return back()->withErrors(['error' => 'หน้าเว็บหมดอายุ กรุณาเข้าสู่ระบบใหม่']);
+                return back()->withErrors(['wow' => 'หน้าเว็บหมดอายุ กรุณาเข้าสู่ระบบใหม่']);
             }
             return $response;
         });

@@ -38,13 +38,11 @@ class AuthController extends Controller
         if ($user && !is_null($user->User_password)) {
             if (Hash::check($data['password'], $user->User_password)) {
                 return $this->completeLogin($user, $request);
-            } else {
-                throw ValidationException::withMessages(['msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง']);
             }
         }
 
         try {
-            $accessToken = Cache::remember('buu_oauth_token', 50 * 60, function () {
+            $accessToken = Cache::remember('buu_oauth_token', 3000, function () {
                 $ldapData = User::API_Oauth2('service-api/ldap.loginBuu', 'read', 'm4uWGFUSP39Wl7E0pRlEcvy4F75dCsJK');
                 Log::info('Fetched new BUU OAuth token' . json_encode($ldapData));
                 return $ldapData['access_token'] ?? null;
@@ -52,6 +50,7 @@ class AuthController extends Controller
 
             // Log::info('accessToken' . json_encode($accessToken));
             if (!$accessToken) {
+                Cache::forget('buu_oauth_token');
                 throw new Exception('Cannot get access token');
             }
 

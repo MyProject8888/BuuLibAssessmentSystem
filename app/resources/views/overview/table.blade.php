@@ -1,12 +1,12 @@
 <!-- table -->
-<div class="overflow-x-auto overflow-y-auto rounded-lg max-h-96 md:max-h-125">
-    <table class="w-full text-sm text-gray-800">
+<div class="overflow-x-auto overflow-y-auto rounded-lg h-[80vh] md:h-48">
+    <table class="w-full text-sm text-gray-800 h-full">
         <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
             <tr>
-                <th class="px-6 py-4 text-center">ลำดับ</th>
-                <th class="px-6 py-4 text-center">แบบประเมิน</th>
-                <th class="px-6 py-4 text-center">วันที่หมดเวลา</th>
-                <th class="px-6 py-4 text-center">ผลประเมิน</th>
+                <th class="px-6 py-4 text-center whitespace-nowrap">ลำดับ</th>
+                <th class="px-6 py-4 text-center whitespace-nowrap">แบบประเมิน</th>
+                <th class="px-6 py-4 text-center whitespace-nowrap">วันที่หมดเวลา</th>
+                <th class="px-6 py-4 text-center whitespace-nowrap">ผลประเมิน</th>
             </tr>
         </thead>
 
@@ -18,14 +18,14 @@
                     $thaiYear = $end ? $end->year + 543 : null;
                 @endphp
                 <tr class="bg-white border-b border-gray-200 hover:bg-yellow-50 transition">
-                    <td class="px-6 py-4 font-medium text-lg text-center">
+                    <td class="px-6 py-4 font-medium text-lg text-center whitespace-nowrap">
                         {{ $assessments->firstItem() + $key }}
                     </td>
-                    <td class="px-6 py-4 font-medium text-lg text-center sm:text-left">
+                    <td class="px-6 py-4 font-medium text-lg text-center sm:text-left whitespace-nowrap">
                         {{ $assess->Form_name }}
                     </td>
 
-                    <td class="px-6 py-4 text-lg text-center">
+                    <td class="px-6 py-4 text-lg text-center whitespace-nowrap">
                         @if ($end)
                             {{ $end->translatedFormat('d F') }} {{ $thaiYear }}
                             {{ $end->translatedFormat('H:i') }}
@@ -38,7 +38,7 @@
                         @endif
                     </td>
 
-                    <td class="px-6 py-4 text-center">
+                    <td class="px-6 py-4 text-center whitespace-nowrap">
                         @if ($assess->is_submitted)
                             <span
                                 class="inline-block w-full sm:w-auto bg-green-100 text-green-800 text-sm font-medium px-4 py-2 rounded-full border border-green-400">
@@ -46,7 +46,7 @@
                             </span>
                         @else
                             <a href="{{ route('Form.take', $assess->Form_uuid) }}"
-                                class="inline-block w-full sm:w-auto">
+                                class="inline-block w-full sm:w-auto whitespace-nowrap">
                                 <span
                                     class="block bg-red-100 text-red-800 text-sm font-medium px-4 py-2 rounded-full border border-red-400 hover:bg-red-200 text-center">
                                     ยังไม่ได้ทำ
@@ -58,7 +58,9 @@
             @empty
                 <tr class="bg-white">
                     <td colspan="4" class="text-center py-10 text-gray-500">
-                        ไม่พบข้อมูลแบบประเมิน
+                        <div class="flex flex-col items-center justify-center h-64">
+                            <span class="text-lg">ไม่พบข้อมูลแบบประเมิน</span>
+                        </div>
                     </td>
                 </tr>
             @endforelse

@@ -10,10 +10,12 @@
     <!-- <script src="https://cdn.tailwindcss.com"></script> -->
     @stack('css')
 
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('asset/images/buu-logo.png') }}">
+    <link rel="shortcut icon" href="{{ asset('asset/images/buu-logo.png') }}">
+
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/Layout.css') }}?v={{ time() }}">
-
-
 </head>
 
 <body>

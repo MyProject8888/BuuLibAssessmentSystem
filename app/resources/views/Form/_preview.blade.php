@@ -844,12 +844,26 @@
      *    - video: วิดีโอ YouTube
      *    - paneldynamic: ชุดคำถามย่อย (ซ้ำได้)
      */
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text == null ? '' : String(text);
+        return div.innerHTML;
+    }
+
+    function formatMultiline(text) {
+        return escapeHtml(text).replace(/\r\n|\r|\n/g, '<br>');
+    }
+
     function renderElement(el, displayNum) {
         let html = '';
         
         if (el.type === 'heading' || el.isHeading) {
             const text = el.label || el.name || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>';
-            return `<h3 class="text-xl font-semibold text-gray-800 mb-2 break-words whitespace-normal">${text}</h3>`;
+            const desc = el.placeholder ? `<p class="text-sm text-gray-500 break-words whitespace-pre-line [overflow-wrap:anywhere]">${formatMultiline(el.placeholder)}</p>` : '';
+            return `<div class="space-y-1 mb-2">
+                <h3 class="text-xl font-semibold text-gray-800 break-words whitespace-normal [overflow-wrap:anywhere]">${text}</h3>
+                ${desc}
+            </div>`;
         }
 
         /**
@@ -922,7 +936,7 @@
 
         // คำอธิบายเพิ่มเติม (placeholder) - ถ้ามี
         if (el.placeholder) {
-            html += `<p class="text-sm text-gray-500 mb-3 ${indentClass}">${el.placeholder}</p>`;
+            html += `<p class="text-sm text-gray-500 mb-3 ${indentClass} whitespace-pre-line">${formatMultiline(el.placeholder)}</p>`;
         }
         
         // เริ่มสร้าง input ตามประเภท

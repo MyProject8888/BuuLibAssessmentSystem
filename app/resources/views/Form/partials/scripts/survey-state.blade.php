@@ -24,6 +24,16 @@
     // เริ่มต้น Lucide Icons (ใช้แสดงไอคอนสวยๆ ในระบบ)
     if (typeof window.recreateLucide === 'function') window.recreateLucide();
 
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text == null ? '' : String(text);
+        return div.innerHTML;
+    }
+
+    function formatMultiline(text) {
+        return escapeHtml(text).replace(/\r\n|\r|\n/g, '<br>');
+    }
+
     /**
      * ===========================================================================================
      * ส่วนที่ 1: ควบคุมแถบเครื่องมือบนมือถือ (Mobile Sidebar Toggle)

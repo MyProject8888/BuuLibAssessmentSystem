@@ -278,7 +278,9 @@
               </div>
             </div>
           `;
-                content += `<div class="pl-0 pointer-events-auto opacity-100"></div>`;
+                content += `<div class="pl-0 pointer-events-auto opacity-100">` +
+                    (el.placeholder ? `<p class="text-sm text-gray-500 mt-2 break-words whitespace-pre-line [overflow-wrap:anywhere]">${formatMultiline(el.placeholder)}</p>` : '') +
+                    `</div>`;
             } else if (el.type === 'paneldynamic') {
                 content += `
             <div class="flex justify-between items-start mb-4">
@@ -293,6 +295,8 @@
               </div>
             </div>
           `;
+
+                content += (el.placeholder ? `<p class="pl-9 text-sm text-gray-500 mb-3 break-words whitespace-pre-line [overflow-wrap:anywhere]">${formatMultiline(el.placeholder)}</p>` : '');
 
                 // กรณี paneldynamic: แสดงตัวอย่างหลายชุด (instances) ตาม panelCount
                 // และแสดงพื้นที่รับ drop เฉพาะสำหรับเพิ่ม child element
@@ -345,6 +349,7 @@
             </div>
           `;
 
+                content += (el.placeholder ? `<p class="pl-9 text-sm text-gray-500 mb-3 break-words whitespace-pre-line [overflow-wrap:anywhere]">${formatMultiline(el.placeholder)}</p>` : '');
                 content += `<div class="pl-9 pointer-events-none opacity-80">`;
             }
 

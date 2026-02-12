@@ -166,8 +166,13 @@
                 : (el.id || el.name);
 
             if (el.type === 'heading' || el.isHeading) {
+                const title = el.label || el.name || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>';
+                const desc = el.placeholder ? `<p class="text-sm text-gray-500 break-words whitespace-pre-line [overflow-wrap:anywhere]">${formatMultiline(el.placeholder)}</p>` : '';
                 div.innerHTML =
-                    `<h3 class="text-xl font-semibold text-gray-800 mb-2 whitespace-nowrap overflow-hidden truncate">${el.label || el.name || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'}</h3>`;
+                    `<div class="space-y-1">
+                        <h3 class="text-xl font-semibold text-gray-800 break-words whitespace-normal [overflow-wrap:anywhere]">${title}</h3>
+                        ${desc}
+                    </div>`;
                 return div;
             }
 
@@ -185,7 +190,7 @@
                 ${badgeHtml}
                 <div class="flex-1">
                   <label class="block text-base font-semibold text-gray-800">${el.label || el.name || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'} ${el.required ? '<span class="text-red-500">*</span>' : ''}</label>
-                  ${el.placeholder ? `<p class="text-sm text-gray-500 mb-2">${el.placeholder}</p>` : ''}
+                  ${el.placeholder ? `<p class="text-sm text-gray-500 mb-2 whitespace-pre-line">${formatMultiline(el.placeholder)}</p>` : ''}
                 </div>
               </div>
             `;

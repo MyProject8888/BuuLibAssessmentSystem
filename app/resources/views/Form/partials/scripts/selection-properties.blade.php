@@ -251,7 +251,6 @@
          * ทำไม: heading เป็นแค่ข้อความแสดง ไม่มี placeholder, required, options ฯลฯ
          */
         if (el.type === 'heading') {
-            propPlaceholderGroup.classList.add('hidden');  // ไม่ต้องมี placeholder
             propRequired.checked = false;                   // ไม่ต้องบังคับตอบ
             propRequired.disabled = true;                   // ปิดการแก้ไข
             optionsGroup.classList.add('hidden');           // ไม่มีตัวเลือก

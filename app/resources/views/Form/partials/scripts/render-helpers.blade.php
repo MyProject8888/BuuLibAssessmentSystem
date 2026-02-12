@@ -92,6 +92,10 @@
         else s +=
             `<button class="p-1 hover:bg-red-50 rounded text-red-500" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
         s += `</div></div>`;
+
+        if (c.placeholder) {
+            s += `<p class="pl-9 text-sm text-gray-500 mb-3 break-words whitespace-pre-line [overflow-wrap:anywhere]">${formatMultiline(c.placeholder)}</p>`;
+        }
         
         /*
          * ส่วน 1.4: Preview Content - แสดงตัวอย่าง input ตาม type

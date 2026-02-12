@@ -268,8 +268,8 @@
                         if (el.type === 'heading') {
                 content += `
             <div class="flex justify-between items-start mb-4">
-              <div class="flex items-center gap-3">
-                <h2 class="text-2xl font-bold text-gray-900 whitespace-nowrap overflow-hidden truncate heading-edit" contenteditable="true" data-id="${el.id}">${el.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'}</h2>
+              <div class="flex items-start gap-3 min-w-0 flex-1">
+                <h2 class="text-2xl font-bold text-gray-900 flex-1 min-w-0 break-words whitespace-normal heading-edit" contenteditable="true" data-id="${el.id}">${el.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'}</h2>
               </div>
               <div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition flex gap-2 items-center">
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="moveCard('${el.id}','up', event)">&#9650;</button>
@@ -282,9 +282,9 @@
             } else if (el.type === 'paneldynamic') {
                 content += `
             <div class="flex justify-between items-start mb-4">
-              <div class="flex items-center gap-3">
+              <div class="flex items-start gap-3 min-w-0 flex-1">
                 ${headerBadge}
-                <h4 class="font-medium text-gray-800 text-lg whitespace-nowrap overflow-hidden truncate">${el.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'} ${el.required ? '<span class="text-red-500">*</span>' : ''}</h4>
+                <h4 class="font-medium text-gray-800 text-lg flex-1 min-w-0 break-words whitespace-normal">${el.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'} ${el.required ? '<span class="text-red-500">*</span>' : ''}</h4>
               </div>
               <div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition flex gap-2 items-center">
                 <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="moveCard('${el.id}','up', event)">&#9650;</button>
@@ -332,9 +332,9 @@
                 
                 content += `
             <div class="flex justify-between items-start mb-4">
-                <div class="flex items-center gap-3">
+                <div class="flex items-start gap-3 min-w-0 flex-1">
                   ${headerBadge}
-                  <h4 class="font-medium text-gray-800 text-lg whitespace-nowrap overflow-hidden truncate">${el.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'} ${el.required ? '<span class="text-red-500">*</span>' : ''}</h4>
+                  <h4 class="font-medium text-gray-800 text-lg flex-1 min-w-0 break-words whitespace-normal">${el.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'} ${el.required ? '<span class="text-red-500">*</span>' : ''}</h4>
                   ${skipBadge}
                 </div>
               <div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition flex gap-2 items-center">

@@ -687,7 +687,9 @@
                               element.type === 'image_display' || 
                               element.type === 'video' ||
                               element.type === 'html' ||
-                              (element.type === 'image' && (!element.options || !element.options.length));
+                              (element.type === 'image' && (!element.options || !element.options.length)) ||
+                              element.isHeading ||
+                              element.type === 'heading';
 
             let displayNum = 0;
             if (!isDisplay) {
@@ -845,12 +847,23 @@
     function renderElement(el, displayNum) {
         let html = '';
         
+        if (el.type === 'heading' || el.isHeading) {
+            const text = el.label || el.name || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>';
+            return `<h3 class="text-xl font-semibold text-gray-800 mb-2 break-words whitespace-normal">${text}</h3>`;
+        }
+
         /**
          * กรณีพิเศษ: element แบบ display-only (แสดงอย่างเดียว ไม่ต้องตอบ)
          * - video: แสดงวิดีโอ YouTube embed
          * - image: แสดงรูปภาพ
          */
-        if (el.displayOnly || el.type === 'image_display' || el.type === 'video') {
+        const isDisplayOnly = el.displayOnly || 
+                              el.type === 'image_display' || 
+                              el.type === 'video' || 
+                              el.type === 'html' || 
+                              (el.type === 'image' && (!el.options || !el.options.length));
+
+        if (isDisplayOnly) {
             if (el.type === 'video') {
                 const embedUrl = toYouTubeEmbed(el.videoUrl);
                 if (embedUrl) {
@@ -875,6 +888,13 @@
                     html += `<img src="${src}" alt="" class="rounded border ${fitClass}" style="${wStyle} ${hStyle}">`;
                 });
                 html += `</div>`;
+            } else if (el.type === 'html') {
+                const content = (el.html ?? el.content ?? el.label ?? '').toString();
+                html += `<div class="text-gray-700 break-words whitespace-normal">${content}</div>`;
+            } else if (el.type === 'image') {
+                html += `<div class="bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400 p-6">
+                    <i data-lucide="image" class="w-6 h-6"></i>
+                </div>`;
             }
             return html;
         }
@@ -888,9 +908,12 @@
          * - label: ข้อความคำถาม
          * - ดอกจัน (*): แสดงถ้าคำถามนี้บังคับตอบ
          */
-        html += `<div class="flex items-baseline gap-2 mb-3">
-            <span class="flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-xs font-bold text-gray-500 flex-shrink-0">${displayNum}</span>
-            <label class="text-gray-900 font-medium">${el.label}${el.required ? '<span class="required-asterisk">*</span>' : ''}</label>
+        const badgeHtml = displayNum ? `<span class="flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 text-xs font-bold text-gray-500 flex-shrink-0">${displayNum}</span>` : '';
+        html += `<div class="flex items-start gap-3 mb-3">
+            ${badgeHtml}
+            <div class="flex-1 min-w-0">
+                <label class="block text-base font-semibold text-gray-800 break-words whitespace-normal">${el.label}${el.required ? '<span class="required-asterisk">*</span>' : ''}</label>
+            </div>
         </div>`;
         
         // Determine indentation class - less indent on mobile, full on desktop
@@ -1084,7 +1107,9 @@
                                               child.type === 'image_display' || 
                                               child.type === 'video' ||
                                               child.type === 'html' || 
-                                              (child.type === 'image' && (!child.options || !child.options.length));
+                                              (child.type === 'image' && (!child.options || !child.options.length)) ||
+                                              child.isHeading ||
+                                              child.type === 'heading';
                             
                             let childNumDisplay = 0;
                             if (!isDisplay) {
@@ -1175,7 +1200,7 @@
         }
         
         copy.id = id; // ensure unique input `name`
-        const displayNum = `${panelNum}.${childNum}`;
+        const displayNum = childNum ? `${panelNum}.${childNum}` : 0;
         return renderElement(copy, displayNum);
     }
     

@@ -1,5 +1,5 @@
 <!-- table -->
-<div class="overflow-x-auto overflow-y-auto rounded-lg h-[80vh] md:h-48">
+<div class="overflow-x-auto overflow-y-auto rounded-lg h-[80vh] md:max-h-125">
     <table class="w-full text-sm text-gray-800 h-full">
         <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
             <tr>

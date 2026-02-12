@@ -1,5 +1,6 @@
 <header style="background-color: var(--color-primary);"
     class="px-6 py-3 flex justify-between items-center shadow-md fixed top-0 w-full z-50 h-20">
+    
     <div class="flex items-center gap-4">
         @auth
             <button id="sidebarOpenBtn"

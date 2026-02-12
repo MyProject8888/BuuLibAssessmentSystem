@@ -30,6 +30,10 @@
         }
 
     </style>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('asset/images/buu-logo.png') }}">
+    <link rel="shortcut icon" href="{{ asset('asset/images/buu-logo.png') }}">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 

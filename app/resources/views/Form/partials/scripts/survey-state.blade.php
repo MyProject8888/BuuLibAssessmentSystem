@@ -34,6 +34,22 @@
         return escapeHtml(text).replace(/\r\n|\r|\n/g, '<br>');
     }
 
+    window.__surveyDirty = false;
+    window.__builderInitialized = false;
+    window.markSurveyDirty = function() {
+        if (window.__builderInitialized) window.__surveyDirty = true;
+    };
+    window.resetSurveyDirty = function() {
+        window.__surveyDirty = false;
+    };
+
+    window.addEventListener('beforeunload', (e) => {
+        if (!window.__surveyDirty) return;
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+    });
+
     /**
      * ===========================================================================================
      * ส่วนที่ 1: ควบคุมแถบเครื่องมือบนมือถือ (Mobile Sidebar Toggle)
@@ -381,12 +397,83 @@
     const zoomInBtn = document.getElementById('zoomInBtn');         // ปุ่มซูมเข้า
     const zoomOutBtn = document.getElementById('zoomOutBtn');       // ปุ่มซูมออก
     const fitScreenBtn = document.getElementById('fitScreenBtn');   // ปุ่มพอดีหน้าจอ
+    const surveyTitle = document.getElementById('surveyTitle');
+    const surveyDesc = document.getElementById('surveyDesc');
+    const builderBackBtn = document.getElementById('builderBackBtn');
+    const leaveConfirmModal = document.getElementById('leaveConfirmModal');
+    const leaveConfirmCloseBtn = document.getElementById('leaveConfirmCloseBtn');
+    const leaveConfirmCancelBtn = document.getElementById('leaveConfirmCancelBtn');
+    const leaveConfirmLeaveBtn = document.getElementById('leaveConfirmLeaveBtn');
 
     /**
      * ===========================================================================================
      * ส่วนที่ 5: Button Event Handlers - จัดการเหตุการณ์ปุ่มต่างๆ
      * ===========================================================================================
      */
+
+    let pendingLeaveHref = '';
+
+    const openLeaveConfirm = (href) => {
+        pendingLeaveHref = href || '';
+        if (!leaveConfirmModal) return;
+        leaveConfirmModal.classList.remove('hidden');
+        leaveConfirmModal.classList.add('flex');
+        if (typeof window.recreateLucide === 'function') window.recreateLucide();
+    };
+
+    const closeLeaveConfirm = () => {
+        pendingLeaveHref = '';
+        if (!leaveConfirmModal) return;
+        leaveConfirmModal.classList.add('hidden');
+        leaveConfirmModal.classList.remove('flex');
+    };
+
+    const proceedLeave = () => {
+        const href = pendingLeaveHref;
+        if (!href) {
+            closeLeaveConfirm();
+            return;
+        }
+        window.__surveyDirty = false;
+        closeLeaveConfirm();
+        window.location.href = href;
+    };
+
+    if (leaveConfirmModal) {
+        leaveConfirmModal.addEventListener('click', (ev) => {
+            if (ev.target === leaveConfirmModal) closeLeaveConfirm();
+        });
+    }
+    if (leaveConfirmCloseBtn) leaveConfirmCloseBtn.addEventListener('click', closeLeaveConfirm);
+    if (leaveConfirmCancelBtn) leaveConfirmCancelBtn.addEventListener('click', closeLeaveConfirm);
+    if (leaveConfirmLeaveBtn) leaveConfirmLeaveBtn.addEventListener('click', proceedLeave);
+    window.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') closeLeaveConfirm();
+    });
+
+    if (builderBackBtn) {
+        builderBackBtn.addEventListener('click', (ev) => {
+            if (ev) ev.preventDefault();
+            const href = builderBackBtn.getAttribute('href') || builderBackBtn.dataset.href || '';
+            if (!href) return;
+            if (!window.__surveyDirty) {
+                window.location.href = href;
+                return;
+            }
+            openLeaveConfirm(href);
+        });
+    }
+
+    const markDirtyFromInput = () => {
+        if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
+    };
+    if (surveyTitle) surveyTitle.addEventListener('input', markDirtyFromInput);
+    if (surveyDesc) surveyDesc.addEventListener('input', markDirtyFromInput);
+
+    window.addEventListener('load', () => {
+        window.__builderInitialized = true;
+        if (typeof window.resetSurveyDirty === 'function') window.resetSurveyDirty();
+    });
     
     // ปุ่มเพิ่มคำถาม - เพิ่ม heading ใหม่แล้ว scroll ไปที่คำถามนั้น
     if (addQuestionBtn) {
@@ -405,6 +492,7 @@
         addPageBtn.addEventListener('click', () => {
             const newPage = createPage('หน้าที่ ' + (state.pages.length + 1));
             state.pages.push(newPage);
+            if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
             currentPageIndex = state.pages.length - 1;  // สลับไปหน้าใหม่
             state.elements = state.pages[currentPageIndex].elements;
             renderPagesBar();  // อัพเดตแถบหน้า
@@ -575,6 +663,7 @@
                         state.pages.length - 1));
                     state.elements = state.pages[currentPageIndex].elements;
                 }
+                if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
                 renderPagesBar();
                 render();
                 selectedId = null;

@@ -71,6 +71,26 @@
 @include('Form.partials.modals.preview-modal')
 @include('Form.partials.modals.json-modal')
 
+<div id="leaveConfirmModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm p-4 sm:p-6">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+            <h3 class="font-semibold text-gray-800 flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i> ออกโดยไม่บันทึก?
+            </h3>
+            <button id="leaveConfirmCloseBtn" type="button" class="p-2 hover:bg-gray-100 rounded-lg transition">
+                <i data-lucide="x" class="w-4 h-4 text-gray-500"></i>
+            </button>
+        </div>
+        <div class="p-4">
+            <p class="text-sm text-gray-600">คุณมีการแก้ไขที่ยังไม่ได้บันทึก หากออกจากหน้านี้ข้อมูลที่แก้ไขจะหายไป</p>
+        </div>
+        <div class="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-2">
+            <button id="leaveConfirmCancelBtn" type="button" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-sm">ยกเลิก</button>
+            <button id="leaveConfirmLeaveBtn" type="button" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 font-medium text-sm">ออกจากหน้านี้</button>
+        </div>
+    </div>
+</div>
+
 {{-- ===========================================================================================
      ส่วนที่ 3: JavaScript Files - โค้ดควบคุมการทำงาน
      ===========================================================================================

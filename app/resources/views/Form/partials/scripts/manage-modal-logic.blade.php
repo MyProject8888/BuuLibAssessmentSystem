@@ -36,6 +36,17 @@ const manageSurveyModal = document.getElementById('manageSurveyModal');
 const closeManageModal = document.getElementById('closeManageModal');
 const confirmSaveBtn = document.getElementById('confirmSaveBtn');
 
+(function() {
+    const ids = ['surveyStartDate', 'surveyEndDate', 'surveyLimit', 'surveyRole', 'surveyHidden', 'surveyCourse'];
+    const mark = () => { if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty(); };
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', mark);
+        el.addEventListener('change', mark);
+    });
+})();
+
 /*
  * ===========================================================================================
  * ส่วนที่ 2: Event Listeners - เปิด/ปิด Modal
@@ -266,6 +277,7 @@ const submitSurvey = async (status) => {
 
         if (typeof window.hideLoading === 'function') window.hideLoading();
         // alert('บันทึกแบบสอบถามเรียบร้อยแล้ว! ID: ' + (data.id || 'n/a'));
+        if (typeof window.resetSurveyDirty === 'function') window.resetSurveyDirty();
         window.location.href = "{{ route('Form.list') }}";
 
     } catch (e) {

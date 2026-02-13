@@ -32,10 +32,10 @@
         </button>
         
         {{-- ปุ่มกลับไปหน้ารายการ --}}
-        <button onclick="location.href='{{ route('Form.list') }}'"
+        <a id="builderBackBtn" href="{{ route('Form.list') }}"
             class="h-full px-2 sm:px-6 text-gray-600 hover:text-blue-600 hover:bg-blue-50 border-r border-gray-200 font-medium transition flex items-center gap-1 cursor-pointer">
             <i data-lucide="arrow-left" class="w-4 h-4"></i> <span class="text-xs sm:text-sm">กลับ</span>
-        </button>
+        </a>
         
         {{-- ปุ่มโหมดออกแบบ (สีน้ำเงิน = กำลังใช้งาน) --}}
         <button

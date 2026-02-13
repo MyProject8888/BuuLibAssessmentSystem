@@ -114,6 +114,7 @@
          * เพิ่ม element ลง state และแสดงผล
          */
         state.elements.push(el);  // เพิ่มท้าย array
+        if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
         render();                  // วาด canvas ใหม่
         selectElement(el.id);      // เลือก element ที่สร้าง
     }
@@ -195,6 +196,7 @@
         } else {
             state.elements.push(el);
         }
+        if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
         render();
         selectElement(el.id);
     }
@@ -258,6 +260,7 @@
                 if (from < to) insertAt = to - 1;
                 if (insertAt < 0) insertAt = 0;
                 state.elements.splice(insertAt, 0, item);
+                if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
                 render();
                 selectElement(movedId);
             });
@@ -490,6 +493,7 @@
                         const id = headingNode.dataset.id;
                         const s = state.elements.find(x => x.id === id);
                         if (s) s.label = headingNode.textContent.trim();
+                        if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
                         if (typeof updatePreviewAndJson === 'function') updatePreviewAndJson();
                     });
 

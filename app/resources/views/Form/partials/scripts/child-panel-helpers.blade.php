@@ -32,6 +32,7 @@
  */
 --}}
 <script>
+    const markDirty = () => { if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty(); };
     /*
      * ===========================================================================================
      * ส่วนที่ 1: ฟังก์ชันจัดการ Child Element
@@ -108,6 +109,7 @@
             child.isPanel = true;
         }
         parent.templateElements.push(child);
+        markDirty();
         render();
         selectElement(child.id);
     }
@@ -130,12 +132,14 @@
             const tmp = parent.templateElements[idx - 1];
             parent.templateElements[idx - 1] = parent.templateElements[idx];
             parent.templateElements[idx] = tmp;
+            markDirty();
             render();
             selectElement(childId);
         } else if (dir === 'down' && idx < parent.templateElements.length - 1) {
             const tmp = parent.templateElements[idx + 1];
             parent.templateElements[idx + 1] = parent.templateElements[idx];
             parent.templateElements[idx] = tmp;
+            markDirty();
             render();
             selectElement(childId);
         }
@@ -151,7 +155,10 @@
         const parent = findElementRecursive(parentId);
         if (!parent || !parent.templateElements) return;
         const idx = parent.templateElements.findIndex(c => c.id === childId);
-        if (idx !== -1) parent.templateElements.splice(idx, 1);
+        if (idx !== -1) {
+            parent.templateElements.splice(idx, 1);
+            markDirty();
+        }
         render();
     }
 
@@ -194,6 +201,7 @@
             clone.templateElements = reIdTemplateElements(clone.templateElements);
         }
         panel.templateElements.push(clone);
+        markDirty();
         render();
         selectElement(clone.id);
     }
@@ -215,6 +223,7 @@
             const curCount = (typeof el.max === 'number') ? (el.max - start + 1) : 5;
             const newCount = Math.max(1, curCount - 1);
             el.max = start + newCount - 1;
+            markDirty();
             render();
             selectElement(el.id);
         });
@@ -228,6 +237,7 @@
                 const maxAllowed = 6;
             const newCount = Math.min(maxAllowed, curCount + 1);
             el.max = start + newCount - 1;
+            markDirty();
             render();
             selectElement(el.id);
         });
@@ -255,6 +265,7 @@
             if (!el || el.type !== 'slider') return;
             el.min = (el.min ?? 0) - 1;
             if (el.min >= (el.max ?? 100)) el.min = (el.max ?? 100) - 1;
+            markDirty();
             render();
             selectElement(el.id);
         });
@@ -265,6 +276,7 @@
             if (!el || el.type !== 'slider') return;
             el.min = (el.min ?? 0) + 1;
             if (el.min >= (el.max ?? 100)) el.min = (el.max ?? 100) - 1;
+            markDirty();
             render();
             selectElement(el.id);
         });
@@ -275,6 +287,7 @@
             if (!el || el.type !== 'slider') return;
             el.max = (el.max ?? 100) - 1;
             if (el.max <= (el.min ?? 0)) el.max = (el.min ?? 0) + 1;
+            markDirty();
             render();
             selectElement(el.id);
         });
@@ -284,6 +297,7 @@
             const el = state.elements.find(e => e.id === selectedId);
             if (!el || el.type !== 'slider') return;
             el.max = (el.max ?? 100) + 1;
+            markDirty();
             render();
             selectElement(el.id);
         });
@@ -293,6 +307,7 @@
             const el = state.elements.find(e => e.id === selectedId);
             if (!el || el.type !== 'slider') return;
             el.step = clampStep((el.step ?? 1) - 1);
+            markDirty();
             render();
             selectElement(el.id);
         });
@@ -302,6 +317,7 @@
             const el = state.elements.find(e => e.id === selectedId);
             if (!el || el.type !== 'slider') return;
             el.step = clampStep((el.step ?? 1) + 1);
+            markDirty();
             render();
             selectElement(el.id);
         });
@@ -359,6 +375,7 @@
                 if (from < to) insertAt = to - 1;
                 if (insertAt < 0) insertAt = 0;
                 el.options.splice(insertAt, 0, value);
+                markDirty();
                 render();
                 selectElement(el.id);
             });
@@ -369,6 +386,7 @@
             input.className = 'w-full px-3 py-2 border border-gray-300 rounded text-sm';
             input.addEventListener('input', (e) => {
                 el.options[idx] = e.target.value;
+                markDirty();
                 render();
             });
             const del = document.createElement('button');
@@ -378,6 +396,7 @@
             del.addEventListener('click', (ev) => {
                 ev.stopPropagation();
                 el.options.splice(idx, 1);
+                markDirty();
                 render();
                 selectElement(el.id);
             });
@@ -399,6 +418,7 @@
             if (!el) return;
             el.options = el.options || [];
             el.options.push('ตัวเลือกใหม่');
+            markDirty();
             render();
             selectElement(el.id);
             setTimeout(() => {
@@ -445,6 +465,7 @@
 
                 const urls = await Promise.all(uploads);
                 el.options = el.options.concat(urls);
+                markDirty();
                 render();
                 selectElement(el.id);
                 propImageFiles.value = '';
@@ -472,6 +493,7 @@
             propVideoPreview.innerHTML = emb ?
                 `<div class="aspect-video rounded overflow-hidden border"><iframe src="${emb}" frameborder="0" allowfullscreen class="w-full h-full"></iframe></div>` :
                 `<div class="aspect-video bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-gray-400">วางลิงก์ YouTube เพื่อดูตัวอย่าง</div>`;
+            markDirty();
             render();
             if (typeof updatePreviewAndJson === 'function') updatePreviewAndJson();
         });

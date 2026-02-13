@@ -178,6 +178,7 @@
             } else {
                 state.elements.push(item);
             }
+            if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
             render();
             selectElement(movedId);
             return;

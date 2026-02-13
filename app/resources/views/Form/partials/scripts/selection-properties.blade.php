@@ -60,6 +60,8 @@
         return null;
     }
 
+    const markDirty = () => { if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty(); };
+
     /*
      * ===========================================================================================
      * ส่วนที่ 2: ฟังก์ชัน selectElement - เลือกคำถามและแสดงค่าใน Properties panel
@@ -150,6 +152,7 @@
                 let c = Math.max(1, Math.min(maxAllowedCount, parseInt(propRatingCount.value || '1')));
                 propRatingCount.value = c;
                 el.max = s + c - 1;
+                markDirty();
                 render();
                 selectElement(el.id);
             };
@@ -161,6 +164,7 @@
                 const c = Math.min(cIn, maxAllowedCount);
                 this.value = c;
                 el.max = s + c - 1;
+                markDirty();
                 render();
                 selectElement(el.id);
             };
@@ -296,24 +300,28 @@
             const p = findPanelForId(selectedId) || findElementRecursive(selectedId);
             if (!p) return;
             p.panelCount = Math.max(1, parseInt(ev.target.value || '1'));
+            markDirty();
             render();
         });
         propPanelAllowAdd?.addEventListener('change', (ev) => {
             const p = findPanelForId(selectedId) || findElementRecursive(selectedId);
             if (!p) return;
             p.allowAdd = !!ev.target.checked;
+            markDirty();
             render();
         });
         propPanelAllowRemove?.addEventListener('change', (ev) => {
             const p = findPanelForId(selectedId) || findElementRecursive(selectedId);
             if (!p) return;
             p.allowRemove = !!ev.target.checked;
+            markDirty();
             render();
         });
         propPanelAddRowText?.addEventListener('input', (ev) => {
             const p = findPanelForId(selectedId) || findElementRecursive(selectedId);
             if (!p) return;
             p.addRowText = ev.target.value;
+            markDirty();
             render();
         });
 
@@ -356,6 +364,7 @@
             if (state.pages && state.pages[currentPageIndex]) {
                 state.pages[currentPageIndex].elements = state.elements;
             }
+            markDirty();
         }
         if (selectedId === id) selectedId = null;
         render();
@@ -381,12 +390,14 @@
             const tmp = state.elements[idx - 1];
             state.elements[idx - 1] = state.elements[idx];
             state.elements[idx] = tmp;
+            markDirty();
             render();
             selectElement(id);
         } else if (dir === 'down' && idx < state.elements.length - 1) {
             const tmp = state.elements[idx + 1];
             state.elements[idx + 1] = state.elements[idx];
             state.elements[idx] = tmp;
+            markDirty();
             render();
             selectElement(id);
         }
@@ -410,12 +421,14 @@
             const tmp = el.options[idx - 1];
             el.options[idx - 1] = el.options[idx];
             el.options[idx] = tmp;
+            markDirty();
             render();
             selectElement(elId);
         } else if (dir === 'down' && idx < len - 1) {
             const tmp = el.options[idx + 1];
             el.options[idx + 1] = el.options[idx];
             el.options[idx] = tmp;
+            markDirty();
             render();
             selectElement(elId);
         }
@@ -435,6 +448,7 @@
         const el = found ? found.el : null;
         if (el) {
             el.label = e.target.value;
+            markDirty();
             render();
             // keep properties panel in sync
             propId.textContent = el.id;
@@ -447,6 +461,7 @@
         const el = found ? found.el : null;
         if (el) {
             el.placeholder = e.target.value;
+            markDirty();
             render();
         }
     });
@@ -457,6 +472,7 @@
         const el = found ? found.el : null;
         if (el) {
             el.required = e.target.checked;
+            markDirty();
             render();
         }
     });
@@ -467,6 +483,7 @@
         const el = found ? found.el : null;
         if (el) {
             el.imageWidth = e.target.value;
+            markDirty();
             render();
         }
     });
@@ -477,6 +494,7 @@
         const el = found ? found.el : null;
         if (el) {
             el.imageFit = e.target.value;
+            markDirty();
             render();
         }
     });
@@ -487,6 +505,7 @@
         const el = found ? found.el : null;
         if (el) {
             el.imageHeight = e.target.value;
+            markDirty();
             render();
         }
     });
@@ -497,6 +516,7 @@
         const el = found ? found.el : null;
         if (el) {
             el.imageCols = e.target.value;
+            markDirty();
             render();
         }
     });

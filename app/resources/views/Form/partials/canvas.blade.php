@@ -77,10 +77,16 @@
             
             {{-- ปุ่มเพิ่มคำถาม (ด้านล่าง canvas) --}}
             <div class="p-3 sm:p-4 border-t border-gray-100 bg-gray-50 flex justify-center">
-                <button id="addQuestionBtn" type="button"
-                    class="w-full py-2 sm:py-3 bg-white border border-gray-300 rounded-lg shadow-sm text-blue-600 font-semibold hover:bg-blue-50 transition flex items-center justify-center gap-2 cursor-pointer text-sm sm:text-base">
-                    เพิ่มหัวข้อ <i data-lucide="more-horizontal" class="w-4 h-4"></i>
-                </button>
+                <div class="w-full flex flex-col sm:flex-row gap-2">
+                    <button id="addQuestionBtn" type="button"
+                        class="w-full py-2 sm:py-3 bg-white border border-gray-300 rounded-lg shadow-sm text-blue-600 font-semibold hover:bg-blue-50 transition flex items-center justify-center gap-2 cursor-pointer text-sm sm:text-base">
+                        เพิ่มหัวข้อ <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                    </button>
+                    <button id="addTextBlockBtn" type="button"
+                        class="w-full py-2 sm:py-3 bg-white border border-gray-300 rounded-lg shadow-sm text-emerald-700 font-semibold hover:bg-emerald-50 transition flex items-center justify-center gap-2 cursor-pointer text-sm sm:text-base">
+                        เพิ่มข้อความ <i data-lucide="align-left" class="w-4 h-4"></i>
+                    </button>
+                </div>
             </div>
             
         </div>

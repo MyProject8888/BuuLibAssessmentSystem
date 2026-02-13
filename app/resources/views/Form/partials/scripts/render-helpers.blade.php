@@ -71,8 +71,9 @@
          *    - Duplicate: คัดลอก (เรียก duplicateChildElement)
          *    - Delete: ลบ (เรียก deleteChildElement)
          */
+        var headerText = (c && c.type === 'textblock') ? '<span class="text-gray-500 italic">ข้อความ</span>' : (c.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>');
         s +=
-            `<div class="flex justify-between items-start mb-3"><div class="flex items-start gap-3 min-w-0">${childBadge}<div class="text-sm text-gray-700 flex-1 min-w-0 break-words whitespace-normal [overflow-wrap:anywhere]">${c.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>'}</div></div><div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition flex gap-2 items-center">`;
+            `<div class="flex justify-between items-start mb-3"><div class="flex items-start gap-3 min-w-0">${childBadge}<div class="text-sm text-gray-700 flex-1 min-w-0 break-words whitespace-normal [overflow-wrap:anywhere]">${headerText}</div></div><div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition flex gap-2 items-center">`;
         // Move Up
         if (parentId) s +=
             `<button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="(function(ev){ ev.stopPropagation(); moveChild('${parentId}','${c.id}','up', ev); }).call(this,event)">&#9650;</button>`;
@@ -95,6 +96,12 @@
 
         if (c.placeholder) {
             s += `<p class="pl-9 text-sm text-gray-500 mb-3 break-words whitespace-pre-line [overflow-wrap:anywhere]">${formatMultiline(c.placeholder)}</p>`;
+        }
+
+        if (c.type === 'textblock') {
+            s += `<div class="pl-9 text-sm text-gray-700 leading-relaxed break-words whitespace-pre-line [overflow-wrap:anywhere]">${c.label ? formatMultiline(c.label) : '<span class="text-gray-400 italic">ข้อความ</span>'}</div>`;
+            s += `</div>`;
+            return s;
         }
         
         /*
@@ -291,7 +298,7 @@
          * ทำไม: รองรับทั้งการย้าย element และการเพิ่มใหม่จาก toolbox
          */
         html +=
-            `<div class="mt-3 p-3 border-dashed border-2 border-gray-100 rounded text-center text-sm text-gray-500" data-panel-drop="${panel.id}" ondragover="event.preventDefault(); this.classList.add('ring-2','ring-blue-300');" ondragleave="this.classList.remove('ring-2','ring-blue-300');" ondrop="(function(ev){ ev.preventDefault(); ev.stopPropagation(); this.classList.remove('ring-2','ring-blue-300'); const moved = ev.dataTransfer.getData('move-card'); if (moved) { moveCardToPanel(moved, '${panel.id}'); return } const type = ev.dataTransfer.getData('type'); if (type) addChildElement('${panel.id}', type); }).call(this,event)">ลากเครื่องมือจากกล่องเครื่องมือมาวางที่นี่ เพื่อเพิ่มเป็นคำถามย่อยในชุด</div>`;
+            `<div class="mt-3 p-3 border-dashed border-2 border-gray-100 rounded text-center text-sm text-gray-500" data-panel-drop="${panel.id}" ondragover="event.preventDefault(); this.classList.add('ring-2','ring-blue-300');" ondragleave="this.classList.remove('ring-2','ring-blue-300');" ondrop="(function(ev){ ev.preventDefault(); ev.stopPropagation(); this.classList.remove('ring-2','ring-blue-300'); const moved = ev.dataTransfer.getData('move-card'); if (moved) { moveCardToPanel(moved, '${panel.id}'); return; } const type = ev.dataTransfer.getData('type'); if (type) addChildElement('${panel.id}', type); }).call(this,event)">ลากเครื่องมือจากกล่องเครื่องมือมาวางที่นี่ เพื่อเพิ่มเป็นคำถามย่อยในชุด</div>`;
         html += `</div>`;
         html += `</div>`;
         return html;

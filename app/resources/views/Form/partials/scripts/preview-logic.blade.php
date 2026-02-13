@@ -175,10 +175,16 @@
                     </div>`;
                 return div;
             }
+            
+            if (el.type === 'textblock') {
+                div.innerHTML = `<div class="text-gray-700 leading-relaxed break-words whitespace-pre-line [overflow-wrap:anywhere]">${el.label ? formatMultiline(el.label) : '<span class="text-gray-400 italic">ข้อความ</span>'}</div>`;
+                return div;
+            }
 
             // Conditions to treat as display-only (no numbering)
             const isDisplay = el.displayOnly || 
                               el.type === 'image_display' || 
+                              el.type === 'textblock' ||
                               el.type === 'video' || 
                               el.type === 'html' || 
                               (el.type === 'image' && (!el.options || !el.options.length));
@@ -407,6 +413,7 @@
         page.elements.forEach((el, idx) => {
              const isDisplay = el.displayOnly || 
                               el.type === 'image_display' || 
+                              el.type === 'textblock' ||
                               el.type === 'video' || 
                               el.type === 'html' || 
                               (el.type === 'image' && (!el.options || !el.options.length)) ||

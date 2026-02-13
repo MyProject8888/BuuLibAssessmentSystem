@@ -685,6 +685,7 @@
         page.elements.forEach((element, index) => {
             const isDisplay = element.displayOnly || 
                               element.type === 'image_display' || 
+                              element.type === 'textblock' || 
                               element.type === 'video' ||
                               element.type === 'html' ||
                               (element.type === 'image' && (!element.options || !element.options.length)) ||
@@ -865,6 +866,10 @@
                 ${desc}
             </div>`;
         }
+        
+        if (el.type === 'textblock') {
+            return `<div class="text-gray-700 leading-relaxed break-words whitespace-pre-line [overflow-wrap:anywhere] mb-2">${el.label ? formatMultiline(el.label) : '<span class="text-gray-400 italic">ข้อความ</span>'}</div>`;
+        }
 
         /**
          * กรณีพิเศษ: element แบบ display-only (แสดงอย่างเดียว ไม่ต้องตอบ)
@@ -873,6 +878,7 @@
          */
         const isDisplayOnly = el.displayOnly || 
                               el.type === 'image_display' || 
+                              el.type === 'textblock' || 
                               el.type === 'video' || 
                               el.type === 'html' || 
                               (el.type === 'image' && (!el.options || !el.options.length));
@@ -1119,6 +1125,7 @@
                             // Conditions to skip numbering: displayOnly, simple display image (no options), or video
                             const isDisplay = child.displayOnly || 
                                               child.type === 'image_display' || 
+                                              child.type === 'textblock' || 
                                               child.type === 'video' ||
                                               child.type === 'html' || 
                                               (child.type === 'image' && (!child.options || !child.options.length)) ||
@@ -1597,7 +1604,7 @@
         // ฟังก์ชันตรวจสอบ element เดี่ยว
         function checkElement(el, elementId) {
             // ข้าม display-only elements
-            if (el.displayOnly || el.type === 'image_display' || el.type === 'video' || el.type === 'html') return;
+            if (el.displayOnly || el.type === 'image_display' || el.type === 'textblock' || el.type === 'video' || el.type === 'html' || el.isHeading || el.type === 'heading') return;
             // ข้าม image ที่ไม่มี options (display-only)
             if (el.type === 'image' && (!el.options || !el.options.length)) return;
             

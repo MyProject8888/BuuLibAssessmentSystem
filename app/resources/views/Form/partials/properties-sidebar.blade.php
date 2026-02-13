@@ -81,6 +81,9 @@
                     <input type="text" id="propLabel"
                         class="w-full bg-transparent border-none text-sm focus:ring-0 p-0"
                         placeholder="ใส่หัวข้อคำถาม">
+                    <textarea id="propLabelMultiline" rows="4"
+                        class="w-full bg-transparent border-none text-sm focus:ring-0 p-0 resize-none hidden"
+                        placeholder="ใส่ข้อความ"></textarea>
                 </div>
                 <!-- <p class="text-[10px] text-gray-400">ให้คะแนนชาไข่มุก</p> -->
             </div>

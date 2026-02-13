@@ -60,7 +60,7 @@
         return null;
     }
 
-    const markDirty = () => { if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty(); };
+    function markDirty() { if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty(); }
 
     /*
      * ===========================================================================================
@@ -95,6 +95,7 @@
         }
 
         const el = found.el;
+        const propLabelMultiline = document.getElementById('propLabelMultiline');
         const parent = found.parent;
         const list = found.list;
         propertiesPanel.classList.remove('hidden');
@@ -106,7 +107,17 @@
         }
 
         propId.textContent = el.id;
-        propLabel.value = el.label;
+        if (el.type === 'textblock' && propLabelMultiline) {
+            propLabel.classList.add('hidden');
+            propLabelMultiline.classList.remove('hidden');
+            propLabelMultiline.value = el.label || '';
+        } else if (propLabelMultiline) {
+            propLabel.classList.remove('hidden');
+            propLabelMultiline.classList.add('hidden');
+            propLabel.value = el.label;
+        } else {
+            propLabel.value = el.label;
+        }
 
         propPlaceholder.value = el.placeholder || '';
         propPlaceholderGroup.classList.remove('hidden');
@@ -254,13 +265,16 @@
          * คืออะไร: ซ่อนตัวเลือกที่ไม่เกี่ยวข้องกับ heading
          * ทำไม: heading เป็นแค่ข้อความแสดง ไม่มี placeholder, required, options ฯลฯ
          */
-        if (el.type === 'heading') {
+        if (el.type === 'heading' || el.type === 'textblock') {
             propRequired.checked = false;                   // ไม่ต้องบังคับตอบ
             propRequired.disabled = true;                   // ปิดการแก้ไข
             optionsGroup.classList.add('hidden');           // ไม่มีตัวเลือก
             ratingGroup.classList.add('hidden');            // ไม่มีคะแนน
             sliderGroup.classList.add('hidden');            // ไม่มีแถบเลื่อน
             imageUploadGroup.classList.add('hidden');       // ไม่มีรูปภาพ
+        }
+        if (el.type === 'textblock') {
+            propPlaceholderGroup.classList.add('hidden');
         }
 
         /*
@@ -454,6 +468,20 @@
             propId.textContent = el.id;
         }
     });
+
+    const propLabelMultiline = document.getElementById('propLabelMultiline');
+    if (propLabelMultiline) {
+        propLabelMultiline.addEventListener('input', (e) => {
+            const found = findElementRecursiveWithParent(selectedId) || { el: findElementRecursive(selectedId) };
+            const el = found ? found.el : null;
+            if (el) {
+                el.label = e.target.value;
+                markDirty();
+                render();
+                propId.textContent = el.id;
+            }
+        });
+    }
 
     // เมื่อเปลี่ยน Placeholder (ข้อความแนะนำ)
     propPlaceholder.addEventListener('input', (e) => {

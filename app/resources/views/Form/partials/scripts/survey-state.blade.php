@@ -392,6 +392,7 @@
     const propertiesPanel = document.getElementById('propertiesPanel'); // แผงคุณสมบัติ (ขวา)
     const noSelection = document.getElementById('noSelection');     // ข้อความ "ยังไม่ได้เลือกคำถาม"
     const addQuestionBtn = document.getElementById('addQuestionBtn'); // ปุ่มเพิ่มคำถาม
+    const addTextBlockBtn = document.getElementById('addTextBlockBtn');
     const addPageBtn = document.getElementById('addPageBtn');       // ปุ่มเพิ่มหน้า
     const nextBtn = document.getElementById('nextBtn');             // ปุ่มถัดไป
     const zoomInBtn = document.getElementById('zoomInBtn');         // ปุ่มซูมเข้า
@@ -479,6 +480,17 @@
     if (addQuestionBtn) {
         addQuestionBtn.addEventListener('click', () => {
             addElement('heading');
+            setTimeout(() => {
+                dropZone.lastElementChild.scrollIntoView({
+                    behavior: 'smooth'
+                });
+            }, 100);
+        });
+    }
+
+    if (addTextBlockBtn) {
+        addTextBlockBtn.addEventListener('click', () => {
+            addElement('textblock');
             setTimeout(() => {
                 dropZone.lastElementChild.scrollIntoView({
                     behavior: 'smooth'

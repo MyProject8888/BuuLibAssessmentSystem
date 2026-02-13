@@ -129,6 +129,12 @@
                 <i data-lucide="align-left" class="w-5 h-5 text-blue-600 group-hover:scale-110 transition"></i>
                 <span class="text-gray-700 font-medium">Long Text</span>
             </div>
+
+            <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"
+                draggable="true" data-type="textblock">
+                <i data-lucide="align-left" class="w-5 h-5 text-green-600 group-hover:scale-110 transition"></i>
+                <span class="text-gray-700 font-medium">Text (ข้อความเฉยๆ)</span>
+            </div>
             
             {{-- Display-only image - รูปภาพแสดงอย่างเดียว (ไอคอนสีเขียว = ไม่ใช่คำถาม) --}}
             <div class="draggable-item flex items-center gap-4 px-6 py-4 hover:bg-blue-50 border-b border-gray-50 transition group"

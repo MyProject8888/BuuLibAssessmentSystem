@@ -63,6 +63,10 @@
             el.label = '';
             el.isHeading = true;  // ทำเครื่องหมายว่าเป็น heading
         }
+        if (type === 'textblock') {
+            el.label = '';
+            el.displayOnly = true;
+        }
         if (type === 'textarea') el.label = '';           // ช่องพิมพ์หลายบรรทัด
         if (type === 'rating') {                          // คะแนน (rating)
             el.label = '';
@@ -141,6 +145,10 @@
         if (type === 'heading') {
             el.label = '';
             el.isHeading = true;
+        }
+        if (type === 'textblock') {
+            el.label = '';
+            el.displayOnly = true;
         }
         if (type === 'textarea') el.label = '';
         if (type === 'rating') {
@@ -284,6 +292,19 @@
                 content += `<div class="pl-0 pointer-events-auto opacity-100">` +
                     (el.placeholder ? `<p class="text-sm text-gray-500 mt-2 break-words whitespace-pre-line [overflow-wrap:anywhere]">${formatMultiline(el.placeholder)}</p>` : '') +
                     `</div>`;
+            } else if (el.type === 'textblock') {
+                content += `
+            <div class="flex justify-between items-start mb-2">
+              <div class="flex items-start gap-3 min-w-0 flex-1">
+                <div class="text-gray-700 text-base leading-relaxed flex-1 min-w-0 break-words whitespace-pre-wrap [overflow-wrap:anywhere] textblock-edit" contenteditable="true" data-id="${el.id}">${el.label ? formatMultiline(el.label) : '<span class="text-gray-400 italic">ข้อความ</span>'}</div>
+              </div>
+              <div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition flex gap-2 items-center">
+                <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="moveCard('${el.id}','up', event)">&#9650;</button>
+                <button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Down" onclick="moveCard('${el.id}','down', event)">&#9660;</button>
+                <button class="p-1 hover:bg-red-50 rounded text-red-500" onclick="deleteElement('${el.id}', event)" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          `;
             } else if (el.type === 'paneldynamic') {
                 content += `
             <div class="flex justify-between items-start mb-4">
@@ -312,7 +333,7 @@
                     content += `<div class="space-y-2">`;
                     content += (el.templateElements || []).map((c, ci) => {
                         const childIndex = (el.templateElements || []).slice(0, ci + 1).filter(x => !x
-                            .isHeading).length;
+                            .isHeading && !x.displayOnly).length;
                         const disp = `${displayIndex}.${childIndex}`;
                         if (c.type === 'paneldynamic') return renderPanelHTML(c, disp, el.id);
                         return renderChildPreview(c, disp, el.id);
@@ -322,7 +343,7 @@
                 }
                 // drop zone ของ panel: รองรับทั้งการย้าย card และการเพิ่ม child ใหม่จาก toolbox
                 content +=
-                    `<div class="mt-3 p-3 border-dashed border-2 border-gray-100 rounded text-center text-sm text-gray-500" data-panel-drop="${el.id}" ondragover="event.preventDefault(); this.classList.add('ring-2','ring-blue-300');" ondragleave="this.classList.remove('ring-2','ring-blue-300');" ondrop="(function(ev){ ev.preventDefault(); ev.stopPropagation(); this.classList.remove('ring-2','ring-blue-300'); const moved = ev.dataTransfer.getData('move-card'); if (moved) { moveCardToPanel(moved, '${el.id}'); return } const type = ev.dataTransfer.getData('type'); if (type) addChildElement('${el.id}', type); }).call(this,event)">ลากเครื่องมือจากกล่องเครื่องมือมาวางที่นี่ เพื่อเพิ่มเป็นคำถามย่อยในชุด</div>`;
+                    `<div class="mt-3 p-3 border-dashed border-2 border-gray-100 rounded text-center text-sm text-gray-500" data-panel-drop="${el.id}" ondragover="event.preventDefault(); this.classList.add('ring-2','ring-blue-300');" ondragleave="this.classList.remove('ring-2','ring-blue-300');" ondrop="(function(ev){ ev.preventDefault(); ev.stopPropagation(); this.classList.remove('ring-2','ring-blue-300'); const moved = ev.dataTransfer.getData('move-card'); if (moved) { moveCardToPanel(moved, '${el.id}'); return; } const type = ev.dataTransfer.getData('type'); if (type) addChildElement('${el.id}', type); }).call(this,event)">ลากเครื่องมือจากกล่องเครื่องมือมาวางที่นี่ เพื่อเพิ่มเป็นคำถามย่อยในชุด</div>`;
                 content += `</div>`;
 
                 // ใส่ HTML ของ panel ลงใน DOM
@@ -501,6 +522,54 @@
                         const id = headingNode.dataset.id;
                         const s = state.elements.find(x => x.id === id);
                         if (s) s.label = headingNode.textContent.trim();
+                        render();
+                        selectElement(el.id);
+                    });
+                }
+            }
+
+            if (el.type === 'textblock') {
+                const textNode = div.querySelector('.textblock-edit');
+                if (textNode) {
+                    textNode.addEventListener('keydown', (ev) => {
+                        if (ev.key !== 'Enter') return;
+                        if (ev.shiftKey) {
+                            ev.preventDefault();
+                            let inserted = false;
+                            try {
+                                inserted = !!document.execCommand('insertLineBreak');
+                                if (!inserted) inserted = !!document.execCommand('insertHTML', false, '<br>');
+                            } catch (e) {}
+                            if (!inserted) {
+                                const sel = window.getSelection ? window.getSelection() : null;
+                                if (!sel || sel.rangeCount === 0) return;
+                                const range = sel.getRangeAt(0);
+                                const br = document.createElement('br');
+                                range.deleteContents();
+                                range.insertNode(br);
+                                range.setStartAfter(br);
+                                range.setEndAfter(br);
+                                sel.removeAllRanges();
+                                sel.addRange(range);
+                            }
+                            return;
+                        }
+                        ev.preventDefault();
+                        textNode.blur();
+                    });
+
+                    textNode.addEventListener('input', () => {
+                        const id = textNode.dataset.id;
+                        const s = state.elements.find(x => x.id === id);
+                        if (s) s.label = (textNode.innerText || '').trim();
+                        if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
+                        if (typeof updatePreviewAndJson === 'function') updatePreviewAndJson();
+                    });
+
+                    textNode.addEventListener('blur', () => {
+                        const id = textNode.dataset.id;
+                        const s = state.elements.find(x => x.id === id);
+                        if (s) s.label = (textNode.innerText || '').trim();
                         render();
                         selectElement(el.id);
                     });

@@ -32,7 +32,7 @@
  */
 --}}
 <script>
-    const markDirty = () => { if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty(); };
+    function markDirty() { if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty(); }
     /*
      * ===========================================================================================
      * ส่วนที่ 1: ฟังก์ชันจัดการ Child Element
@@ -63,6 +63,10 @@
         if (type === 'heading') {
             child.label = '';
             child.isHeading = true;
+        }
+        if (type === 'textblock') {
+            child.label = '';
+            child.displayOnly = true;
         }
         if (type === 'textarea') child.label = '';
         if (type === 'rating') {

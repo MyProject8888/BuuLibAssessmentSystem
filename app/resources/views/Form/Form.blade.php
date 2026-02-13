@@ -34,8 +34,11 @@
 <style>
 {{-- Container หลักของฟอร์ม - จำกัดความสูงไม่ให้เกินหน้าจอ --}}
 .Form {
-    max-height: calc(100vh - 4rem);
+    max-height: calc(100vh - 5rem);
+    max-height: calc(100dvh - 5rem);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 /* Ensure the centered wrapper and the survey card use full available height
@@ -74,12 +77,20 @@
 .radio-option,
 .checkbox-option {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.75rem;
     padding: 0.75rem;
     cursor: pointer;
     border-radius: 0.5rem;
     transition: background-color 0.2s;
+}
+
+.radio-option span,
+.checkbox-option span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 {{-- Hover effect - เปลี่ยนสีพื้นหลังเมื่อเอาเมาส์ชี้ --}}
@@ -98,6 +109,7 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    margin-top: 0.125rem;
 }
 
 {{-- Radio เมื่อถูกเลือก - แสดงจุดสีน้ำเงินตรงกลาง --}}
@@ -123,6 +135,7 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    margin-top: 0.125rem;
 }
 
 {{-- Checkbox เมื่อถูกเลือก - แสดงเครื่องหมายถูก --}}
@@ -142,8 +155,6 @@
      ส่วนที่ 4: Styles สำหรับ Rating (ปุ่มให้คะแนน 1-5)
      =========================================================================================== --}}
 .rating-button {
-    width: 3rem;
-    height: 3rem;
     border-radius: 50%;
     border: 2px solid #d1d5db;
     display: flex;
@@ -152,6 +163,8 @@
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
 }
 
 {{-- Hover - เมื่อเอาเมาส์ชี้ --}}

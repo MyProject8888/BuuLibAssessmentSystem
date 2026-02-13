@@ -46,15 +46,25 @@
             height: auto;
         }
 
-        @media (max-width: 767px) {
-            .survey-image-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-            }
+        .survey-image-grid,
+        .image-picker-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 0.75rem;
+            width: 100%;
+        }
 
+        @media (min-width: 640px) {
+            .survey-image-grid,
             .image-picker-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+                grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .survey-image-grid,
+            .image-picker-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             }
         }
 
@@ -223,11 +233,13 @@
         }
 
         #surveyFooter {
-            position: static;
+            position: sticky;
+            bottom: 0;
+            z-index: 20;
             padding-bottom: 1rem;
-        }
-
-        #surveyFooter {
+            background-color: rgba(249, 250, 251, 0.95);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
             padding-bottom: calc(constant(safe-area-inset-bottom) + 1rem);
         }
@@ -266,7 +278,7 @@
             animation: shakeError 0.4s ease-in-out;
         }
     </style>
-    <div class="max-w-3xl mx-auto py-4 sm:py-8 px-4 ">
+    <div class="max-w-3xl lg:max-w-4xl mx-auto py-4 sm:py-8 px-4">
         <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell">
             {{-- แถบสีน้ำเงินด้านบน - เป็นเอกลักษณ์ของแบบสอบถาม --}}
             <div class="h-2 bg-blue-600 w-full"></div>
@@ -896,14 +908,8 @@
                 const wStyle = el.imageWidth ? `max-width:100%; width:${el.imageWidth}px;` : 'max-width:100%; width:100%;'; 
                 const hStyle = el.imageHeight ? `height:${el.imageHeight}px;` : 'height:auto;';
                 const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
-                
-                // Grid columns for display images
-                let gridColsClass = 'grid-cols-1';
-                if (el.imageCols && el.options.length > 1) {
-                    gridColsClass = `grid-cols-${el.imageCols}`;
-                }
-                
-                html += `<div class="survey-image-grid grid ${gridColsClass} gap-2">`;
+
+                html += `<div class="survey-image-grid">`;
                 el.options.forEach(src => {
                     html += `<img src="${src}" alt="" class="rounded border ${fitClass}" style="${wStyle} ${hStyle}">`;
                 });
@@ -962,7 +968,7 @@
                 (el.options || []).forEach((opt, i) => {
                     html += `<div class="radio-option" onclick="selectRadio('${el.id}', ${i})">
                         <div class="radio-circle" data-radio="${el.id}-${i}"></div>
-                        <span class="text-gray-700">${opt}</span>
+                        <span class="text-gray-700 break-words whitespace-normal [overflow-wrap:anywhere]">${opt}</span>
                         <input type="radio" name="${el.id}" value="${opt}" class="hidden" ${el.required ? 'required' : ''}>
                     </div>`;
                 });
@@ -974,7 +980,7 @@
                 (el.options || []).forEach((opt, i) => {
                     html += `<div class="checkbox-option" onclick="toggleCheckbox('${el.id}', ${i})">
                         <div class="checkbox-square" data-checkbox="${el.id}-${i}"></div>
-                        <span class="text-gray-700">${opt}</span>
+                        <span class="text-gray-700 break-words whitespace-normal [overflow-wrap:anywhere]">${opt}</span>
                         <input type="checkbox" name="${el.id}[]" value="${opt}" class="hidden">
                     </div>`;
                 });
@@ -1059,12 +1065,6 @@
                     const hStyle = el.imageHeight ? `height:${el.imageHeight}px;` : '';
                     const containerStyle = wStyle + hStyle;
                     
-                    // Grid columns - default 2 on mobile, 3 on desktop
-                    let gridColsClass = 'grid-cols-2 md:grid-cols-3';
-                    if (el.imageCols) {
-                        gridColsClass = `grid-cols-${el.imageCols}`;
-                    }
-                    
                     // Aspect ratio: use only if no width AND no height specified
                     let aspectClass = (!el.imageWidth && !el.imageHeight) ? 'aspect-video' : '';
                     
@@ -1073,7 +1073,7 @@
                     
                     const fitClass = el.imageFit ? `object-${el.imageFit}` : 'object-cover';
 
-                    html += `<div class="image-picker-grid grid ${gridColsClass} gap-4">`;
+                    html += `<div class="image-picker-grid">`;
                     el.options.forEach((src, i) => {
                         html += `<div class="image-option cursor-pointer border-2 border-transparent hover:border-blue-200 rounded-lg overflow-hidden transition-all ${aspectClass}" onclick="selectImage('${el.id}', ${i})" data-image="${el.id}-${i}" style="${containerStyle}">
                             <img src="${src}" alt="Option ${i + 1}" class="w-full ${imgHeightClass} ${fitClass}">
@@ -1089,7 +1089,7 @@
                 (el.options || []).forEach((opt, i) => {
                     html += `<div class="ranking-item" draggable="true" data-rank-id="${i}">
                         <i data-lucide="grip-vertical" class="w-4 h-4 text-gray-400"></i>
-                        <span class="text-gray-700 flex-1">${opt}</span>
+                        <span class="text-gray-700 flex-1 min-w-0 break-words whitespace-normal [overflow-wrap:anywhere]">${opt}</span>
                     </div>`;
                 });
                 html += `</div>

@@ -1,7 +1,12 @@
 <!-- table -->
-<div class="overflow-x-auto overflow-y-auto rounded-lg h-[80vh] md:max-h-125">
-    <table class="w-full text-sm text-gray-800 h-full">
-        <thead class="text-base text-gray-900 uppercase bg-[#FFD700] border-b border-black sticky top-0 z-10">
+<style>
+    .bg-parimary {
+        background-color: var(--color-primary);
+    }
+</style>
+<div class="overflow-x-auto overflow-y-auto rounded-lg max-h-96 md:max-h-125">
+    <table class="w-full text-sm text-gray-800">
+        <thead class="text-base text-gray-900 uppercase bg-parimary border-b border-black sticky top-0 z-10">
             <tr>
                 <th class="px-6 py-4 text-center whitespace-nowrap">ลำดับ</th>
                 <th class="px-6 py-4 text-center whitespace-nowrap">แบบประเมิน</th>

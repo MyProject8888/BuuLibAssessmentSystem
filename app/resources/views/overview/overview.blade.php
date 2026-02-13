@@ -2,8 +2,17 @@
 @section('title', 'ภาพรวม')
 
 @section('content')
+    <style>
+        .bg-button {
+            background-color: var(--color-primary);
+        }
+
+        .bg-button:hover {
+            background-color: var(--color-soft-yellow);
+        }
+    </style>
     <div class="mb-4 mt-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-blue-900 p-2 rounded-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-brand p-2 rounded-lg">
 
             {{-- 1. Search Box --}}
             <div class="search-container w-full sm:w-auto sm:flex-1 sm:max-w-md">
@@ -29,7 +38,7 @@
                 <div class="relative flex-1 sm:flex-none min-w-32.5">
                     <div class="relative w-full sm:w-auto">
                         <input id="dateFilter" datepicker datepicker-autohide datepicker-format="yyyy-mm-dd" type="text"
-                            class="bg-[#FFD700] hover:bg-yellow-500 text-gray-900 text-sm rounded-lg block w-full pe-10 p-2.5 placeholder-gray-700 h-10"
+                            class="bg-button hover:bg-yellow-500 text-gray-900 text-sm rounded-lg block w-full pe-10 p-2.5 placeholder-gray-700 h-10"
                             placeholder="เลือกวันที่" value="{{ request('date') }}" autocomplete="off">
 
                         <div class="absolute inset-y-0 end-0 flex items-center pe-3 pointer-events-none">
@@ -45,7 +54,7 @@
                 {{-- 3. Status Dropdown --}}
                 <div class="relative flex-1 sm:flex-none">
                     <button id="dropdownBtn" data-dropdown-toggle="Dropdown"
-                        class="bg-[#FFD700] hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 text-center flex items-center justify-between w-full cursor-pointer min-w-27.5 h-10"
+                        class="bg-button hover:bg-yellow-500 text-black font-medium rounded-lg text-xs sm:text-sm px-3 text-center flex items-center justify-between w-full cursor-pointer min-w-27.5 h-10"
                         type="button">
                         <span id="dropdownLabel" class="truncate mr-2">ทั้งหมด</span>
                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 10 6">

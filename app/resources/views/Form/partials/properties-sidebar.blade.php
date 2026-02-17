@@ -28,7 +28,7 @@
 --}}
 
 {{-- แถบคุณสมบัติด้านขวา (Properties Sidebar) --}}
-<aside id="propertiesSidebar" class="w-80 bg-white border-l border-gray-200 flex-col shrink-0 shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.1)] z-20 hidden lg:flex fixed lg:static inset-y-0 right-0 top-20 lg:top-auto h-[calc(100vh-5rem)] lg:h-auto">
+<aside id="propertiesSidebar" class="w-80 bg-white border-l border-gray-200 flex-col shrink-0 shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.1)] z-20 hidden lg:flex fixed lg:static inset-y-0 right-0 top-32 lg:top-auto h-[calc(100vh-8rem)] lg:h-auto">
     {{-- ===========================================================================================
          ส่วนที่ 1: Tab Header - หัวแถบ
          ===========================================================================================

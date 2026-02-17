@@ -1423,12 +1423,41 @@ class SurveyController extends Controller
     }
 
 
-    public function cloneForm(Request $request, $uuid){// หาแบบประเมินต้นฉบับ$originalForm = Form::where('Form_uuid', $uuid)->firstOrFail();
-    // ดึง JSON ของแบบประเมิน (มีคำถามและ choices ทั้งหมด)$formJson = $originalForm->Form_json;
-    // สร้างแบบประเมินใหม่$newForm = Form::create(['Form_name' => $originalForm->Form_name . ' (สำเนา)','Form_status' => 0, // draft status'Form_limit' => $originalForm->Form_limit,'Form_start_date' => null, // ไม่คัดลอกวันที่'Form_end_date' => null,'Form_create_at' => now(),'User_id' => Auth::id(), // ผู้ใช้ปัจจุบันเป็นเจ้าของ'Form_json' => $formJson,'course' => $originalForm->course,]);
-    // คัดลอกการผูกบทบาท (roles) จากแบบประเมินต้นฉบับ$roleIds = $originalForm->roles()->pluck('Role.Role_id')->toArray();
-    if (!empty($roleIds)) {$newForm->roles()->sync($roleIds);}
-    // Log การโคลนLog::info('Form cloned', ['original_uuid' => $uuid,'new_uuid' => $newForm->Form_uuid,'user_id' => Auth::id()]);
-    // ส่งไปหน้าแก้ไขแบบประเมินใหม่
-    return redirect()->route('Form.edit', $newForm->Form_uuid)->with('success', 'โคลนแบบประเมินสำเร็จ');}
+    public function cloneForm(Request $request, $uuid)
+    {
+        // หาแบบประเมินต้นฉบับ
+        $originalForm = Form::where('Form_uuid', $uuid)->firstOrFail();
+        
+        // ดึง JSON ของแบบประเมิน (มีคำถามและ choices ทั้งหมด)
+        $formJson = $originalForm->Form_json;
+        
+        // สร้างแบบประเมินใหม่
+        $newForm = Form::create([
+            'Form_name' => '[ร่าง] ' . $originalForm->Form_name . ' (สำเนา)',
+            'Form_status' => 3, // draft status
+            'Form_limit' => $originalForm->Form_limit,
+            'Form_start_date' => null, // ไม่คัดลอกวันที่
+            'Form_end_date' => null,
+            'Form_create_at' => now(),
+            'User_id' => Auth::id(), // ผู้ใช้ปัจจุบันเป็นเจ้าของ
+            'Form_json' => $formJson,
+            'course' => $originalForm->course,
+        ]);
+        
+        // คัดลอกการผูกบทบาท (roles) จากแบบประเมินต้นฉบับ
+        $roleIds = $originalForm->roles()->pluck('Role.Role_id')->toArray();
+        if (!empty($roleIds)) {
+            $newForm->roles()->sync($roleIds);
+        }
+        
+        // Log การโคลน
+        Log::info('Form cloned', [
+            'original_uuid' => $uuid,
+            'new_uuid' => $newForm->Form_uuid,
+            'user_id' => Auth::id()
+        ]);
+        
+        // ส่งไปหน้าแก้ไขแบบประเมินใหม่
+        return redirect()->route('Form.edit', $newForm->Form_uuid)->with('success', 'โคลนแบบประเมินสำเร็จ');
+    }
 }

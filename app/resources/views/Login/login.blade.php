@@ -9,7 +9,7 @@
             color: var(--color-third);
         }
     </style>
-    <div class="bg-soft h-screen flex flex-col md:flex-row">
+    <div class="bg-soft flex flex-col h-[calc(100vh-5rem)] md:flex-row">
 
         <div class="flex-1 flex flex-col justify-center md:grid md:grid-cols-2">
             <div class="relative hidden md:block ">
@@ -23,12 +23,16 @@
             </div>
 
             <div class="flex flex-col items-center justify-center p-8">
-                <div class="md:hidden flex items-center justify-center gap-6 py-10">
-                    <h1 class="text-2xl font-bold   uppercase tracking-wide">
-                        ระบบจัดการแบบประเมิน
-                    </h1>
+                <div class="md:hidden flex items-center justify-center">
+                    <img src="{{ asset('asset/images/RMlogo_buu_library2.png') }}" alt="BUU Logo"
+                        class="h-20 w-auto drop-shadow-md">
                 </div>
-                <div class="w-full max-w-md space-y-8">
+                <div class="md:hidden flex items-center justify-center gap-6 py-10">
+                    <h2 class="text-2xl font-bold uppercase tracking-wide">
+                        ระบบจัดการแบบประเมิน
+                    </h2>
+                </div>
+                <div class="w-full max-w-4xl space-y-8">
                     <form class="space-y-6" action="{{ route('login') }}" method="POST">
                         @csrf
                         <div class="relative">
@@ -56,6 +60,23 @@
                             <input type="password" autocomplete="on" id="password" name="password"
                                 class="bg-gray-200 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full ps-10 p-4 placeholder-gray-500"
                                 placeholder="password" required>
+                            <div class="absolute inset-y-0 end-0 flex items-center pe-3.5 cursor-pointer"
+                                onclick="togglePassword()">
+                                <svg id="open-eye" class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true"
+                                    xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none"
+                                    viewBox="0 0 24 24">
+                                    <path stroke="currentColor" stroke-width="2"
+                                        d="M21 12c0 1.2-4.03 6-9 6s-9-4.8-9-6c0-1.2 4.03-6 9-6s9 4.8 9 6Z" />
+                                    <path stroke="currentColor" stroke-width="2" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                </svg>
+                                <svg id="close-eye" class="w-6 h-6 text-gray-800 dark:text-white hidden" aria-hidden="true"
+                                    xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none"
+                                    viewBox="0 0 24 24">
+                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M3.933 13.909A4.357 4.357 0 0 1 3 12c0-1 4-6 9-6m7.6 3.8A5.068 5.068 0 0 1 21 12c0 1-3 6-9 6-.314 0-.62-.014-.918-.04M5 19 19 5m-4 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                </svg>
+                            </div>
                         </div>
                         <!-- validation errors -->
                         @if ($errors->any())
@@ -98,4 +119,22 @@
             </div>
         </div>
     </div>
+
+    <script>
+        function togglePassword() {
+            const input = document.getElementById("password");
+            const eyeOpen = document.getElementById("open-eye");
+            const eyeClosed = document.getElementById("close-eye");
+
+            if (input.type === "password") {
+                input.type = "text";
+                eyeOpen.classList.add("hidden");
+                eyeClosed.classList.remove("hidden");
+            } else {
+                input.type = "password";
+                eyeClosed.classList.add("hidden");
+                eyeOpen.classList.remove("hidden");
+            }
+        }
+    </script>
 @endsection

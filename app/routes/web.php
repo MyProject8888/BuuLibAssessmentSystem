@@ -82,6 +82,7 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         // ทำไม: เส้นทางเหล่านี้เป็นส่วนจัดการภายใน จึงอยู่ภายใต้ middleware ของผู้ดูแล
         Route::prefix('Form')->group(function () {
             Route::get('/', [SurveyController::class, 'list'])->name('Form.list');
+            Route::get('/status-counts', [SurveyController::class, 'statusCounts'])->name('Form.statusCounts');
             Route::match(['get', 'post'], '/Design', [SurveyController::class, 'create'])->name('Form.create');
             // Save survey payload (called from builder JS)
             Route::post('/save', [SurveyController::class, 'store'])->name('Form.save');
@@ -91,6 +92,7 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
             // Backwards-compatible endpoint used by some older frontend bundles
             Route::post('/save-survey', [SurveyController::class, 'store']);
             // หมายเหตุ: การดู/ส่งแบบสอบถามสำหรับผู้ใช้ทั่วไป (guests) ถูกย้ายออกไปยัง public routes
+             Route::post('/{uuid}/clone', [SurveyController::class, 'cloneForm'])->name('Form.clone');
         });
 
         // Subdashboard สำหรับฟอร์มเฉพาะ (analytics)
@@ -111,6 +113,7 @@ Route::get('/alert/{uuid?}', [SurveyController::class, 'rolealert'])->name('role
 // Public routes for taking and submitting forms (allow guests when form has no role restriction)
 Route::get('/Form/{uuid}', [SurveyController::class, 'take'])->name('Form.take');
 Route::post('/Form/{uuid}/submit', [SurveyController::class, 'submit'])->name('Form.submit');
+Route::get('/Form/{uuid}/status', [SurveyController::class, 'status'])->name('Form.status');
 // File upload for respondents
 Route::post('/form/upload-file', [SurveyController::class, 'uploadFile'])->name('form.upload-file');
 

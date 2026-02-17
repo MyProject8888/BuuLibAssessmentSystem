@@ -306,3 +306,27 @@
 @section('content')
 @include('Form._preview')
 @endsection
+
+@push('scripts')
+<script>
+(function(){
+    const formUuid = '{{ isset($formModel) ? ($formModel->Form_uuid) : '' }}';
+    if (!formUuid) return;
+    async function check() {
+        try {
+            const res = await fetch(`/Form/${formUuid}/status`, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.status !== 'active') {
+                window.location.href = `/Form/${formUuid}/accept`;
+            }
+        } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', function(){
+        if (!document.hidden) check();
+    });
+    check();
+    setInterval(check, 5000);
+})();
+</script>
+@endpush

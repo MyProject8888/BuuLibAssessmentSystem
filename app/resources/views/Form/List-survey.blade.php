@@ -185,13 +185,13 @@
             $draftCount = 0;
         }
         @endphp
-        <div>ทั้งหมด : {{ $total }} รายการ</div>
+        <div>ทั้งหมด : <span id="count-total">{{ $total }}</span> รายการ</div>
 
         {{-- แสดงจำนวนแต่ละสถานะ --}}
         <div class="status-grid inline-grid grid-cols-3 gap-4">
-            <div><span class="dot small green"></span>ใช้งาน ({{ $activeCount }})</div>
-            <div><span class="dot small orange"></span>รอดำเนินการ ({{ $pendingCount + $draftCount }})</div>
-            <div><span class="dot small red"></span>ไม่ใช้งาน ({{ $inactiveCount }})</div>
+            <div><span class="dot small green"></span>ใช้งาน (<span id="count-active">{{ $activeCount }}</span>)</div>
+            <div><span class="dot small orange"></span>รอดำเนินการ (<span id="count-pending">{{ $pendingCount + $draftCount }}</span>)</div>
+            <div><span class="dot small red"></span>ไม่ใช้งาน (<span id="count-inactive">{{ $inactiveCount }}</span>)</div>
             <!-- <div><i data-lucide="pencil" class="w-3 h-3 text-orange-500 inline"></i> แบบร่าง ({{ $draftCount }})</div> -->
         </div>
 
@@ -249,7 +249,7 @@
         $limit = $survey->limit ?? $survey->Form_limit ?? '-';
         $owner = optional($survey->owner)->name ?? $survey->owner_name ?? $survey->created_by ?? '-';
         @endphp
-        <div class="survey-card {{ $class }}">
+        <div class="survey-card {{ $class }}" data-form-id="{{ $survey->id }}" data-form-uuid="{{ $survey->Form_uuid }}" data-limit="{{ $limit }}" data-status="{{ $status }}">
             {{-- ลิงก์ไปหน้า dashboard ของแบบสอบถามนั้น --}}
             <a href="{{ route('Form.subdashboard', $survey->id) }}" class="card-link block text-inherit no-underline">
                 @if($status === 'draft')
@@ -269,7 +269,7 @@
                     </div>
                     <div class="card-row">
                         <div class="label">จำนวนผู้ร่วม / จำกัด</div>
-                        <div class="value">{{ $participants }} / {{ $limit }}</div>
+                        <div class="value participants-value">{{ $participants }} / {{ $limit }}</div>
                     </div>
                     <div class="card-row">
                         <div class="label">สร้างโดย</div>
@@ -425,6 +425,107 @@
         });
     })();
 
+</script>
+
+<script>
+    (function(){
+        if (window.__surveyListPolling) return;
+        window.__surveyListPolling = true;
+        function setTextIfChanged(el, val) {
+            if (!el) return;
+            const s = String(val);
+            if (el.textContent !== s) el.textContent = s;
+        }
+        function updateCounts() {
+            const cards = Array.from(document.querySelectorAll('.survey-card'));
+            let active = 0, pending = 0, inactive = 0;
+            cards.forEach(c => {
+                const st = c.getAttribute('data-status');
+                if (st === 'active') active++;
+                else if (st === 'inactive') inactive++;
+                else pending++;
+            });
+            const ca = document.getElementById('count-active');
+            const cp = document.getElementById('count-pending');
+            const ci = document.getElementById('count-inactive');
+            setTextIfChanged(ca, active);
+            setTextIfChanged(cp, pending);
+            setTextIfChanged(ci, inactive);
+        }
+        async function fetchResponses() {
+            try {
+                const res = await fetch('/dashboard/form-responses', { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                document.querySelectorAll('.survey-card').forEach(card => {
+                    const id = card.getAttribute('data-form-id');
+                    if (!id) return;
+                    const count = data[id] ?? null;
+                    if (count !== null) {
+                        const limit = card.getAttribute('data-limit') ?? '';
+                        const v = card.querySelector('.participants-value');
+                        const newText = String(count) + ' / ' + String(limit);
+                        if (v && v.textContent !== newText) v.textContent = newText;
+                    }
+                });
+            } catch (e) {}
+        }
+        async function fetchStatuses() {
+            const cards = Array.from(document.querySelectorAll('.survey-card'));
+            const tasks = cards.map(async card => {
+                const uuid = card.getAttribute('data-form-uuid');
+                if (!uuid) return;
+                try {
+                    const res = await fetch(`/Form/${uuid}/status`, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+                    if (!res.ok) return;
+                    const d = await res.json();
+                    const status = String(d.status || 'inactive');
+                    const cls = ['status-green','status-orange','status-red'];
+                    cls.forEach(k => card.classList.remove(k));
+                    if (status === 'active') card.classList.add('status-green');
+                    else if (status === 'inactive') card.classList.add('status-red');
+                    else card.classList.add('status-orange');
+                    card.setAttribute('data-status', status);
+                    const dot = card.querySelector('.status-dot');
+                    if (dot) dot.setAttribute('title', status);
+                } catch (e) {}
+            });
+            await Promise.all(tasks);
+        }
+        async function fetchSummary() {
+            try {
+                const toRelative = function(u) {
+                    try {
+                        const parsed = new URL(u, window.location.origin);
+                        return parsed.pathname + (parsed.search || '') + (parsed.hash || '');
+                    } catch (err) { return u; }
+                };
+                const current = new URL(window.location.href);
+                const params = new URLSearchParams(current.search);
+                params.delete('page'); // ไม่ต้องใช้ page ตอนสรุป
+                const url = toRelative('/Form/status-counts' + (params.toString() ? ('?' + params.toString()) : ''));
+                const res = await fetch(url, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+                if (!res.ok) return;
+                const j = await res.json();
+                const ca = document.getElementById('count-active');
+                const cp = document.getElementById('count-pending');
+                const ci = document.getElementById('count-inactive');
+                const ct = document.getElementById('count-total');
+                if (typeof j.total !== 'undefined') setTextIfChanged(ct, j.total);
+                if (typeof j.active !== 'undefined') setTextIfChanged(ca, j.active);
+                if (typeof j.pending !== 'undefined') setTextIfChanged(cp, (j.pending || 0) + (j.draft || 0));
+                if (typeof j.inactive !== 'undefined') setTextIfChanged(ci, j.inactive);
+            } catch (e) {}
+        }
+        async function tick() {
+            await Promise.all([fetchStatuses(), fetchResponses(), fetchSummary()]);
+        }
+        document.addEventListener('visibilitychange', function(){
+            if (!document.hidden) tick();
+        });
+        tick();
+        setInterval(tick, 7000);
+    })();
 </script>
 
 {{-- Share Dialog Component --}}

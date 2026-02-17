@@ -1040,6 +1040,125 @@ class SurveyController extends Controller
         return view('Form.AlertPage.Alert', ['variant' => 'role', 'form' => $form]);
     }
 
+    public function status(Request $request, $uuid)
+    {
+        $this->initRequestContext($request, $uuid);
+        $form = $this->currentForm ?: Form::where('Form_uuid', $uuid)->firstOrFail();
+        try {
+            $meta = $this->ensureFormStatusUpToDate($form);
+        } catch (\Exception $e) {
+            $meta = [
+                'participantsCount' => null,
+                'limit' => intval($form->Form_limit ?? 0),
+                'closedByLimit' => false,
+                'closedByTime' => false,
+            ];
+        }
+        $statusNum = intval($form->Form_status ?? 0);
+        $statusStr = 'inactive';
+        if ($statusNum === 1) $statusStr = 'active';
+        elseif ($statusNum === 2) $statusStr = 'pending';
+        elseif ($statusNum === 3) $statusStr = 'draft';
+        $nowLocal = Carbon::now('Asia/Bangkok');
+        $startIso = null;
+        $endIso = null;
+        if (!empty($form->Form_start_date)) {
+            try {
+                $raw = $form->getAttributes()['Form_start_date'] ?? $form->Form_start_date;
+                $startIso = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok')->toIso8601String();
+            } catch (\Exception $e) {
+                $startIso = null;
+            }
+        }
+        if (!empty($form->Form_end_date)) {
+            try {
+                $raw = $form->getAttributes()['Form_end_date'] ?? $form->Form_end_date;
+                $endIso = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok')->toIso8601String();
+            } catch (\Exception $e) {
+                $endIso = null;
+            }
+        }
+        $reason = null;
+        if ($statusNum !== 1) {
+            if (!empty($meta['closedByTime'])) {
+                $reason = 'time_closed';
+            } elseif (!empty($meta['closedByLimit'])) {
+                $reason = 'limit_closed';
+            } else {
+                $notStarted = false;
+                if ($startIso) {
+                    try {
+                        $startDt = Carbon::parse($startIso, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                        $notStarted = $startDt->gt($nowLocal);
+                    } catch (\Exception $e) {
+                        $notStarted = false;
+                    }
+                }
+                $reason = $notStarted ? 'not_started' : 'manual';
+            }
+        }
+        return response()->json([
+            'status' => $statusStr,
+            'status_num' => $statusNum,
+            'reason' => $reason,
+            'start' => $startIso,
+            'end' => $endIso,
+            'now' => $nowLocal->toIso8601String(),
+            'limit' => intval($form->Form_limit ?? 0),
+            'participants' => $meta['participantsCount'] ?? null,
+        ]);
+    }
+
+    public function statusCounts(Request $request)
+    {
+        $this->initRequestContext($request);
+        try {
+            $query = Form::query()->with('user');
+            $filter = $request->query('filter');
+            if ($filter === 'mine' && Auth::check()) {
+                $query->where('User_id', Auth::user()->User_id);
+            }
+            $search = trim((string) $request->query('q', ''));
+            if ($search !== '') {
+                $term = '%' . str_replace('%', '\\%', $search) . '%';
+                $query->where(function ($q) use ($term) {
+                    $q->where('Form_name', 'like', $term)
+                      ->orWhereHas('user', function ($uq) use ($term) {
+                          $uq->where('User_name', 'like', $term);
+                      });
+                });
+            }
+            $statusFilter = $request->query('status');
+            if ($statusFilter) {
+                $sf = strtolower($statusFilter);
+                if ($sf === 'active') {
+                    $query->where('Form_status', 1);
+                } elseif ($sf === 'pending') {
+                    $query->where('Form_status', 2);
+                } elseif ($sf === 'draft') {
+                    $query->where('Form_status', 3);
+                } elseif ($sf === 'inactive') {
+                    $query->whereNotIn('Form_status', [1, 2, 3]);
+                }
+            }
+            $stats = $query->select([])->selectRaw('
+                count(*) as total,
+                sum(case when Form_status = 1 then 1 else 0 end) as active,
+                sum(case when Form_status = 2 then 1 else 0 end) as pending,
+                sum(case when Form_status = 3 then 1 else 0 end) as draft,
+                sum(case when Form_status != 1 and Form_status != 2 and Form_status != 3 then 1 else 0 end) as inactive
+            ')->first();
+            return response()->json([
+                'total' => intval($stats->total ?? 0),
+                'active' => intval($stats->active ?? 0),
+                'pending' => intval($stats->pending ?? 0),
+                'draft' => intval($stats->draft ?? 0),
+                'inactive' => intval($stats->inactive ?? 0),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['error' => true, 'message' => $e->getMessage()], 500);
+        }
+    }
     /**
      * แสดงหน้าแก้ไขแบบประเมิน (reuse builder view)
      */
@@ -1302,4 +1421,14 @@ class SurveyController extends Controller
 
         return response()->json(['error' => 'No file uploaded'], 400);
     }
+
+
+    public function cloneForm(Request $request, $uuid){// หาแบบประเมินต้นฉบับ$originalForm = Form::where('Form_uuid', $uuid)->firstOrFail();
+    // ดึง JSON ของแบบประเมิน (มีคำถามและ choices ทั้งหมด)$formJson = $originalForm->Form_json;
+    // สร้างแบบประเมินใหม่$newForm = Form::create(['Form_name' => $originalForm->Form_name . ' (สำเนา)','Form_status' => 0, // draft status'Form_limit' => $originalForm->Form_limit,'Form_start_date' => null, // ไม่คัดลอกวันที่'Form_end_date' => null,'Form_create_at' => now(),'User_id' => Auth::id(), // ผู้ใช้ปัจจุบันเป็นเจ้าของ'Form_json' => $formJson,'course' => $originalForm->course,]);
+    // คัดลอกการผูกบทบาท (roles) จากแบบประเมินต้นฉบับ$roleIds = $originalForm->roles()->pluck('Role.Role_id')->toArray();
+    if (!empty($roleIds)) {$newForm->roles()->sync($roleIds);}
+    // Log การโคลนLog::info('Form cloned', ['original_uuid' => $uuid,'new_uuid' => $newForm->Form_uuid,'user_id' => Auth::id()]);
+    // ส่งไปหน้าแก้ไขแบบประเมินใหม่
+    return redirect()->route('Form.edit', $newForm->Form_uuid)->with('success', 'โคลนแบบประเมินสำเร็จ');}
 }

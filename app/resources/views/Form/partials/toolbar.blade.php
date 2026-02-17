@@ -21,7 +21,7 @@
 --}}
 
 {{-- Toolbar / Sub-header - แถบเครื่องมือด้านบน --}}
-<div class="bg-white border-b border-gray-200 h-12 flex items-center justify-between px-1 sm:px-4 shrink-0 z-10 overflow-x-auto">
+<div id="builderToolbar" class="bg-white border-b border-gray-200 h-12 flex items-center justify-between px-1 sm:px-4 shrink-0 z-30 overflow-x-auto">
     <div class="flex items-center h-full">
         
         {{-- ปุ่มเปิด Toolbox (แสดงเฉพาะมือถือ) --}}

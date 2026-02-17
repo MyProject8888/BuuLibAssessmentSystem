@@ -73,6 +73,34 @@
         const togglePropertiesBtn = document.getElementById('togglePropertiesBtn'); // ปุ่มเปิด/ปิดแถบขวา
         const fabToolbox = document.getElementById('fabToolbox');       // ปุ่มลอย (FAB) แถบซ้าย
         const fabProperties = document.getElementById('fabProperties'); // ปุ่มลอย (FAB) แถบขวา
+        const headerEl = document.querySelector('header');
+        const toolbarEl = document.getElementById('builderToolbar');
+        const dropZone = document.getElementById('dropZone');
+
+        function updateSidebarOffsets() {
+            const headerH = headerEl ? headerEl.offsetHeight : 0;
+            const toolbarH = toolbarEl ? toolbarEl.offsetHeight : 0;
+            const topPx = headerH + toolbarH;
+            if (window.innerWidth < 1024) {
+                if (toolboxSidebar) {
+                    toolboxSidebar.style.top = topPx + 'px';
+                    toolboxSidebar.style.height = `calc(100vh - ${topPx}px)`;
+                }
+                if (propertiesSidebar) {
+                    propertiesSidebar.style.top = topPx + 'px';
+                    propertiesSidebar.style.height = `calc(100vh - ${topPx}px)`;
+                }
+            } else {
+                if (toolboxSidebar) {
+                    toolboxSidebar.style.top = '';
+                    toolboxSidebar.style.height = '';
+                }
+                if (propertiesSidebar) {
+                    propertiesSidebar.style.top = '';
+                    propertiesSidebar.style.height = '';
+                }
+            }
+        }
 
         /**
          * เปิดแถบเครื่องมือซ้าย (Toolbox)
@@ -89,6 +117,7 @@
                 propertiesSidebar.classList.add('hidden');
                 propertiesSidebar.classList.remove('flex');
             }
+            updateSidebarOffsets();
         }
 
         /**
@@ -106,6 +135,7 @@
                 toolboxSidebar.classList.add('hidden');
                 toolboxSidebar.classList.remove('flex');
             }
+            updateSidebarOffsets();
         }
 
         // ปุ่ม Toggle แถบซ้าย - กดเปิด/ปิดสลับกัน
@@ -157,12 +187,6 @@
             }
         };
 
-        /**
-         * ปิด Sidebar เมื่อกดที่อื่นบนมือถือ
-         * - ตรวจสอบว่ากดที่ไหน
-         * - ถ้าไม่ได้กดใน Sidebar หรือปุ่มเปิด ให้ปิด Sidebar
-         * - เพื่อประสบการณ์การใช้งานที่ดีบนมือถือ
-         */
         document.addEventListener('click', (e) => {
             // ถ้าหน้าจอใหญ่กว่า 1024px (desktop) ไม่ต้องทำอะไร
             if (window.innerWidth >= 1024) return;
@@ -174,18 +198,21 @@
             const clickedPropertiesBtn = togglePropertiesBtn?.contains(e.target);
             const clickedFabToolbox = fabToolbox?.contains(e.target);
             const clickedFabProperties = fabProperties?.contains(e.target);
+            const clickedCanvas = dropZone?.contains(e.target);
 
             // ถ้าไม่ได้กดใน Toolbox หรือปุ่มเปิด Toolbox ให้ปิดแถบซ้าย
-            if (!clickedToolbox && !clickedToolboxBtn && !clickedFabToolbox && toolboxSidebar && !toolboxSidebar.classList.contains('hidden')) {
+            if (!clickedToolbox && !clickedToolboxBtn && !clickedFabToolbox && !clickedCanvas && toolboxSidebar && !toolboxSidebar.classList.contains('hidden')) {
                 toolboxSidebar.classList.add('hidden');
                 toolboxSidebar.classList.remove('flex');
             }
             // ถ้าไม่ได้กดใน Properties หรือปุ่มเปิด Properties ให้ปิดแถบขวา
-            if (!clickedProperties && !clickedPropertiesBtn && !clickedFabProperties && propertiesSidebar && !propertiesSidebar.classList.contains('hidden') && window.innerWidth < 1024) {
+            if (!clickedProperties && !clickedPropertiesBtn && !clickedFabProperties && !clickedCanvas && propertiesSidebar && !propertiesSidebar.classList.contains('hidden') && window.innerWidth < 1024) {
                 propertiesSidebar.classList.add('hidden');
                 propertiesSidebar.classList.remove('flex');
             }
         });
+        window.addEventListener('resize', updateSidebarOffsets);
+        updateSidebarOffsets();
     })();  // IIFE - ทำงานทันทีเมื่อโหลด และไม่เปิดเผยตัวแปรภายในสู่ภายนอก
 
     /**

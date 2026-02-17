@@ -317,7 +317,14 @@
         // ดึง HTML ใหม่มาแทนที่ (AJAX)
         async function fetchAndReplace(url, replaceUrl = true) {
             try {
-                const res = await fetch(url, {
+                const toRelative = function(u) {
+                    try {
+                        const parsed = new URL(u, window.location.origin);
+                        return parsed.pathname + (parsed.search || '') + (parsed.hash || '');
+                    } catch (err) { return u; }
+                };
+                const safeUrl = toRelative(url);
+                const res = await fetch(safeUrl, {
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest'
                     }
@@ -346,7 +353,7 @@
                 if (typeof window.recreateLucide === 'function') window.recreateLucide();
 
                 // อัพเดต URL ใน address bar (ไม่ reload หน้า)
-                if (replaceUrl) history.replaceState(null, '', url);
+                if (replaceUrl) history.replaceState(null, '', safeUrl);
             } catch (e) {
                 console.error('AJAX fetch failed', e);
             }
@@ -381,10 +388,10 @@
             if (!a) return;
             e.preventDefault();
             const href = a.getAttribute('href');
-            if (href) fetchAndReplace(href, true);
+            if (href) fetchAndReplace((function(u){ try { const p=new URL(u, window.location.origin); return p.pathname + (p.search || '') + (p.hash || ''); } catch(e){ return u; } })(href), true);
             // อัพเดตค่าในช่องค้นหาจาก URL ใหม่
             try {
-                const u = new URL(href, window.location.origin);
+                const u = new URL((function(u){ try { const p=new URL(u, window.location.origin); return p.pathname + (p.search || '') + (p.hash || ''); } catch(e){ return u; } })(href), window.location.origin);
                 const q = u.searchParams.get('q') || '';
                 if (input) input.value = q;
             } catch (err) {}

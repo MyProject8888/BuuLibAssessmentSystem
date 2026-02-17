@@ -13,36 +13,78 @@
     <div class="space-y-6 pr-2" id="subdashboard-container" style="max-height: calc(100vh - 140px); height: calc(100vh - 140px); overflow-y: auto;">
         
         {{-- Header Section --}}
-        <div class="rounded-lg p-6 flex flex-col md:flex-row items-center justify-between text-gray-900 shadow-md mb-6 border border-black"
+        <div class="rounded-lg p-6 flex items-center justify-between text-gray-900 shadow-md mb-6 border border-black relative"
             style="background-color: var(--color-third);">
-            <div>
-                <h2 class="text-xl font-bold text-white">{{ $surveyName ?? 'ชื่อแบบประเมิน' }}</h2>
-            </div>
-            <div class="flex space-x-2 mt-4 md:mt-0">
+            
+            {{-- ปุ่มกลับ (ซ้าย) --}}
+            <div class="flex-shrink-0">
                 <a href="{{ route('Form.list') }}"
-                    class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
-                    style="background-color: var(--color-primary);">กลับ</a>
-                <a href="{{ isset($formUuid) ? route('Form.users', $formUuid) : route('user.form') }}"
-                    class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"
+                    class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 transition-colors inline-flex items-center gap-2"
                     style="background-color: var(--color-primary);">
-                    <i data-lucide="user" class="w-4 h-4 mr-1"></i> ผู้ทำ
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    กลับ
                 </a>
-                @if($canEdit && $editUrl)
-                    <a href="{{ $editUrl }}"
-                        class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"
-                        style="background-color: var(--color-primary);">
-                        <i data-lucide="pencil" class="w-4 h-4 mr-1"></i> แก้ไข
+            </div>
+
+            {{-- ชื่อแบบประเมิน (กลาง) --}}
+            <div class="absolute left-1/2 transform -translate-x-1/2">
+                <h2 class="text-xl font-bold text-white text-center whitespace-nowrap">{{ $surveyName ?? 'ชื่อแบบประเมิน' }}</h2>
+            </div>
+
+            {{-- Kebab Menu (ขวา) --}}
+            <div class="flex-shrink-0 relative">
+                <button id="kebabMenuBtn" type="button"
+                    class="p-2 rounded-lg border border-gray-300 hover:bg-gray-100 transition-colors focus:outline-none"
+                    style="background-color: var(--color-primary);"
+                    aria-label="เมนูเพิ่มเติม">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-gray-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                    </svg>
+                </button>
+                
+                {{-- Dropdown Menu --}}
+                <div id="kebabDropdown" class="hidden absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+                    <a href="{{ isset($formUuid) ? route('Form.users', $formUuid) : route('user.form') }}"
+                        class="flex items-center gap-3 px-4 py-2 text-gray-900 hover:bg-gray-100 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        <span class="font-medium">ผู้ทำ</span>
                     </a>
-                @else
-                    <button id="editDeniedBtn"
-                        class="px-4 py-2 border border-gray-300 rounded-lg font-semibold hover:bg-gray-100 flex items-center transition-colors"
-                        style="background-color: var(--color-primary);"
-                        data-current-role="{{ $currentUserRole }}" 
-                        data-owner-role="{{ $formOwnerRole }}" 
-                        data-locked-by-responses="{{ $lockedByResponses ? 'true' : 'false' }}">
-                        <i data-lucide="pencil" class="w-4 h-4 mr-1"></i> แก้ไข
-                    </button>
-                @endif
+                    @if($canEdit && $editUrl)
+                        <a href="{{ $editUrl }}"
+                            class="flex items-center gap-3 px-4 py-2 text-gray-900 hover:bg-gray-100 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                            <span class="font-medium">แก้ไข</span>
+                        </a>
+                    @else
+                        <button id="editDeniedBtn" type="button"
+                            class="flex items-center gap-3 px-4 py-2 text-gray-900 hover:bg-gray-100 transition-colors w-full text-left"
+                            data-current-role="{{ $currentUserRole }}" 
+                            data-owner-role="{{ $formOwnerRole }}" 
+                            data-locked-by-responses="{{ $lockedByResponses ? 'true' : 'false' }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                            <span class="font-medium">แก้ไข</span>
+                        </button>
+                    @endif
+                    {{-- โคลนแบบประเมิน --}}
+                    <form id="cloneForm" action="{{ isset($formUuid) ? route('Form.clone', $formUuid) : '#' }}" method="POST" class="m-0">
+                        @csrf
+                        <button type="submit"
+                            class="flex items-center gap-3 px-4 py-2 text-gray-900 hover:bg-gray-100 transition-colors w-full text-left">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            <span class="font-medium">โคลนแบบประเมิน</span>
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
 
@@ -125,6 +167,31 @@
             lucide.createIcons();
         } else if (typeof window.recreateLucide === 'function') {
             window.recreateLucide();
+        }
+
+        // Kebab Menu Toggle
+        const kebabBtn = document.getElementById('kebabMenuBtn');
+        const kebabDropdown = document.getElementById('kebabDropdown');
+        
+        if (kebabBtn && kebabDropdown) {
+            kebabBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                kebabDropdown.classList.toggle('hidden');
+            });
+            
+            // Close dropdown when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!kebabBtn.contains(e.target) && !kebabDropdown.contains(e.target)) {
+                    kebabDropdown.classList.add('hidden');
+                }
+            });
+            
+            // Close dropdown on Escape key
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    kebabDropdown.classList.add('hidden');
+                }
+            });
         }
     });
 </script>

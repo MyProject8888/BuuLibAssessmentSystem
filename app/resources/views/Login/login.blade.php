@@ -1,65 +1,89 @@
 @extends('Layouts.HeadLayout')
 @section('content')
+    <style>
+        .bg-soft {
+            background-color: var(--color-secondary);
+        }
 
-<div class="bg-gray-50 h-screen flex flex-col md:flex-row">
+        .text-blue {
+            color: var(--color-third);
+        }
+    </style>
+    <div class="bg-soft h-screen flex flex-col md:flex-row">
 
-    <div class="flex-1 grid md:grid-cols-2">
-        <div class="relative hidden md:block bg-gray-200">
-            <img src="{{ asset('asset/images/bg-login.png') }}" alt="Library Background" class="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-multiply">
+        <div class="flex-1 flex flex-col justify-center md:grid md:grid-cols-2">
+            <div class="relative hidden md:block ">
+                <img src="{{ asset('asset/images/bg-login.png') }}" alt="Library Background"
+                    class="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-multiply">
 
-            <div class="absolute inset-0 flex flex-col items-center justify-center">
-                <img src="{{ asset('asset/images/RMlogo_buu_library2.png') }}" alt="BUU Logo" class="h-24 w-auto drop-shadow-md">
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <img src="{{ asset('asset/images/RMlogo_buu_library2.png') }}" alt="BUU Logo"
+                        class="h-24 w-auto drop-shadow-md">
+                </div>
             </div>
-        </div>
 
-        <div class="flex items-center justify-center p-8">
-            <div class="w-full max-w-md space-y-8">
-
-                <form class="space-y-6" action="{{ route('login') }}" method="POST">
-                    @csrf
-                    <div class="relative">
-                        <div class="absolute inset-y-0 start-0 flex items-center ps-3.5 pointer-events-none">
-                            <svg class="text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
-                                <path stroke="currentColor" stroke-width="2" d="M7 17v1a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1a3 3 0 0 0-3-3h-4a3 3 0 0 0-3 3Zm8-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                            </svg>
+            <div class="flex flex-col items-center justify-center p-8">
+                <div class="md:hidden flex items-center justify-center gap-6 py-10">
+                    <h1 class="text-2xl font-bold   uppercase tracking-wide">
+                        ระบบจัดการแบบประเมิน
+                    </h1>
+                </div>
+                <div class="w-full max-w-md space-y-8">
+                    <form class="space-y-6" action="{{ route('login') }}" method="POST">
+                        @csrf
+                        <div class="relative">
+                            <div class="absolute inset-y-0 start-0 flex items-center ps-3.5 pointer-events-none">
+                                <svg class="text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                                    width="24" height="24" fill="none" viewBox="0 0 24 24">
+                                    <path stroke="currentColor" stroke-width="2"
+                                        d="M7 17v1a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1a3 3 0 0 0-3-3h-4a3 3 0 0 0-3 3Zm8-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                </svg>
+                            </div>
+                            <input type="text" id="username" name="username"
+                                class="bg-gray-200 border border-gray-300 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full ps-10 p-4 placeholder-gray-500"
+                                placeholder="username" required>
                         </div>
-                        <input type="text" id="username" name="username" class="bg-gray-200 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full ps-10 p-4 placeholder-gray-500" placeholder="username" required>
-                    </div>
 
-                    <div class="relative">
-                        <div class="absolute inset-y-0 start-0 flex items-center ps-3.5 pointer-events-none">
-                            <svg class="text-gray-500" width="24" height="24" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
-                                <path fill-rule="evenodd" d="M8 10V7a4 4 0 1 1 8 0v3h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h1Zm2-3a2 2 0 1 1 4 0v3h-4V7Zm2 6a1 1 0 0 1 1 1v3a1 1 0 1 1-2 0v-3a1 1 0 0 1 1-1Z" clip-rule="evenodd" />
-                            </svg>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 start-0 flex items-center ps-3.5 pointer-events-none">
+                                <svg class="text-gray-500" width="24" height="24" aria-hidden="true"
+                                    xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                                    <path fill-rule="evenodd"
+                                        d="M8 10V7a4 4 0 1 1 8 0v3h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h1Zm2-3a2 2 0 1 1 4 0v3h-4V7Zm2 6a1 1 0 0 1 1 1v3a1 1 0 1 1-2 0v-3a1 1 0 0 1 1-1Z"
+                                        clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <input type="password" autocomplete="on" id="password" name="password"
+                                class="bg-gray-200 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full ps-10 p-4 placeholder-gray-500"
+                                placeholder="password" required>
                         </div>
-                        <input type="password" autocomplete="on" id="password" name="password" class="bg-gray-200 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full ps-10 p-4 placeholder-gray-500" placeholder="password" required>
-                    </div>
-                    <!-- validation errors -->
-                    @if ($errors->any())
-                    <ul class="px-4 py-2 bg-red-100">
-                        @foreach ($errors->all() as $error)
-                        <li class="my-2 text-red-500">{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                    @endif
+                        <!-- validation errors -->
+                        @if ($errors->any())
+                            <ul class="px-4 py-2 bg-red-100">
+                                @foreach ($errors->all() as $error)
+                                    <li class="my-2 text-red-500">{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
 
-                    @if (session('error'))
-                    <div class="bg-red-100  px-4 py-2">
-                        <div class="my-2 text-red-500">{{ session('error') }}</div>
-                    </div>
-                    @endif
+                        @if (session('error'))
+                            <div class="bg-red-100  px-4 py-2">
+                                <div class="my-2 text-red-500">{{ session('error') }}</div>
+                            </div>
+                        @endif
 
-                    <div class="flex justify-center">
-                        <button type="submit" class="text-blue-900 bg-white hover:bg-gray-100 border border-blue-900 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-2xl text-base px-10 py-2.5 text-center shadow-sm w-40 cursor-pointer">
-                            เข้าสู่ระบบ
-                        </button>
-                    </div>
+                        <div class="flex justify-center">
+                            <button type="submit"
+                                class="text-blue bg-white hover:bg-gray-100 border border-blue-900 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-2xl text-base px-10 py-2.5 text-center shadow-sm w-40 cursor-pointer">
+                                เข้าสู่ระบบ
+                            </button>
+                        </div>
 
-                    {{-- <div class="relative flex py-2 items-center">
+                        {{-- <div class="relative flex py-2 items-center">
                         <div class="grow border-t border-gray-200"></div>
                     </div> --}}
 
-                    {{-- <a href="{{ route('auth.google.redirect') }}"
+                        {{-- <a href="{{ route('auth.google.redirect') }}"
                     class="flex items-center justify-center w-full px-4 py-3 text-gray-700 transition-colors duration-200 transform bg-white border border-gray-300 rounded-lg hover:bg-gray-50 shadow-sm gap-2">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
                         <path d="M23.5257 12.2857C23.5257 11.3143 23.4381 10.7333 23.1619 9.87619H12.2571V14.1619H18.781C18.619 15.5333 17.6571 17.3333 15.7524 18.6667L15.7445 18.7779L19.2312 21.4674L19.4731 21.4921C21.6248 19.5174 22.8667 16.6127 22.8667 12.9274L23.5257 12.2857Z" fill="#4285F4" />
@@ -69,9 +93,9 @@
                     </svg>
                     Login with Google
                     </a> --}}
-                </form>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
-</div>
 @endsection

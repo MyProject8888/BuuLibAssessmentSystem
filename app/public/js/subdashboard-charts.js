@@ -174,12 +174,18 @@ function initBarChart(graphUrl) {
         if (barTotalEl) barTotalEl.textContent = total.toLocaleString();
         if (barTypeEl) barTypeEl.textContent = 'ประเภท: Ranking (เรียงลำดับ)';
 
+        // สร้าง series data แบบ {x: label, y: value} เพื่อให้แกนซ้ายแสดงชื่อคำตอบ
+        const seriesData = labels.map((label, i) => ({
+            x: label,
+            y: data[i] || 0
+        }));
+
         const options = {
             chart: {
                 type: 'bar', height: '100%', toolbar: { show: false }, fontFamily: 'inherit',
                 animations: { enabled: true, easing: 'easeinout', speed: 500 }
             },
-            series: [{ name: 'ค่าเฉลี่ยลำดับ', data: data }],
+            series: [{ name: 'คะแนนรวม', data: seriesData }],
             colors: barColors.slice(0, labels.length),
             plotOptions: {
                 bar: { 
@@ -197,17 +203,19 @@ function initBarChart(graphUrl) {
             },
             legend: { show: false },
             xaxis: {
-                labels: { style: { fontSize: '12px', colors: '#6B7280' }, formatter: val => Math.floor(val) },
+                labels: { style: { fontSize: '12px', colors: '#6B7280' }, formatter: val => Number(val).toFixed(2) },
                 axisBorder: { show: false }, axisTicks: { show: false }
             },
             yaxis: {
-                categories: labels,
-                labels: { style: { fontSize: '12px', colors: '#6B7280' } }
+                labels: { 
+                    style: { fontSize: '12px', colors: '#6B7280' },
+                    maxWidth: 150
+                }
             },
             grid: { borderColor: '#E5E7EB', strokeDashArray: 4, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
             tooltip: {
                 enabled: true,
-                y: { formatter: val => { const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0; return val + ' คำตอบ (' + pct + '%)'; } }
+                y: { formatter: val => { const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0; return val + ' คะแนน (' + pct + '%)'; } }
             },
             states: { hover: { filter: { type: 'darken', value: 0.9 } } }
         };
@@ -243,12 +251,30 @@ function initBarChart(graphUrl) {
 
                     const targetId = questionId || (rankingQuestions[0] ? rankingQuestions[0].id : null);
 
+                    // helper: ใช้ options ของคำถาม ranking เป็นชื่อ category (คำตอบที่ผู้สร้างกำหนด)
+                    const buildRankingLabels = (chartObj) => {
+                        const meta = rankingQuestions.find(q => q.id === targetId);
+                        if (!meta || !Array.isArray(meta.options) || meta.options.length === 0) {
+                            return chartObj?.labels || [];
+                        }
+                        return meta.options.map(opt => {
+                            if (typeof opt === 'object' && opt !== null) {
+                                return opt.text || opt.label || opt.value || '';
+                            }
+                            return String(opt);
+                        }).filter(Boolean);
+                    };
+
                     if (targetId && json.chart && json.chart.questionId === targetId) {
-                        renderBarChart(json.chart.labels || [], json.chart.data || [], 'ranking');
+                        const labels = buildRankingLabels(json.chart);
+                        renderBarChart(labels, json.chart.data || [], 'ranking');
                     } else if (targetId) {
                         fetch(graphUrl + '?questionId=' + encodeURIComponent(targetId), { credentials: 'same-origin' })
                             .then(r => r.json())
-                            .then(d => renderBarChart(d.chart?.labels || [], d.chart?.data || [], 'ranking'));
+                            .then(d => {
+                                const labels = buildRankingLabels(d.chart);
+                                renderBarChart(labels, d.chart?.data || [], 'ranking');
+                            });
                     } else {
                         renderBarChart([], [], '');
                     }

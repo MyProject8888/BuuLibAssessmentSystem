@@ -75,6 +75,7 @@ class ResponsesExport implements FromArray, WithHeadings
         $headings = array_merge(['Response_id', 'Submitted_at', 'guest_identifier'], array_map(fn($q) => $q['label'] ?? $q['id'], $questions));
 
         $rows = [];
+        $runningIndex = 1; // ลำดับคำตอบภายในแบบประเมินนี้ (เริ่มที่ 1)
 
         // helper: find values from decoded answers that match question keys
         // Handles paneldynamic keys like "panelId_0_questionId" by checking if key ends with or contains questionId
@@ -124,7 +125,9 @@ class ResponsesExport implements FromArray, WithHeadings
                 $submitted = $resp->Time ? (string)$resp->Time : '';
             }
 
-            $row = [$resp->Response_id, $submitted, $resp->guest_identifier ?? ''];
+            // ใช้ลำดับรันภายในไฟล์ export แทน Response_id จากตาราง
+            // เพื่อลดความสับสน และให้เริ่มนับใหม่ทุกแบบประเมิน
+            $row = [$runningIndex, $submitted, $resp->guest_identifier ?? ''];
 
             foreach ($questions as $q) {
                 // Try to find the answer by multiple possible keys (name, id, originalId)
@@ -178,6 +181,7 @@ class ResponsesExport implements FromArray, WithHeadings
             }
 
             $rows[] = $row;
+            $runningIndex++;
         }
 
         // Prepend headings as required by FromArray consumers? For FromArray we only return data rows. Headings implemented separately.

@@ -184,6 +184,7 @@ class SubDBGraphController extends Controller
                 // Process all found values
                 foreach ($foundValues as $val) {
                     // Ranking answers are stored as JSON string of ordered labels (e.g. ["Dog","Cat","Bunny"])
+                    // Or may be stored as array of numeric indices (e.g. [1,2,3] or ["1","2","3"])
                     // Decode them back to array so we can count each label correctly
                     if ($questionType === 'ranking') {
                         if (is_string($val) && $val !== '' && $val !== '[]') {
@@ -192,18 +193,65 @@ class SubDBGraphController extends Controller
                                 $val = $decodedRank;
                             }
                         }
+                        // Hotfix: Map numeric indices to actual option labels from form definition
+                        // คำตอบอาจเก็บเป็นตัวเลข (1,2,3) หรือ index (0,1,2) ให้ map กลับไปเป็นชื่อ option จริง
+                        if (is_array($val) && !empty($labels)) {
+                            $mappedVal = [];
+                            foreach ($val as $v) {
+                                $vStr = (string)$v;
+                                // ถ้าเป็นตัวเลขและไม่ตรงกับ labels ที่มีอยู่ ให้ลอง map
+                                if (is_numeric($vStr) && !in_array($vStr, $labels, true)) {
+                                    $idx = intval($vStr);
+                                    // Try 1-based index first (common: option 1, 2, 3)
+                                    if ($idx >= 1 && $idx <= count($labels)) {
+                                        $mappedVal[] = $labels[$idx - 1];
+                                    }
+                                    // Try 0-based index
+                                    elseif ($idx >= 0 && $idx < count($labels)) {
+                                        $mappedVal[] = $labels[$idx];
+                                    } else {
+                                        // ใช้ค่าเดิมถ้า map ไม่ได้
+                                        $mappedVal[] = $vStr;
+                                    }
+                                } else {
+                                    // ไม่ใช่ตัวเลข หรือตัวเลขที่ตรงกับ labels อยู่แล้ว
+                                    $mappedVal[] = $vStr;
+                                }
+                            }
+                            $val = $mappedVal;
+                        }
                     }
 
                     // normalize values: arrays (checkbox/multiselect/ranking), single values
                     if (is_array($val)) {
-                        foreach ($val as $v) {
-                            $vStr = (string)$v;
-                            // Apply boolean mapping if applicable
-                            if (!empty($booleanMap) && isset($booleanMap[$vStr])) {
-                                $vStr = $booleanMap[$vStr];
+                        // สำหรับ Ranking: คำนวณคะแนนตามลำดับ
+                        // อันดับ 1 (index 0) = 1 คะแนน
+                        // อันดับ 2 (index 1) = 1/2 = 0.5 คะแนน
+                        // อันดับ n = 1/n คะแนน
+                        if ($questionType === 'ranking') {
+                            foreach ($val as $position => $v) {
+                                $vStr = (string)$v;
+                                // คำนวณคะแนน: อันดับ 1 = 1, อันดับ 2 = 0.5, อันดับ 3 = 0.33...
+                                $rank = $position + 1; // position เริ่มที่ 0 แต่ rank เริ่มที่ 1
+                                $score = 1 / $rank;
+                                
+                                if (array_key_exists($vStr, $counts)) {
+                                    $counts[$vStr] += $score;
+                                } else {
+                                    $counts[$vStr] = $score;
+                                }
                             }
-                            if (array_key_exists($vStr, $counts)) $counts[$vStr]++;
-                            else $counts[$vStr] = ($counts[$vStr] ?? 0) + 1;
+                        } else {
+                            // สำหรับ checkbox/multiselect: นับจำนวนครั้งปกติ
+                            foreach ($val as $v) {
+                                $vStr = (string)$v;
+                                // Apply boolean mapping if applicable
+                                if (!empty($booleanMap) && isset($booleanMap[$vStr])) {
+                                    $vStr = $booleanMap[$vStr];
+                                }
+                                if (array_key_exists($vStr, $counts)) $counts[$vStr]++;
+                                else $counts[$vStr] = ($counts[$vStr] ?? 0) + 1;
+                            }
                         }
                     } else {
                         $vStr = (string)$val;
@@ -217,8 +265,16 @@ class SubDBGraphController extends Controller
                 }
             }
 
-            // If no predefined labels (e.g., freeform), derive labels from observed keys
-            if (empty($labels)) {
+            // Ranking: ใช้ key จากคำตอบจริง (หลัง map ถ้ามี) เป็น labels โดยตรง
+            // เพื่อให้ชื่อ item ที่ผู้สร้างแบบประเมินกำหนดมาแสดงเป็นชื่อแกนกราฟ
+            if ($questionType === 'ranking') {
+                // ปัดทศนิยมให้ 2 ตำแหน่งเพื่อความสวยงาม
+                foreach ($counts as $k => $v) {
+                    $counts[$k] = round($v, 2);
+                }
+                $labels = array_keys($counts);
+            } elseif (empty($labels)) {
+                // If no predefined labels (e.g., freeform), derive labels from observed keys
                 $labels = array_keys($counts);
             }
 

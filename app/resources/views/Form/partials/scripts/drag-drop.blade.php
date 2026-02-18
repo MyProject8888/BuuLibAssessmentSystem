@@ -123,6 +123,42 @@
         }
         return cards.length;
     }
+    
+    // สร้าง/อัปเดตเส้นบอกตำแหน่งแทรก (Insert Indicator)
+    window.ensureInsertIndicator = function() {
+        let ind = document.getElementById('insertIndicator');
+        if (!ind) {
+            ind = document.createElement('div');
+            ind.id = 'insertIndicator';
+            ind.style.height = '3px';
+            ind.style.background = '#2563eb'; // blue-600
+            ind.style.borderRadius = '2px';
+            ind.style.margin = '6px 0';
+            ind.style.opacity = '0.9';
+        }
+        return ind;
+    }
+    window.placeInsertIndicatorAt = function(index) {
+        const ind = window.ensureInsertIndicator();
+        const cards = Array.from(dropZone.querySelectorAll('.canvas-element'));
+        const currentParent = ind.parentElement;
+        const targetBefore = cards[index] || null;
+        if (targetBefore) {
+            if (currentParent !== dropZone || ind.nextSibling !== targetBefore) {
+                dropZone.insertBefore(ind, targetBefore);
+            }
+        } else {
+            if (currentParent !== dropZone || ind !== dropZone.lastElementChild) {
+                dropZone.appendChild(ind);
+            }
+        }
+        window.__insertIndex = index;
+    }
+    window.clearInsertIndicator = function() {
+        const ind = document.getElementById('insertIndicator');
+        if (ind && ind.parentElement) ind.parentElement.removeChild(ind);
+        window.__insertIndex = undefined;
+    }
 
     /*
      * ส่วน 2.1: Drag Over - ลากผ่าน dropZone
@@ -135,6 +171,7 @@
         // เก็บตำแหน่งแทรกไว้ใน dataset
         const idx = getDropIndexFromEvent(e);
         dropZone.dataset.insertIndex = String(idx);
+        placeInsertIndicatorAt(idx);
     });
 
     /*
@@ -147,6 +184,7 @@
         if (!dropZone.contains(e.relatedTarget)) {
             dropZone.classList.remove('bg-blue-50/50');
             delete dropZone.dataset.insertIndex;
+            clearInsertIndicator();
         }
     });
 
@@ -164,6 +202,7 @@
         dropZone.classList.remove('bg-blue-50/50');
         const insertAt = typeof dropZone.dataset.insertIndex !== 'undefined' ? parseInt(dropZone.dataset.insertIndex, 10) : undefined;
         delete dropZone.dataset.insertIndex;
+        clearInsertIndicator();
 
         const movedId = e.dataTransfer.getData('move-card');
         if (movedId) {

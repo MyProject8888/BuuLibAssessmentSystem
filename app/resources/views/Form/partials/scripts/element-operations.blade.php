@@ -251,6 +251,14 @@
             div.addEventListener('dragover', (ev) => {
                 ev.preventDefault();
                 div.classList.add('drop-over');
+                const rect = div.getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+                const before = ev.clientY < midY;
+                if (typeof window.placeInsertIndicatorAt === 'function') {
+                    const targetIndex = before ? index : (index + 1);
+                    window.placeInsertIndicatorAt(targetIndex);
+                    dropZone.dataset.insertIndex = String(targetIndex);
+                }
             });
             div.addEventListener('dragleave', () => {
                 div.classList.remove('drop-over');
@@ -258,14 +266,18 @@
             div.addEventListener('drop', (ev) => {
                 ev.preventDefault();
                 div.classList.remove('drop-over');
+                if (typeof window.clearInsertIndicator === 'function') window.clearInsertIndicator();
                 const movedId = ev.dataTransfer.getData('move-card');
                 if (!movedId) return;
                 const from = state.elements.findIndex(x => x.id === movedId);
                 const to = state.elements.findIndex(x => x.id === el.id);
                 if (from === -1 || to === -1 || from === to) return;
                 const item = state.elements.splice(from, 1)[0];
-                let insertAt = to;
-                if (from < to) insertAt = to - 1;
+                const rect = div.getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+                const before = ev.clientY < midY;
+                let insertAt = before ? to : (to + 1);
+                if (from < insertAt) insertAt = insertAt - 1;
                 if (insertAt < 0) insertAt = 0;
                 state.elements.splice(insertAt, 0, item);
                 if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();

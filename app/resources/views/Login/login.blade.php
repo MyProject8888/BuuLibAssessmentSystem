@@ -32,7 +32,7 @@
                         ระบบจัดการแบบประเมิน
                     </h2>
                 </div>
-                <div class="w-full max-w-4xl space-y-8">
+                <div class="w-full max-w-md space-y-8">
                     <form class="space-y-6" action="{{ route('login') }}" method="POST">
                         @csrf
                         <div class="relative">

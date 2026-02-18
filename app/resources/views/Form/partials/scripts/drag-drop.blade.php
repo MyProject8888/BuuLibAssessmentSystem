@@ -114,7 +114,7 @@
      * วิธีการ: เทียบตำแหน่ง Y ของเมาส์กับจุดกึ่งกลางของแต่ละการ์ด
      */
     function getDropIndexFromEvent(e) {
-        const cards = Array.from(dropZone.querySelectorAll('.canvas-element'));
+        const cards = Array.from(dropZone.children).filter(n => n.classList && n.classList.contains('canvas-element'));
         if (cards.length === 0) return 0;
         for (let i = 0; i < cards.length; i++) {
             const rect = cards[i].getBoundingClientRect();
@@ -140,7 +140,7 @@
     }
     window.placeInsertIndicatorAt = function(index) {
         const ind = window.ensureInsertIndicator();
-        const cards = Array.from(dropZone.querySelectorAll('.canvas-element'));
+        const cards = Array.from(dropZone.children).filter(n => n.classList && n.classList.contains('canvas-element'));
         const currentParent = ind.parentElement;
         const targetBefore = cards[index] || null;
         if (targetBefore) {

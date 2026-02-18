@@ -11,8 +11,16 @@
             background-color: var(--color-third);
         }
 
+        .bg-gray-light {
+            background-color: var(--color-gray-light);
+        }
+
         .bg-button:hover {
             background-color: var(--color-soft-yellow);
+        }
+
+        .bg-danger {
+            background-color: var(--color-danger);
         }
     </style>
     <div class="mb-4 mt-4">
@@ -31,7 +39,7 @@
                     <input type="hidden" id="statusFilter" value="{{ request('status') }}">
 
                     <input id="searchInput" type="text" value="{{ request('search') }}"
-                        class="block w-full p-2 pl-10 text-xs sm:text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 h-10"
+                        class="block w-full p-2 pl-10 text-xs sm:text-sm text-gray-900 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 h-10"
                         placeholder="ค้นหาชื่อแบบประเมิน...">
                 </div>
             </div>
@@ -85,7 +93,7 @@
 
                 {{-- 4. Reset Button --}}
                 <button id="resetBtn" type="button"
-                    class="hidden h-10 px-3 items-center justify-center bg-red-500 hover:bg-red-600 text-white rounded-lg text-xs sm:text-sm transition shadow-sm whitespace-nowrap">
+                    class="hidden h-10 px-3 items-center justify-center bg-danger hover:bg-red-600 text-white rounded-lg text-xs sm:text-sm transition shadow-sm whitespace-nowrap">
                     <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
                         </path>

@@ -1,15 +1,19 @@
 @extends('Layouts.HeadLayout')
 @section('content')
     <style>
-        .bg-soft {
+        .bg-secondary {
             background-color: var(--color-secondary);
         }
 
         .text-blue {
             color: var(--color-third);
         }
+
+        .bg-soft {
+            background-color: var(--bg-soft);
+        }
     </style>
-    <div class="bg-soft flex flex-col h-[calc(100vh-5rem)] md:flex-row">
+    <div class="bg-secondary flex flex-col h-[calc(100vh-5rem)] md:flex-row">
 
         <div class="flex-1 flex flex-col justify-center md:grid md:grid-cols-2">
             <div class="relative hidden md:block ">
@@ -44,7 +48,7 @@
                                 </svg>
                             </div>
                             <input type="text" id="username" name="username"
-                                class="bg-gray-200 border border-gray-300 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full ps-10 p-4 placeholder-gray-500"
+                                class="bg-soft border border-gray-300 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full ps-10 p-4 placeholder-gray-500"
                                 placeholder="username" required>
                         </div>
 
@@ -58,7 +62,7 @@
                                 </svg>
                             </div>
                             <input type="password" autocomplete="on" id="password" name="password"
-                                class="bg-gray-200 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full ps-10 p-4 placeholder-gray-500"
+                                class="bg-soft border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block w-full ps-10 p-4 placeholder-gray-500"
                                 placeholder="password" required>
                             <div class="absolute inset-y-0 end-0 flex items-center pe-3.5 cursor-pointer"
                                 onclick="togglePassword()">

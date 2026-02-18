@@ -71,8 +71,8 @@ class ResponsesExport implements FromArray, WithHeadings
             $walk($json['elements'] ?? []);
         }
 
-        // Headings: Response_id, submitted_at (Bangkok), guest_identifier, then question labels
-        $headings = array_merge(['Response_id', 'Submitted_at', 'guest_identifier'], array_map(fn($q) => $q['label'] ?? $q['id'], $questions));
+        // Headings: Response_id, submitted_at (Bangkok), guest_identifier, ip_address, then question labels
+        $headings = array_merge(['Response_id', 'Submitted_at', 'guest_identifier', 'ip_address'], array_map(fn($q) => $q['label'] ?? $q['id'], $questions));
 
         $rows = [];
         $runningIndex = 1; // ลำดับคำตอบภายในแบบประเมินนี้ (เริ่มที่ 1)
@@ -127,7 +127,7 @@ class ResponsesExport implements FromArray, WithHeadings
 
             // ใช้ลำดับรันภายในไฟล์ export แทน Response_id จากตาราง
             // เพื่อลดความสับสน และให้เริ่มนับใหม่ทุกแบบประเมิน
-            $row = [$runningIndex, $submitted, $resp->guest_identifier ?? ''];
+            $row = [$runningIndex, $submitted, $resp->guest_identifier ?? '', $resp->ip_address ?? ''];
 
             foreach ($questions as $q) {
                 // Try to find the answer by multiple possible keys (name, id, originalId)
@@ -236,6 +236,6 @@ class ResponsesExport implements FromArray, WithHeadings
             $walk($json['elements'] ?? []);
         }
 
-        return array_merge(['Response_id', 'Submitted_at', 'guest_identifier'], array_map(fn($q) => $q['label'] ?? $q['id'], $questions));
+        return array_merge(['Response_id', 'Submitted_at', 'guest_identifier', 'ip_address'], array_map(fn($q) => $q['label'] ?? $q['id'], $questions));
     }
 }

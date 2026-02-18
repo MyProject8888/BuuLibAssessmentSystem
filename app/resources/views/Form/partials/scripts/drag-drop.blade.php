@@ -123,6 +123,16 @@
         }
         return cards.length;
     }
+    window.getDropIndexInContainer = function(e, container) {
+        const cards = Array.from(container.children).filter(n => n.classList && n.classList.contains('canvas-element'));
+        if (cards.length === 0) return 0;
+        for (let i = 0; i < cards.length; i++) {
+            const rect = cards[i].getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            if (e.clientY < midY) return i;
+        }
+        return cards.length;
+    }
     
     // สร้าง/อัปเดตเส้นบอกตำแหน่งแทรก (Insert Indicator)
     window.ensureInsertIndicator = function() {
@@ -150,6 +160,22 @@
         } else {
             if (currentParent !== dropZone || ind !== dropZone.lastElementChild) {
                 dropZone.appendChild(ind);
+            }
+        }
+        window.__insertIndex = index;
+    }
+    window.placeInsertIndicatorAtIn = function(container, index) {
+        const ind = window.ensureInsertIndicator();
+        const cards = Array.from(container.children).filter(n => n.classList && n.classList.contains('canvas-element'));
+        const currentParent = ind.parentElement;
+        const targetBefore = cards[index] || null;
+        if (targetBefore) {
+            if (currentParent !== container || ind.nextSibling !== targetBefore) {
+                container.insertBefore(ind, targetBefore);
+            }
+        } else {
+            if (currentParent !== container || ind !== container.lastElementChild) {
+                container.appendChild(ind);
             }
         }
         window.__insertIndex = index;

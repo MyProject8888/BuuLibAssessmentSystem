@@ -364,6 +364,129 @@
                 if (typeof window.recreateLucide === 'function') window.recreateLucide();
                 div.querySelectorAll('[data-panel-drop]').forEach(n => n.addEventListener('click', (ev) => ev
                     .stopPropagation()));
+                // ผูก drag/drop ภายใน panel: อินดิเคเตอร์และคำนวณตำแหน่งแทรก
+                div.querySelectorAll('[data-panel-container]').forEach(container => {
+                    const panelId = container.getAttribute('data-panel-container');
+                    container.addEventListener('dragover', (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        const idx = window.getDropIndexInContainer(ev, container);
+                        if (typeof window.placeInsertIndicatorAtIn === 'function') window.placeInsertIndicatorAtIn(container, idx);
+                        container.dataset.insertIndex = String(idx);
+                    });
+                    container.addEventListener('dragleave', (ev) => {
+                        if (!container.contains(ev.relatedTarget)) {
+                            delete container.dataset.insertIndex;
+                            if (typeof window.clearInsertIndicator === 'function') window.clearInsertIndicator();
+                        }
+                    });
+                    container.addEventListener('drop', (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        const type = ev.dataTransfer.getData('type');
+                        const idxStr = container.dataset.insertIndex;
+                        const idx = typeof idxStr !== 'undefined' ? parseInt(idxStr,10) : undefined;
+                        delete container.dataset.insertIndex;
+                        if (typeof window.clearInsertIndicator === 'function') window.clearInsertIndicator();
+                        if (type) {
+                            if (typeof addChildElementAtIndex === 'function' && typeof idx === 'number') {
+                                addChildElementAtIndex(panelId, type, idx);
+                            } else {
+                                addChildElement(panelId, type);
+                            }
+                            return;
+                        }
+                        const movedChild = ev.dataTransfer.getData('move-child');
+                        const movedParent = ev.dataTransfer.getData('move-child-parent');
+                        if (movedChild && movedParent === panelId) {
+                            const panel = findElementRecursive(panelId);
+                            if (!panel || !panel.templateElements) return;
+                            const from = panel.templateElements.findIndex(c => c.id === movedChild);
+                            if (from === -1) return;
+                            const targetIndex = (typeof idx === 'number') ? idx : panel.templateElements.length;
+                            const item = panel.templateElements.splice(from, 1)[0];
+                            const adjusted = from < targetIndex ? targetIndex - 1 : targetIndex;
+                            panel.templateElements.splice(adjusted, 0, item);
+                            if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
+                            render();
+                            selectElement(item.id);
+                        }
+                    });
+                });
+                // ผูก dragstart ให้ child สามารถลากจัดตำแหน่งได้
+                div.querySelectorAll('.canvas-element[data-child-id]').forEach(card => {
+                    const pid = card.getAttribute('data-parent-id');
+                    const handle = card.querySelector('.drag-handle-child');
+                    if (handle) {
+                        handle.draggable = true;
+                        handle.addEventListener('dragstart', (ev) => {
+                            const cid = card.getAttribute('data-child-id');
+                            ev.dataTransfer.setData('move-child', cid);
+                            ev.dataTransfer.setData('move-child-parent', pid);
+                            ev.dataTransfer.effectAllowed = 'move';
+                            card.classList.add('opacity-50');
+                        });
+                        handle.addEventListener('dragend', () => {
+                            card.classList.remove('opacity-50');
+                            document.querySelectorAll('.canvas-element.drop-over').forEach(n => n.classList.remove('drop-over'));
+                            if (typeof window.clearInsertIndicator === 'function') window.clearInsertIndicator();
+                        });
+                    }
+                    // dragover/drop บนการ์ด เพื่อเลือกก่อน/หลัง
+                    card.addEventListener('dragover', (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        card.classList.add('drop-over');
+                        const rect = card.getBoundingClientRect();
+                        const before = ev.clientY < (rect.top + rect.height/2);
+                        const container = card.parentElement;
+                        if (container && typeof window.placeInsertIndicatorAtIn === 'function') {
+                            const cards = Array.from(container.children).filter(n => n.classList && n.classList.contains('canvas-element'));
+                            const idx = cards.findIndex(n => n === card);
+                            const target = before ? idx : (idx + 1);
+                            window.placeInsertIndicatorAtIn(container, target);
+                            container.dataset.insertIndex = String(target);
+                        }
+                    });
+                    card.addEventListener('dragleave', () => {
+                        card.classList.remove('drop-over');
+                    });
+                    card.addEventListener('drop', (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        card.classList.remove('drop-over');
+                        const container = card.parentElement;
+                        const idxStr = container ? container.dataset.insertIndex : undefined;
+                        const idx = typeof idxStr !== 'undefined' ? parseInt(idxStr,10) : undefined;
+                        if (typeof window.clearInsertIndicator === 'function') window.clearInsertIndicator();
+                        if (!container) return;
+                        const panelId = card.getAttribute('data-parent-id');
+                        const type = ev.dataTransfer.getData('type');
+                        if (type) {
+                            if (typeof addChildElementAtIndex === 'function' && typeof idx === 'number') {
+                                addChildElementAtIndex(panelId, type, idx);
+                            } else {
+                                addChildElement(panelId, type);
+                            }
+                            return;
+                        }
+                        const movedChild = ev.dataTransfer.getData('move-child');
+                        const movedParent = ev.dataTransfer.getData('move-child-parent');
+                        if (movedChild && movedParent === panelId) {
+                            const panel = findElementRecursive(panelId);
+                            if (!panel || !panel.templateElements) return;
+                            const from = panel.templateElements.findIndex(c => c.id === movedChild);
+                            if (from === -1) return;
+                            const targetIndex = (typeof idx === 'number') ? idx : panel.templateElements.length;
+                            const item = panel.templateElements.splice(from, 1)[0];
+                            const adjusted = from < targetIndex ? targetIndex - 1 : targetIndex;
+                            panel.templateElements.splice(adjusted, 0, item);
+                            if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
+                            render();
+                            selectElement(item.id);
+                        }
+                    });
+                });
                 return;
             } else {
                 // Skip Logic badge - แสดงเมื่อมี skip rules
@@ -498,7 +621,7 @@
                 content +=
                     `<div class="border-2 border-dashed border-gray-300 rounded-lg p-6 flex flex-col items-center justify-center text-gray-400 bg-gray-50"><i data-lucide="upload-cloud" class="w-8 h-8 mb-2"></i><span>ลากไฟล์มาวาง หรือ คลิกเพื่ออัปโหลด</span></div>`;
             } else if (el.type === 'ranking') {
-                content += `<div class="space-y-2">`;
+                content += `<div class="space-y-2" data-panel-container="${el.id}">`;
                 (el.options || ['Item A', 'Item B', 'Item C']).forEach((opt, i) => {
                     content +=
                         `<div class="flex items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded"><i data-lucide="grip-vertical" class="w-4 h-4 text-gray-400"></i><span class="text-gray-600">${opt}</span></div>`;

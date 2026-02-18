@@ -58,7 +58,7 @@
          * ทำไม onclick: เมื่อคลิกจะเลือก element นี้เพื่อแก้ไขใน Properties panel
          */
         s +=
-            `<div class="canvas-element p-6 bg-white rounded-lg border cursor-pointer relative group hover:shadow-md ${selectedId === c.id ? 'selected border-blue-600 ring-1 ring-blue-200' : 'border-gray-200'}" data-child-id="${c.id}" onclick="(function(ev){ ev.stopPropagation(); selectElement('${c.id}'); }).call(this,event)">`;
+            `<div class="canvas-element p-6 bg-white rounded-lg border cursor-pointer relative group hover:shadow-md ${selectedId === c.id ? 'selected border-blue-600 ring-1 ring-blue-200' : 'border-gray-200'}" data-child-id="${c.id}" data-parent-id="${parentId}" onclick="(function(ev){ ev.stopPropagation(); selectElement('${c.id}'); }).call(this,event)">`;
         
         /*
          * ส่วน 1.3: Header และปุ่มควบคุม
@@ -73,7 +73,7 @@
          */
         var headerText = (c && c.type === 'textblock') ? '<span class="text-gray-500 italic">ข้อความ</span>' : (c.label || '<span class="text-gray-400 italic">หัวข้อคำถาม</span>');
         s +=
-            `<div class="flex justify-between items-start mb-3"><div class="flex items-start gap-3 min-w-0">${childBadge}<div class="text-sm text-gray-700 flex-1 min-w-0 break-words whitespace-normal [overflow-wrap:anywhere]">${headerText}</div></div><div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition flex gap-2 items-center">`;
+            `<div class="flex justify-between items-start mb-3"><div class="flex items-start gap-3 min-w-0">${childBadge}<div class="text-sm text-gray-700 flex-1 min-w-0 break-words whitespace-normal [overflow-wrap:anywhere]">${headerText}</div></div><div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition flex gap-2 items-center"><i data-lucide="grip-vertical" class="drag-handle-child w-4 h-4 text-gray-400 cursor-grab" title="ลากเพื่อจัดตำแหน่ง"></i>`;
         // Move Up
         if (parentId) s +=
             `<button class="p-1 hover:bg-gray-100 rounded text-gray-500" title="Move Up" onclick="(function(ev){ ev.stopPropagation(); moveChild('${parentId}','${c.id}','up', ev); }).call(this,event)">&#9650;</button>`;

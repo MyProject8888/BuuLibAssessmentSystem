@@ -117,6 +117,38 @@
         render();
         selectElement(child.id);
     }
+    function addChildElementAtIndex(parentId, type = 'text', index = 0) {
+        const parent = findElementRecursive(parentId);
+        if (!parent) return;
+        parent.templateElements = parent.templateElements || [];
+        const child = {
+            id: uid(),
+            type,
+            label: '',
+            required: false,
+            placeholder: '',
+            options: []
+        };
+        if (type === 'text') child.label = '';
+        if (type === 'heading') { child.label = ''; child.isHeading = true; }
+        if (type === 'textblock') { child.label = ''; child.displayOnly = true; }
+        if (type === 'textarea') child.label = '';
+        if (type === 'rating') { child.label = ''; child.start = 1; child.max = 5; }
+        if (type === 'slider') { child.label = ''; child.min = 0; child.max = 100; child.step = 1; }
+        if (type === 'boolean') { child.label = ''; child.trueLabel = 'ใช่'; child.falseLabel = 'ไม่ใช่'; }
+        if (type === 'file') child.label = '';
+        if (type === 'image') { child.label = ''; child.imageFit = 'contain'; }
+        if (type === 'video') { child.label = ''; child.displayOnly = true; child.videoUrl = ''; }
+        if (type === 'image_display') { child.type = 'image'; child.label = ''; child.displayOnly = true; child.options = []; child.imageFit = 'contain'; }
+        if (type === 'ranking') child.label = '';
+        if (['radio','checkbox','select','multiselect','ranking'].includes(type)) child.options = ['ตัวเลือกที่ 1','ตัวเลือกที่ 2'];
+        if (type === 'paneldynamic') { child.templateElements = []; child.panelCount = 1; child.addRowText = 'เพิ่มชุดคำถาม'; child.isPanel = true; }
+        const at = Math.max(0, Math.min(index, parent.templateElements.length));
+        parent.templateElements.splice(at, 0, child);
+        markDirty();
+        render();
+        selectElement(child.id);
+    }
 
     /**
      * moveChild - เลื่อนลำดับ child element ขึ้น/ลง

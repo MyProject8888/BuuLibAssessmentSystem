@@ -656,6 +656,21 @@
                 
                 // Other hidden inputs (file upload URL, etc.)
                 ratingInput.value = value;
+                
+                // Update file upload UI (if exists)
+                const area = document.getElementById(`area-${key}`);
+                const nameEl = document.getElementById(`filename-${key}`);
+                if (area && nameEl) {
+                    const url = String(value || '');
+                    const parts = url.split('/').filter(Boolean);
+                    const last = parts.length ? parts[parts.length - 1] : '';
+                    const cleanName = last.split('?')[0];
+                    if (cleanName) {
+                        nameEl.textContent = cleanName;
+                        nameEl.classList.add('text-green-600', 'font-medium');
+                        area.classList.add('border-green-500', 'bg-green-50');
+                    }
+                }
             }
             
             // ===== Slider =====

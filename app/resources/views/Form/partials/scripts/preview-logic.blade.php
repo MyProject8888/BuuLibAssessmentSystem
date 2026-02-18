@@ -39,6 +39,7 @@
     const previewSubmitBtn = document.getElementById('previewSubmitBtn');
 
     let previewPages = [];
+    let previewAnswers = {};
 
     /**
      * initPreviewPages - Clone state เพื่อบ้องกันการแก้ไขกระทบหน้าหลัก (Deep Copy)
@@ -77,6 +78,92 @@
      */
     function getPreviewPages() {
         return previewPages;
+    }
+
+    function savePreviewAnswers() {
+        const form = document.getElementById('previewForm');
+        if (!form) return;
+        const fd = new FormData(form);
+
+        const checkboxGroups = new Set();
+        form.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            const name = cb.name.replace('[]', '');
+            checkboxGroups.add(name);
+        });
+        checkboxGroups.forEach(name => {
+            previewAnswers[name] = [];
+        });
+
+        for (let [key, value] of fd.entries()) {
+            if (key.endsWith('[]')) {
+                const cleanKey = key.replace('[]', '');
+                if (!Array.isArray(previewAnswers[cleanKey])) previewAnswers[cleanKey] = [];
+                if (!previewAnswers[cleanKey].includes(value)) {
+                    previewAnswers[cleanKey].push(value);
+                }
+            } else {
+                if (value && typeof value === 'object' && 'name' in value) {
+                    previewAnswers[key] = value.name || '';
+                } else {
+                    previewAnswers[key] = value;
+                }
+            }
+        }
+    }
+
+    function restorePreviewAnswers() {
+        const form = document.getElementById('previewForm');
+        if (!form) return;
+        for (const [key, value] of Object.entries(previewAnswers)) {
+            if (value === undefined || value === null || value === '') continue;
+
+            const textInput = form.querySelector(`input[type="text"][name="${key}"], textarea[name="${key}"]`);
+            if (textInput) {
+                textInput.value = value;
+                continue;
+            }
+
+            const radioInputs = form.querySelectorAll(`input[type="radio"][name="${key}"]`);
+            if (radioInputs.length > 0) {
+                radioInputs.forEach(radio => {
+                    radio.checked = (radio.value === String(value));
+                });
+                continue;
+            }
+
+            const checkboxInputs = form.querySelectorAll(`input[type="checkbox"][name="${key}[]"]`);
+            if (checkboxInputs.length > 0 && Array.isArray(value)) {
+                checkboxInputs.forEach(checkbox => {
+                    checkbox.checked = value.includes(checkbox.value);
+                });
+                continue;
+            }
+
+            const selectInput = form.querySelector(`select[name="${key}"], select[name="${key}[]"]`);
+            if (selectInput) {
+                if (selectInput.multiple && Array.isArray(value)) {
+                    Array.from(selectInput.options).forEach(option => {
+                        option.selected = value.includes(option.value);
+                    });
+                } else {
+                    selectInput.value = value;
+                }
+                continue;
+            }
+
+            const rangeInput = form.querySelector(`input[type="range"][name="${key}"]`);
+            if (rangeInput) {
+                rangeInput.value = value;
+                continue;
+            }
+            
+            const fileNameEl = document.getElementById(`filename-${key}`);
+            if (fileNameEl) {
+                fileNameEl.textContent = value;
+                fileNameEl.classList.add('text-green-600', 'font-medium');
+                continue;
+            }
+        }
     }
 
     /*
@@ -262,7 +349,10 @@
                 </div>`;
             } else if (el.type === 'file') {
                 div.innerHTML +=
-                    `<input type="file" name="${inputName}" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>`;
+                    `<div class="space-y-1">
+                        <input type="file" name="${inputName}" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>
+                        <div id="filename-${inputName}" class="text-xs text-gray-400"></div>
+                    </div>`;
             } else if (el.type === 'image' || el.type === 'image_display') {
                 const isDisplayOnly = el.displayOnly || el.type === 'image_display';
                 
@@ -502,6 +592,7 @@
      * ===========================================================================================
      */
     function addPreviewPanelInstance(panelId) {
+        savePreviewAnswers();
         // หา element ใน state
         const pages = getPreviewPages();
         const page = pages[previewIndex];
@@ -533,9 +624,11 @@
         
         // render ใหม่
         renderPreviewPage();
+        restorePreviewAnswers();
     }
     
     function removePreviewPanelInstance(panelId, instanceIndex) {
+        savePreviewAnswers();
         // หา element ใน state
         const pages = getPreviewPages();
         const page = pages[previewIndex];
@@ -567,6 +660,7 @@
         if (currentCount > 1) {
             el.panelCount = currentCount - 1;
             renderPreviewPage();
+            restorePreviewAnswers();
         }
     }
 

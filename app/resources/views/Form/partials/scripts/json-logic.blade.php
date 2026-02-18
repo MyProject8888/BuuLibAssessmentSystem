@@ -54,7 +54,13 @@
 
         try {
             if (previewModal && !previewModal.classList.contains('hidden')) {
+                if (typeof savePreviewAnswers === 'function') {
+                    try { savePreviewAnswers(); } catch (err) {}
+                }
                 renderPreviewPage();
+                if (typeof restorePreviewAnswers === 'function') {
+                    try { restorePreviewAnswers(); } catch (err) {}
+                }
             }
         } catch (e) {
             // ignore preview render errors

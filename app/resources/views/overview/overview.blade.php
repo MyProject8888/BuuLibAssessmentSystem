@@ -7,12 +7,16 @@
             background-color: var(--color-primary);
         }
 
+        .bg-search {
+            background-color: var(--color-third);
+        }
+
         .bg-button:hover {
             background-color: var(--color-soft-yellow);
         }
     </style>
     <div class="mb-4 mt-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-brand p-2 rounded-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-search p-2 rounded-lg">
 
             {{-- 1. Search Box --}}
             <div class="search-container w-full sm:w-auto sm:flex-1 sm:max-w-md">

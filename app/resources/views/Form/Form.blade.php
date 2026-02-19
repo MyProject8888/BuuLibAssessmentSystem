@@ -304,12 +304,52 @@
      มาจากไหน: include จาก _preview.blade.php ซึ่งมี logic การแสดงคำถามแต่ละหน้า
 --}}
 @section('content')
-@include('Form._preview')
+<div id="surveyScope" style="background-color: var(--bg-soft); min-height: calc(100vh - 5rem);">
+    @include('Form._preview')
+</div>
 @endsection
 
 @push('scripts')
 <script>
 (function(){
+    try {
+        const serverSurvey = {!! isset($survey) ? json_encode($survey, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) : 'null' !!};
+        const theme = serverSurvey && serverSurvey.theme ? serverSurvey.theme : null;
+        const target = document.getElementById('surveyScope') || document.documentElement;
+        const normalize = (s) => {
+            if (!s) return null;
+            let x = String(s).trim();
+            if (!x.startsWith('#')) x = '#' + x;
+            if (x.length === 4) x = '#' + x[1] + x[1] + x[2] + x[2] + x[3] + x[3];
+            return x.toUpperCase();
+        };
+        const hexToRgb = (hex) => {
+            const h = normalize(hex);
+            if (!h || h.length !== 7) return { r: 0, g: 0, b: 0 };
+            return {
+                r: parseInt(h.slice(1,3), 16),
+                g: parseInt(h.slice(3,5), 16),
+                b: parseInt(h.slice(5,7), 16),
+            };
+        };
+        const onColorFor = (bgHex) => {
+            const { r, g, b } = hexToRgb(bgHex);
+            const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+            return yiq >= 160 ? '#000000' : '#FFFFFF';
+        };
+        if (theme){
+            const p = theme.primary ? normalize(theme.primary) : null;
+            const s = theme.secondary ? normalize(theme.secondary) : null;
+            const th = theme.third ? normalize(theme.third) : null;
+            const bg = theme.bgSoft ? normalize(theme.bgSoft) : null;
+            if (p) target.style.setProperty('--color-primary', p);
+            if (s) target.style.setProperty('--color-secondary', s);
+            if (th) target.style.setProperty('--color-third', th);
+            if (bg) target.style.setProperty('--bg-soft', bg);
+            target.style.setProperty('--on-primary', onColorFor(p || '#1F60E3'));
+            target.style.setProperty('--on-third', onColorFor(th || '#FFBB00'));
+        }
+    } catch (e) {}
     const formUuid = '{{ isset($formModel) ? ($formModel->Form_uuid) : '' }}';
     if (!formUuid) return;
     async function check() {

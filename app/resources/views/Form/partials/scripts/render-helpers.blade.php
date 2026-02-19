@@ -58,7 +58,7 @@
          * ทำไม onclick: เมื่อคลิกจะเลือก element นี้เพื่อแก้ไขใน Properties panel
          */
         s +=
-            `<div class="canvas-element p-6 bg-white rounded-lg border cursor-pointer relative group hover:shadow-md ${selectedId === c.id ? 'selected border-blue-600 ring-1 ring-blue-200' : 'border-gray-200'}" data-child-id="${c.id}" data-parent-id="${parentId}" onclick="(function(ev){ ev.stopPropagation(); selectElement('${c.id}'); }).call(this,event)">`;
+            `<div class="canvas-element p-6 rounded-lg border cursor-pointer relative group hover:shadow-md border-gray-200 ${selectedId === c.id ? 'selected' : ''}" data-child-id="${c.id}" data-parent-id="${parentId}" style="background-color: var(--color-secondary); ${selectedId === c.id ? 'border-color: var(--color-third); box-shadow: 0 0 0 1px var(--color-third);' : ''}" onclick="(function(ev){ ev.stopPropagation(); selectElement('${c.id}'); }).call(this,event)">`;
         
         /*
          * ส่วน 1.3: Header และปุ่มควบคุม
@@ -155,7 +155,7 @@
             }
             s += `</div>`;
         } else if (c.type === 'slider') s +=
-            `<div class="w-full pt-4 pb-2"><div class="h-2 bg-gray-200 rounded-full relative"><div class="absolute left-1/2 w-4 h-4 bg-blue-600 rounded-full -top-1 border-2 border-white shadow"></div></div><div class="flex justify-between text-xs text-gray-400 mt-2"><span>${c.min||0}</span><span>${c.max||100}</span></div></div>`;
+            `<div class="w-full pt-4 pb-2"><div class="h-2 bg-gray-200 rounded-full relative"><div class="absolute left-1/2 w-4 h-4 rounded-full -top-1 border-2 border-white shadow" style="background-color: var(--color-primary);"></div></div><div class="flex justify-between text-xs text-gray-400 mt-2"><span>${c.min||0}</span><span>${c.max||100}</span></div></div>`;
         else if (c.type === 'boolean') s +=
             `<div class="flex items-center gap-6"><label class="flex items-center gap-2"><div class="w-5 h-5 rounded-full border border-gray-300"></div> <span>${c.trueLabel||'ใช่'}</span></label><label class="flex items-center gap-2"><div class="w-5 h-5 rounded-full border border-gray-300"></div> <span>${c.falseLabel||'ไม่ใช่'}</span></label></div>`;
         else if (c.type === 'file') s +=
@@ -237,7 +237,7 @@
          * มี: กรอบ, พื้นหลัง, hover effect, onclick สำหรับเลือก
          */
         html +=
-            `<div class="canvas-element p-6 bg-white rounded-lg border cursor-pointer relative group hover:shadow-md ${selectedId === panel.id ? 'selected border-blue-600 ring-1 ring-blue-200' : 'border-gray-200'}" data-panel-id="${panel.id}" onclick="(function(ev){ ev.stopPropagation(); selectElement('${panel.id}'); }).call(this,event)">`;
+            `<div class="canvas-element p-6 rounded-lg border cursor-pointer relative group hover:shadow-md border-gray-200 ${selectedId === panel.id ? 'selected' : ''}" data-panel-id="${panel.id}" style="background-color: var(--color-secondary); ${selectedId === panel.id ? 'border-color: var(--color-third); box-shadow: 0 0 0 1px var(--color-third);' : ''}" onclick="(function(ev){ ev.stopPropagation(); selectElement('${panel.id}'); }).call(this,event)">`;
         
         /*
          * ส่วน 2.2: Panel Header

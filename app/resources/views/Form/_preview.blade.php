@@ -88,7 +88,7 @@
 
         /* Panel Styling - Default (Level 1) */
         .panel-instance {
-            background-color: #ffffff;
+            background-color: var(--color-secondary);
             border: 1px solid #e5e7eb; /* gray-200 */
             border-radius: 0.75rem; /* rounded-xl */
             box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); /* shadow-sm */
@@ -106,7 +106,7 @@
 
         /* Nested Panel - Level 2 */
         .panel-instance .panel-instance {
-            background-color: #f8fafc; /* slate-50 */
+            background-color: var(--bg-soft);
             border: 1px dashed #cbd5e1; /* slate-300 */
             box-shadow: none;
             padding: 0.75rem; /* Compact padding */
@@ -279,9 +279,9 @@
         }
     </style>
     <div class="max-w-3xl lg:max-w-4xl mx-auto py-4 sm:py-8 px-4">
-        <div class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell">
+        <div class="shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell" style="background-color: var(--color-secondary);">
             {{-- แถบสีน้ำเงินด้านบน - เป็นเอกลักษณ์ของแบบสอบถาม --}}
-            <div class="h-2 bg-blue-600 w-full"></div>
+            <div class="h-2 w-full" style="background-color: var(--color-third);"></div>
             
             {{-- ===========================================================================================
                  ส่วนที่ 2: เนื้อหาหลักของฟอร์ม
@@ -317,7 +317,7 @@
                     - หน้าแรก: ซ่อนปุ่มก่อนหน้า
                     - หน้าสุดท้าย: ซ่อนปุ่มถัดไป แสดงปุ่มส่ง
             --}}
-            <div id="surveyFooter" class="bg-gray-50 px-4 sm:px-6 md:px-8 py-3 sm:py-4 border-t border-gray-100 flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center">
+            <div id="surveyFooter" class="px-4 sm:px-6 md:px-8 py-3 sm:py-4 border-t border-gray-100 flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center" style="background: var(--bg-soft);">
                 {{-- โลโก้/ลิขสิทธิ์ --}}
                 <span class="text-xs text-gray-400 order-2 sm:order-1">Powered by BUU Library</span>
                 
@@ -325,17 +325,20 @@
                 <div class="flex w-full sm:w-auto flex-col sm:flex-row items-stretch sm:items-center gap-2 order-1 sm:order-2">
                     {{-- ปุ่มก่อนหน้า - ซ่อนโดย default, แสดงเมื่อไม่ใช่หน้าแรก --}}
                     <button id="prevBtn" type="button"
-                        class="w-full sm:w-auto px-4 py-3 sm:py-2 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-sm hidden">
+                        class="w-full sm:w-auto px-4 py-3 sm:py-2 rounded text-sm hidden hover:opacity-90"
+                        style="background: var(--color-secondary); border:1px solid var(--color-black); color: var(--color-black)">
                         ก่อนหน้า
                     </button>
                     {{-- ปุ่มถัดไป - ซ่อนโดย default, แสดงเมื่อไม่ใช่หน้าสุดท้าย --}}
                     <button id="nextBtn" type="button"
-                        class="w-full sm:w-auto px-4 py-3 sm:py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium text-sm hidden">
+                        class="w-full sm:w-auto px-4 py-3 sm:py-2 rounded font-medium text-sm hidden hover:opacity-90"
+                        style="background: var(--color-primary); border:1px solid var(--on-primary); color: var(--on-primary)">
                         ถัดไป
                     </button>
                     {{-- ปุ่มส่งแบบสอบถาม - แสดงเมื่ออยู่หน้าสุดท้าย --}}
                     <button id="submitBtn" type="button"
-                        class="w-full sm:w-auto px-6 py-3 sm:py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium text-sm">
+                        class="w-full sm:w-auto px-6 py-3 sm:py-2 rounded font-medium text-sm hover:opacity-90"
+                        style="background: var(--color-primary); border:1px solid var(--on-primary); color: var(--on-primary)">
                         ส่งแบบสอบถาม
                     </button>
                 </div>

@@ -18,8 +18,8 @@
 --}}
 
 {{-- Center: Canvas - พื้นที่ทำงานหลัก --}}
-<main class="flex-1 bg-[#DCE7F9] overflow-y-auto p-4 sm:p-8 relative">
-    <div class="max-w-4xl mx-auto flex flex-col gap-4 sm:gap-6 pb-24 lg:pb-20">
+<main class="flex-1 overflow-y-auto p-4 sm:p-8 relative" style="background-color: var(--bg-soft); min-height: calc(100vh - 5rem);">
+    <div id="surveyBuilderScope" class="max-w-4xl mx-auto flex flex-col gap-4 sm:gap-6 pb-24 lg:pb-20">
 
         {{-- 
             ส่วนที่ 1: Survey Title Block
@@ -27,8 +27,8 @@
             - ช่องใส่คำอธิบาย (surveyDesc)
             - มีแถบสีน้ำเงินด้านบนเป็นจุดเด่น
         --}}
-        <div class="bg-white rounded-lg border border-blue-200 shadow-sm p-0 overflow-hidden">
-            <div class="h-2 bg-blue-600 w-full"></div>  {{-- แถบสีน้ำเงินด้านบน --}}
+        <div class="rounded-lg border border-gray-200 shadow-sm p-0 overflow-hidden" style="background-color: var(--color-secondary);">
+            <div class="h-2 w-full" style="background-color: var(--color-third);"></div>
             <div class="p-4 sm:p-6">
                 {{-- ช่องชื่อแบบสอบถาม --}}
                 <input type="text" id="surveyTitle"

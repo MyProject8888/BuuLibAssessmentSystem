@@ -43,7 +43,7 @@
         - Canvas กลาง: ยืดหดตามพื้นที่ที่เหลือ
 --}}
 @section('content')
-<div class="flex flex-col h-[calc(100vh-5rem)]">
+<div id="builderScope" class="flex flex-col h-[calc(100vh-5rem)]">
     {{-- แถบเครื่องมือด้านบน (Sub-header) --}}
     @include('Form.partials.toolbar')
 
@@ -70,6 +70,7 @@
 @include('Form.partials.modals.manage-survey-modal')
 @include('Form.partials.modals.preview-modal')
 @include('Form.partials.modals.json-modal')
+@include('Form.partials.modals.theme-modal')
 
 <div id="leaveConfirmModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm p-4 sm:p-6">
     <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
@@ -115,6 +116,7 @@
 @include('Form.partials.scripts.skip-logic')
 @include('Form.partials.scripts.preview-logic')
 @include('Form.partials.scripts.json-logic')
+@include('Form.partials.scripts.theme-logic')
 @include('Form.partials.scripts.manage-modal-logic')
 
 @include('Loading')

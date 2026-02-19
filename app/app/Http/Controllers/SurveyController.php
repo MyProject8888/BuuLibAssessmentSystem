@@ -522,6 +522,7 @@ class SurveyController extends Controller
         $description = $payload['description'] ?? ($request->input('description') ?? '');
         $pages = $payload['pages'] ?? ($request->input('pages') ?? null);
         $elements = $payload['elements'] ?? ($request->input('elements') ?? null);
+        $theme = $payload['theme'] ?? ($request->input('theme') ?? null);
 
         // ประกอบโครงสร้าง JSON ที่จะเก็บในคอลัมน์ `Form_json`
         // คืออะไร: สร้างอาร์เรย์โครงสร้างของแบบประเมิน (title, description, pages, elements)
@@ -531,6 +532,12 @@ class SurveyController extends Controller
             'description' => $description,
             'pages' => $pages,
             'elements' => $elements,
+            'theme' => is_array($theme) ? [
+                'primary' => strtoupper((string)($theme['primary'] ?? '#FFBB00')),
+                'secondary' => strtoupper((string)($theme['secondary'] ?? '#FFFFFF')),
+                'third' => strtoupper((string)($theme['third'] ?? '#1F60E3')),
+                'bgSoft' => strtoupper((string)($theme['bgSoft'] ?? '#EEEEEE')),
+            ] : null,
         ];
 
         // การตรวจสอบความถูกต้อง (validation): ตรวจสอบชื่อแบบประเมินและมีคำถามอย่างน้อยหนึ่งข้อ
@@ -1270,6 +1277,7 @@ class SurveyController extends Controller
         $description = $payload['description'] ?? ($request->input('description') ?? ($form->Form_json['description'] ?? ''));
         $pages = $payload['pages'] ?? ($request->input('pages') ?? ($form->Form_json['pages'] ?? null));
         $elements = $payload['elements'] ?? ($request->input('elements') ?? ($form->Form_json['elements'] ?? null));
+        $theme = $payload['theme'] ?? ($request->input('theme') ?? ($form->Form_json['theme'] ?? null));
 
         // validation: title + at least one question
         if (trim((string)$title) === '') {
@@ -1281,6 +1289,12 @@ class SurveyController extends Controller
             'description' => $description,
             'pages' => $pages,
             'elements' => $elements,
+            'theme' => is_array($theme) ? [
+                'primary' => strtoupper((string)($theme['primary'] ?? '#FFBB00')),
+                'secondary' => strtoupper((string)($theme['secondary'] ?? '#FFFFFF')),
+                'third' => strtoupper((string)($theme['third'] ?? '#1F60E3')),
+                'bgSoft' => strtoupper((string)($theme['bgSoft'] ?? '#EEEEEE')),
+            ] : null,
         ];
 
         // quick question count walk (reuse simplified walker)

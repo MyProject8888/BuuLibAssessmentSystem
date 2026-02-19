@@ -164,6 +164,26 @@ const getSurveyPayload = (desc, title) => {
     false;
     const course = document.getElementById('surveyCourse') ? (document.getElementById('surveyCourse').value || '')
         .trim() : null;
+    
+    let theme = null;
+    try {
+        if (typeof window.getCurrentTheme === 'function') {
+            const t = window.getCurrentTheme();
+            const normalize = (s) => {
+                if (!s) return null;
+                let x = String(s).trim();
+                if (!x.startsWith('#')) x = '#' + x;
+                if (x.length === 4) x = '#' + x[1] + x[1] + x[2] + x[2] + x[3] + x[3];
+                return x.toUpperCase();
+            };
+            theme = {
+                primary: normalize(t.primary || '#1F60E3'),
+                secondary: normalize(t.secondary || '#FFFFFF'),
+                third: normalize(t.third || '#FFBB00'),
+                bgSoft: normalize(t.bgSoft || '#EEEEEE'),
+            };
+        }
+    } catch (e) {}
 
     return {
         title,
@@ -175,7 +195,8 @@ const getSurveyPayload = (desc, title) => {
         limit,
         role,
         hidden,
-        course
+        course,
+        theme
     };
 };
 

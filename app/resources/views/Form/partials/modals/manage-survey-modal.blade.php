@@ -128,7 +128,7 @@
 
                 {{-- ปุ่มบันทึกและเผยแพร่ --}}
                 <button id="confirmSaveBtn" class="flex-1 py-2 rounded transition font-medium"
-                    style="background: var(--color-third); border:1px solid var(--color-black); color: var(--color-secondary)">บันทึก</button>
+                    style="background: var(--color-third); border:1px solid var(--on-third); color: var(--on-third)">บันทึก</button>
 
             </div>
         </div>

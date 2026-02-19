@@ -676,58 +676,61 @@ class SurveyController extends Controller
             }
         }
 
-        $form = Form::create([
-            'Form_name' => $title,
-            'Form_status' => $statusNum,
-            'Form_limit' => intval($payload['limit'] ?? 0),
-            'Form_start_date' => $startDate,
-            'Form_end_date' => $endDate,
-            'Form_create_at' => now(),
-            'User_id' => $userId,
-            // 'Form_view_count' => 0,
-            'Form_json' => $formJson,
-            'course' => $course,
-        ]);
-
-        // ผูกบทบาทกับฟอร์มจากพาราม `role` ที่ส่งมา
-        // คืออะไร: ยอมรับค่าเป็น id หรือชื่อบทบาทเดียว, หรืออาร์เรย์ของ id/ชื่อ, หรือคำว่า 'all'
-        // ทำไม: เพื่อกำหนดการจำกัดการเข้าถึงฟอร์มตามบทบาทที่ต้องการ
-        $roleInput = $payload['role'] ?? ($request->input('role') ?? null);
         try {
-            if ($roleInput !== null && strtolower((string)$roleInput) !== 'all') {
-                $roleIds = [];
-                if (is_array($roleInput)) {
-                    foreach ($roleInput as $r) {
-                        if (is_numeric($r)) {
-                            $role = Role::find(intval($r));
+            DB::beginTransaction();
+
+            $form = Form::create([
+                'Form_name' => $title,
+                'Form_status' => $statusNum,
+                'Form_limit' => intval($payload['limit'] ?? 0),
+                'Form_start_date' => $startDate,
+                'Form_end_date' => $endDate,
+                'Form_create_at' => now(),
+                'User_id' => $userId,
+                'Form_json' => $formJson,
+                'course' => $course,
+            ]);
+
+            $roleInput = $payload['role'] ?? ($request->input('role') ?? null);
+            try {
+                if ($roleInput !== null && strtolower((string)$roleInput) !== 'all') {
+                    $roleIds = [];
+                    if (is_array($roleInput)) {
+                        foreach ($roleInput as $r) {
+                            if (is_numeric($r)) {
+                                $role = Role::find(intval($r));
+                            } else {
+                                $role = Role::where('Role_name', $r)->first();
+                            }
+                            if ($role) $roleIds[] = $role->Role_id;
+                        }
+                    } else {
+                        if (is_numeric($roleInput)) {
+                            $role = Role::find(intval($roleInput));
                         } else {
-                            $role = Role::where('Role_name', $r)->first();
+                            $role = Role::where('Role_name', $roleInput)->first();
                         }
                         if ($role) $roleIds[] = $role->Role_id;
                     }
-                } else {
-                    // กรณีค่าหนึ่งค่า (single value)
-                    if (is_numeric($roleInput)) {
-                        $role = Role::find(intval($roleInput));
-                    } else {
-                        $role = Role::where('Role_name', $roleInput)->first();
+                    if (!empty($roleIds)) {
+                        $form->roles()->sync(array_values(array_unique($roleIds)));
                     }
-                    if ($role) $roleIds[] = $role->Role_id;
+                } else {
+                    $form->roles()->detach();
                 }
-
-                if (!empty($roleIds)) {
-                    $form->roles()->sync(array_values(array_unique($roleIds)));
-                }
-            } else {
-                // กรณี 'all' หรือ null => ไม่มีการจำกัดบทบาท ให้ล้างการผูกบทบาททั้งหมด
-                $form->roles()->detach();
+            } catch (\Exception $e) {
+                Log::warning('Failed to sync form roles: ' . $e->getMessage());
             }
-        } catch (\Exception $e) {
-            Log::warning('Failed to sync form roles: ' . $e->getMessage());
-        }
 
-        $url = route('Form.take', $form->Form_uuid);
-        return response()->json(['id' => $form->Form_id, 'uuid' => $form->Form_uuid, 'url' => $url], 201);
+            DB::commit();
+
+            $url = route('Form.take', $form->Form_uuid);
+            return response()->json(['id' => $form->Form_id, 'uuid' => $form->Form_uuid, 'url' => $url], 201);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Failed to create form: ' . $e->getMessage());
+            return response()->json(['error' => 'Failed to create form', 'exception' => $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -1455,33 +1458,39 @@ class SurveyController extends Controller
         // ดึง JSON ของแบบประเมิน (มีคำถามและ choices ทั้งหมด)
         $formJson = $originalForm->Form_json;
         
-        // สร้างแบบประเมินใหม่
-        $newForm = Form::create([
-            'Form_name' => '[ร่าง] ' . $originalForm->Form_name . ' (สำเนา)',
-            'Form_status' => 3, // draft status
-            'Form_limit' => $originalForm->Form_limit,
-            'Form_start_date' => null, // ไม่คัดลอกวันที่
-            'Form_end_date' => null,
-            'Form_create_at' => now(),
-            'User_id' => Auth::id(), // ผู้ใช้ปัจจุบันเป็นเจ้าของ
-            'Form_json' => $formJson,
-            'course' => $originalForm->course,
-        ]);
-        
-        // คัดลอกการผูกบทบาท (roles) จากแบบประเมินต้นฉบับ
-        $roleIds = $originalForm->roles()->pluck('Role.Role_id')->toArray();
-        if (!empty($roleIds)) {
-            $newForm->roles()->sync($roleIds);
+        try {
+            DB::beginTransaction();
+
+            $newForm = Form::create([
+                'Form_name' => '[ร่าง] ' . $originalForm->Form_name . ' (สำเนา)',
+                'Form_status' => 3,
+                'Form_limit' => $originalForm->Form_limit,
+                'Form_start_date' => null,
+                'Form_end_date' => null,
+                'Form_create_at' => now(),
+                'User_id' => Auth::id(),
+                'Form_json' => $formJson,
+                'course' => $originalForm->course,
+            ]);
+            
+            $roleIds = $originalForm->roles()->pluck('Role.Role_id')->toArray();
+            if (!empty($roleIds)) {
+                $newForm->roles()->sync($roleIds);
+            }
+            
+            Log::info('Form cloned', [
+                'original_uuid' => $uuid,
+                'new_uuid' => $newForm->Form_uuid,
+                'user_id' => Auth::id()
+            ]);
+
+            DB::commit();
+            
+            return redirect()->route('Form.edit', $newForm->Form_uuid)->with('success', 'โคลนแบบประเมินสำเร็จ');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Failed to clone form: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'ไม่สามารถโคลนแบบประเมินได้');
         }
-        
-        // Log การโคลน
-        Log::info('Form cloned', [
-            'original_uuid' => $uuid,
-            'new_uuid' => $newForm->Form_uuid,
-            'user_id' => Auth::id()
-        ]);
-        
-        // ส่งไปหน้าแก้ไขแบบประเมินใหม่
-        return redirect()->route('Form.edit', $newForm->Form_uuid)->with('success', 'โคลนแบบประเมินสำเร็จ');
     }
 }

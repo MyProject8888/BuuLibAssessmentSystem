@@ -48,6 +48,13 @@
         $iconClass = 'text-red-500';     // สีแดง = ไม่ได้
         $title = '❌แบบประเมินถูกปิดใช้งานแล้ว❌';
         $message = 'แบบประเมินนี้ถูกปิดใช้งานโดยผู้ดูแลระบบ หากต้องการข้อมูลเพิ่มเติม กรุณาติดต่อผู้ดูแลระบบ';
+    }
+    // กรณี: ยังไม่ถึงเวลาเปิด
+    elseif ($v === 'not_started') {
+        $icon = 'clock';
+        $iconClass = 'text-blue-500';
+        $title = '⏳ยังไม่ถึงเวลาเปิดแบบประเมิน';
+        $message = isset($start) && $start ? ('แบบประเมินจะเปิดเมื่อถึงเวลา ' . $start) : 'แบบประเมินนี้ยังไม่เปิด';
     } 
     // กรณี default: ไม่รู้จัก variant
     else {
@@ -83,7 +90,9 @@
             <p>{{ $message }}</p>
         @endif
         
-        {{-- ปุ่มกลับหน้าหลัก - พาไปหน้า overview --}}
+        @if(($variant ?? $v) === 'not_started' && isset($refresh_url) && $refresh_url)
+        <button type="button" onclick="location.href='{{ $refresh_url }}'" class="text-white bg-green-700 hover:bg-green-800 focus:outline-none focus:ring-4 focus:ring-green-300 font-medium rounded-full text-sm px-5 py-2.5 text-center me-2 mb-2 dark:bg-green-600 dark:hover:bg-green-700 dark:focus:ring-green-800">รีเฟรชหน้า</button>
+        @endif
         <button type="button" onclick="location.href='{{ route('overview') }}'" class="text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-full text-sm px-5 py-2.5 text-center me-2 mb-2 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">กลับสู่หน้าหลัก</button>
     </div>
 </div>

@@ -755,6 +755,30 @@ class SurveyController extends Controller
         // คืออะไร: เช็กสถานะใน DB แล้ว redirect ไปยังหน้าแสดงผลที่เหมาะสม
         // ทำไม: เพื่อแยกการแสดงผลสำหรับผู้ที่ส่งแล้วกับผู้ที่เข้ามาโดยทั่วไป
         if (((int)($form->Form_status ?? 0) !== 1)) {
+            $notStarted = false;
+            try {
+                if (!empty($form->Form_start_date)) {
+                    $rawStart = $form->getAttributes()['Form_start_date'] ?? $form->Form_start_date;
+                    $start = Carbon::parse($rawStart, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                    $notStarted = $start->gt($this->nowLocal);
+                }
+            } catch (\Exception $e) {
+                $notStarted = false;
+            }
+            if ($notStarted) {
+                $displayStart = null;
+                try {
+                    $rawStart = $form->getAttributes()['Form_start_date'] ?? $form->Form_start_date;
+                    $start = Carbon::parse($rawStart, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                    $displayStart = $start->toIso8601String();
+                } catch (\Exception $e) {}
+                return view('Form.AlertPage.Alert', [
+                    'variant' => 'not_started',
+                    'start' => $displayStart,
+                    'refresh_url' => $request->fullUrl(),
+                    'form' => $form
+                ]);
+            }
             return redirect()->route('accept', ['uuid' => $uuid]);
         }
 

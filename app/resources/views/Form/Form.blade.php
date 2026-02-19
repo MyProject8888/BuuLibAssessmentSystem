@@ -318,6 +318,7 @@
             if (!res.ok) return;
             const data = await res.json();
             if (data.status !== 'active') {
+                if (data.reason === 'not_started') return;
                 window.location.href = `/Form/${formUuid}/accept`;
             }
         } catch (e) {}

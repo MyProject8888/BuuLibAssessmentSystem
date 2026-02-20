@@ -1,6 +1,6 @@
 <header style="background-color: var(--color-primary);"
     class="px-6 py-3 flex justify-between items-center shadow-md fixed top-0 w-full z-50 h-20">
-    
+
     <div class="flex items-center gap-4">
         @auth
             <button id="sidebarOpenBtn"
@@ -18,11 +18,10 @@
 
         <div class="flex flex-col justify-center leading-none -mt-1 mr-2">
             <h1 class="text-gray-800 text-xl sm:text-2xl md:text-3xl font-bold uppercase tracking-tight leading-none">
-                BUU LIB
+                BUU LIBRARY
             </h1>
-            <p
-                class="text-gray-700 hidden sm:block text-sm sm:text-base md:text-xl font-semibold tracking-wider uppercase">
-                ระบบบริหารการจัดการแบบประเมิน
+            <p class="text-gray-700 sm:block text-sm sm:text-base md:text-xl font-semibold tracking-wider uppercase">
+                ระบบสารสนบริหารการจัดการแบบประเมิน
             </p>
         </div>
 

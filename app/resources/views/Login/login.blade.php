@@ -27,15 +27,15 @@
             </div>
 
             <div class="flex flex-col items-center justify-center p-8">
-                <div class="md:hidden flex items-center justify-center">
+                <div class="md:hidden flex items-center justify-center mb-10">
                     <img src="{{ asset('asset/images/RMlogo_buu_library2.png') }}" alt="BUU Logo"
                         class="h-20 w-auto drop-shadow-md">
                 </div>
-                <div class="md:hidden flex items-center justify-center gap-6 py-10">
+                {{-- <div class="md:hidden flex items-center justify-center gap-6 py-10">
                     <h2 class="text-2xl font-bold uppercase tracking-wide">
                         ระบบจัดการแบบประเมิน
                     </h2>
-                </div>
+                </div> --}}
                 <div class="w-full max-w-md space-y-8">
                     <form class="space-y-6" action="{{ route('login') }}" method="POST">
                         @csrf

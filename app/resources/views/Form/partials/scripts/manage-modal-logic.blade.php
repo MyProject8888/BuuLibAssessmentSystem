@@ -181,6 +181,7 @@ const getSurveyPayload = (desc, title) => {
                 secondary: normalize(t.secondary || '#FFFFFF'),
                 third: normalize(t.third || '#FFBB00'),
                 bgSoft: normalize(t.bgSoft || '#EEEEEE'),
+                headImageUrl: (t.headImageUrl || '').trim() || null,
             };
         }
     } catch (e) {}

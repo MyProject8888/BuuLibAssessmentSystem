@@ -12,7 +12,11 @@
         secondary: document.getElementById('themeSecondary'),
         third: document.getElementById('themeThird'),
         bgSoft: document.getElementById('themeBgSoft'),
+        headImageUrl: document.getElementById('themeHeadImageUrl'),
+        headImageFile: document.getElementById('themeHeadImageFile'),
     };
+    const headImagePreviewWrap = document.getElementById('themeHeadImagePreview');
+    const headImagePreviewImg = document.getElementById('themeHeadImagePreviewImg');
 
     function normalizeHex(hex){
         if (!hex) return null;
@@ -38,6 +42,29 @@
         return yiq >= 160 ? '#000000' : '#FFFFFF';
     }
 
+    function updateHeadImagePreview(url){
+        const u = (url || '').trim();
+        if (headImagePreviewWrap && headImagePreviewImg){
+            if (u){
+                headImagePreviewImg.src = u;
+                headImagePreviewWrap.classList.remove('hidden');
+            } else {
+                headImagePreviewImg.src = '';
+                headImagePreviewWrap.classList.add('hidden');
+            }
+        }
+        const phImg = document.getElementById('previewHeadImage');
+        if (phImg){
+            if (u){
+                phImg.src = u;
+                phImg.style.display = '';
+            } else {
+                phImg.src = '';
+                phImg.style.display = 'none';
+            }
+        }
+    }
+
     function applyTheme(theme){
         const targets = [];
         if (scope) targets.push(scope);
@@ -57,6 +84,7 @@
             t.style.setProperty('--on-primary', onP);
             t.style.setProperty('--on-third', onT);
         });
+        updateHeadImagePreview(theme.headImageUrl || '');
     }
 
     window.getCurrentTheme = function(){
@@ -65,6 +93,7 @@
             secondary: inputs.secondary ? inputs.secondary.value : null,
             third: inputs.third ? inputs.third.value : null,
             bgSoft: inputs.bgSoft ? inputs.bgSoft.value : null,
+            headImageUrl: inputs.headImageUrl ? inputs.headImageUrl.value : null,
         };
     };
 
@@ -86,11 +115,13 @@
                 if (inputs.secondary) inputs.secondary.value = normalizeHex(serverTheme.secondary) || defSecondary;
                 if (inputs.third) inputs.third.value = normalizeHex(serverTheme.third) || defThird;
                 if (inputs.bgSoft) inputs.bgSoft.value = normalizeHex(serverTheme.bgSoft) || defBgSoft;
+                if (inputs.headImageUrl) inputs.headImageUrl.value = (serverTheme.headImageUrl || '').trim();
                 applyTheme({
                     primary: inputs.primary?.value || defPrimary,
                     secondary: inputs.secondary?.value || defSecondary,
                     third: inputs.third?.value || defThird,
                     bgSoft: inputs.bgSoft?.value || defBgSoft,
+                    headImageUrl: inputs.headImageUrl?.value || '',
                 });
             } else {
                 if (inputs.primary && !inputs.primary.value) inputs.primary.value = defPrimary;
@@ -102,6 +133,7 @@
                     secondary: inputs.secondary?.value || defSecondary,
                     third: inputs.third?.value || defThird,
                     bgSoft: inputs.bgSoft?.value || defBgSoft,
+                    headImageUrl: inputs.headImageUrl?.value || '',
                 });
             }
         } catch (e) {}
@@ -140,12 +172,55 @@
         });
     });
 
+    const uploadBtn = document.getElementById('themeUploadHeadImageBtn');
+    const clearBtn = document.getElementById('themeClearHeadImageBtn');
+    if (uploadBtn && inputs.headImageFile){
+        uploadBtn.addEventListener('click', () => {
+            inputs.headImageFile.click();
+        });
+        inputs.headImageFile.addEventListener('change', async () => {
+            const file = inputs.headImageFile.files && inputs.headImageFile.files[0];
+            if (!file) return;
+            const fd = new FormData();
+            fd.append('file', file);
+            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            const token = csrfMeta ? csrfMeta.getAttribute('content') : null;
+            try {
+                const res = await fetch('/form/upload-file', {
+                    method: 'POST',
+                    headers: {
+                        ...(token ? { 'X-CSRF-TOKEN': token } : {})
+                    },
+                    body: fd
+                });
+                if (!res.ok) throw new Error('upload failed');
+                const data = await res.json();
+                const url = data.url || '';
+                if (inputs.headImageUrl) inputs.headImageUrl.value = url;
+                updateHeadImagePreview(url);
+                markDirty();
+            } catch (e) {
+                alert('อัปโหลดรูปไม่สำเร็จ');
+            } finally {
+                inputs.headImageFile.value = '';
+            }
+        });
+    }
+    if (clearBtn){
+        clearBtn.addEventListener('click', () => {
+            if (inputs.headImageUrl) inputs.headImageUrl.value = '';
+            updateHeadImagePreview('');
+            markDirty();
+        });
+    }
+
     if (resetBtn){
         resetBtn.addEventListener('click', () => {
             if (inputs.primary) inputs.primary.value = '#1F60E3';
             if (inputs.secondary) inputs.secondary.value = '#FFFFFF';
             if (inputs.third) inputs.third.value = '#FFBB00';
             if (inputs.bgSoft) inputs.bgSoft.value = '#EEEEEE';
+            if (inputs.headImageUrl) inputs.headImageUrl.value = '';
             applyTheme(window.getCurrentTheme());
             markDirty();
         });

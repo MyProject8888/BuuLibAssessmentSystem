@@ -279,6 +279,9 @@
         }
     </style>
     <div class="max-w-3xl lg:max-w-4xl mx-auto py-4 sm:py-8 px-4">
+        <div id="surveyHeadImageContainer" class="mb-4 sm:mb-6" style="display:none">
+            <img id="surveyHeadImage" class="w-full rounded-lg border border-gray-200" alt="">
+        </div>
         <div class="shadow-sm border border-gray-200 rounded-lg overflow-hidden mb-4 sm:mb-6" style="background-color: var(--color-secondary);">
             <div class="h-2 w-full" style="background-color: var(--color-third);"></div>
             <div class="p-4 sm:p-6 md:p-8">
@@ -512,9 +515,22 @@
      * เมื่อไหร่ถูกเรียก: ตอนโหลดหน้าเสร็จ (DOMContentLoaded)
      */
     function initForm() {
-        // ใส่ชื่อและคำอธิบายแบบสอบถาม
         document.getElementById('surveyTitle').textContent = surveyData.title;
         document.getElementById('surveyDesc').textContent = surveyData.description;
+        try {
+            const url = surveyData && surveyData.theme && surveyData.theme.headImageUrl ? String(surveyData.theme.headImageUrl).trim() : '';
+            const img = document.getElementById('surveyHeadImage');
+            const wrap = document.getElementById('surveyHeadImageContainer');
+            if (img && wrap){
+                if (url){
+                    img.src = url;
+                    wrap.style.display = '';
+                } else {
+                    img.src = '';
+                    wrap.style.display = 'none';
+                }
+            }
+        } catch (e) {}
         formAnswers = {}; // รีเซ็ตคำตอบ (สำคัญ: ป้องกันคำตอบเก่าค้างอยู่)
         renderPage(currentPageIndex); // แสดงหน้าแรก
     }

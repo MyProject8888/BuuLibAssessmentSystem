@@ -537,6 +537,7 @@ class SurveyController extends Controller
                 'secondary' => strtoupper((string)($theme['secondary'] ?? '#FFFFFF')),
                 'third' => strtoupper((string)($theme['third'] ?? '#1F60E3')),
                 'bgSoft' => strtoupper((string)($theme['bgSoft'] ?? '#EEEEEE')),
+                'headImageUrl' => isset($theme['headImageUrl']) ? (string)$theme['headImageUrl'] : null,
             ] : null,
         ];
 
@@ -1294,6 +1295,7 @@ class SurveyController extends Controller
                 'secondary' => strtoupper((string)($theme['secondary'] ?? '#FFFFFF')),
                 'third' => strtoupper((string)($theme['third'] ?? '#1F60E3')),
                 'bgSoft' => strtoupper((string)($theme['bgSoft'] ?? '#EEEEEE')),
+                'headImageUrl' => isset($theme['headImageUrl']) ? (string)$theme['headImageUrl'] : null,
             ] : null,
         ];
 

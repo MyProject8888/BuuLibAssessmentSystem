@@ -90,6 +90,9 @@
         </div>
         
         <div class="p-0 overflow-y-auto flex-1" style="background: var(--bg-soft);">
+            <div class="max-w-3xl mx-auto my-8">
+                <img id="previewHeadImage" class="w-full rounded-lg border border-gray-200" alt="" style="display:none">
+            </div>
             <div class="max-w-3xl mx-auto my-8 shadow-sm border border-gray-200 rounded-lg overflow-hidden mb-4 sm:mb-6" style="background: var(--color-secondary);">
                 <div class="h-2 w-full" style="background-color: var(--color-third);"></div>
                 <div class="p-4 sm:p-8">

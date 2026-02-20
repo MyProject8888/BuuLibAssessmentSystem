@@ -181,6 +181,20 @@
         };
         document.getElementById('previewTitle').textContent = document.getElementById('surveyTitle').value;
         document.getElementById('previewDesc').textContent = document.getElementById('surveyDesc').value;
+        try {
+            const t = typeof window.getCurrentTheme === 'function' ? window.getCurrentTheme() : {};
+            const img = document.getElementById('previewHeadImage');
+            if (img) {
+                const u = (t && t.headImageUrl) ? String(t.headImageUrl).trim() : '';
+                if (u) {
+                    img.src = u;
+                    img.style.display = '';
+                } else {
+                    img.src = '';
+                    img.style.display = 'none';
+                }
+            }
+        } catch (e) {}
         const form = document.getElementById('previewForm');
         form.innerHTML = '';
 

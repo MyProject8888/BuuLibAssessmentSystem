@@ -101,7 +101,7 @@
                 </div>
                 
                 {{-- ปุ่มนำทาง --}}
-                <div class="px-4 sm:px-8 py-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-0" style="background: var(--bg-soft);">
+                <div class="px-4 sm:px-8 py-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-0" style="background: var(--color-secondary);">
                     <span class="text-xs text-gray-400 hidden sm:block">Powered by BUU Library</span>
                     <div class="flex items-center gap-2 w-full sm:w-auto justify-center sm:justify-end">
                         {{-- ปุ่มก่อนหน้า (ซ่อนเมื่ออยู่หน้าแรก) --}}

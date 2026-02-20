@@ -42,15 +42,17 @@
             <i data-lucide="pen-tool" class="w-4 h-4"></i> <span class="text-xs sm:text-sm">ออกแบบ</span>
         </button>
         
-        <button id="customizeBtn"
-            class="h-full px-2 sm:px-6 text-gray-600 hover:text-blue-600 hover:bg-blue-50 border-r border-gray-200 font-medium transition flex items-center gap-1 cursor-pointer">
-            <i data-lucide="palette" class="w-4 h-4"></i> <span class="text-xs sm:text-sm">ปรับแต่ง</span>
-        </button>
+        
         
         {{-- ปุ่มดูตัวอย่าง (เปิด Preview Modal) --}}
         <button id="previewBtn"
             class="h-full px-2 sm:px-6 text-gray-600 hover:text-blue-600 hover:bg-blue-50 border-r border-gray-200 font-medium transition flex items-center gap-1 cursor-pointer">
             <i data-lucide="eye" class="w-4 h-4"></i> <span class="text-xs sm:text-sm">ตัวอย่าง</span>
+        </button>
+
+        <button id="customizeBtn"
+            class="h-full px-2 sm:px-6 text-gray-600 hover:text-blue-600 hover:bg-blue-50 border-r border-gray-200 font-medium transition flex items-center gap-1 cursor-pointer">
+            <i data-lucide="palette" class="w-4 h-4"></i> <span class="text-xs sm:text-sm">ปรับแต่ง</span>
         </button>
         
         {{-- ปุ่มดู JSON (สำหรับ debug/ตรวจสอบโครงสร้างข้อมูล) --}}

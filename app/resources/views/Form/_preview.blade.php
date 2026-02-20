@@ -317,7 +317,7 @@
                     - หน้าแรก: ซ่อนปุ่มก่อนหน้า
                     - หน้าสุดท้าย: ซ่อนปุ่มถัดไป แสดงปุ่มส่ง
             --}}
-            <div id="surveyFooter" class="px-4 sm:px-6 md:px-8 py-3 sm:py-4 border-t border-gray-100 flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center" style="background: var(--bg-soft);">
+            <div id="surveyFooter" class="px-4 sm:px-6 md:px-8 py-3 sm:py-4 border-t border-gray-100 flex flex-col sm:flex-row gap-3 sm:justify-between sm:items-center" style="background: var(--color-secondary);">
                 {{-- โลโก้/ลิขสิทธิ์ --}}
                 <span class="text-xs text-gray-400 order-2 sm:order-1">Powered by BUU Library</span>
                 

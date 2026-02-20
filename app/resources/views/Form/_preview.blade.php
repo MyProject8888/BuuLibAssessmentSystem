@@ -279,6 +279,13 @@
         }
     </style>
     <div class="max-w-3xl lg:max-w-4xl mx-auto py-4 sm:py-8 px-4">
+        <div class="shadow-sm border border-gray-200 rounded-lg overflow-hidden mb-4 sm:mb-6" style="background-color: var(--color-secondary);">
+            <div class="h-2 w-full" style="background-color: var(--color-third);"></div>
+            <div class="p-4 sm:p-6 md:p-8">
+                <h1 id="surveyTitle" class="text-xl sm:text-2xl font-bold text-gray-900 mb-2">ชื่อแบบสำรวจ</h1>
+                <p id="surveyDesc" class="text-gray-500">คำอธิบาย</p>
+            </div>
+        </div>
         <div class="shadow-sm border border-gray-200 rounded-lg overflow-hidden survey-shell" style="background-color: var(--color-secondary);">
             {{-- แถบสีน้ำเงินด้านบน - เป็นเอกลักษณ์ของแบบสอบถาม --}}
             <div class="h-2 w-full" style="background-color: var(--color-third);"></div>
@@ -289,20 +296,7 @@
                  คืออะไร: พื้นที่แสดงชื่อ คำอธิบาย และคำถามทั้งหมด
             --}}
             <div class="p-4 sm:p-6 md:p-8 survey-body">
-                {{-- ชื่อแบบสอบถาม - แสดงหัวข้อหลัก --}}
-                <h1 id="surveyTitle" class="text-xl sm:text-2xl font-bold text-gray-900 mb-2">ชื่อแบบสำรวจ</h1>
-                {{-- คำอธิบาย - อธิบายจุดประสงค์ของแบบสอบถาม --}}
-                <p id="surveyDesc" class="text-gray-500 mb-6 sm:mb-8 pb-6 border-b border-gray-100">คำอธิบาย</p>
-                
-                {{-- ===========================================================================================
-                     ส่วนที่ 3: พื้นที่คำถาม (Form Questions)
-                     ===========================================================================================
-                     คืออะไร: container ที่ JavaScript จะสร้างคำถามลงไป
-                     ทำไมว่าง: เพราะคำถามถูกสร้างแบบ dynamic ตาม JSON ที่ได้จาก server
-                --}}
-                <form id="surveyForm" class="space-y-6 sm:space-y-8">
-                    {{-- คำถามจะถูกสร้างที่นี่โดย JavaScript --}}
-                </form>
+                <form id="surveyForm" class="space-y-6 sm:space-y-8"></form>
             </div>
             
             {{-- ===========================================================================================

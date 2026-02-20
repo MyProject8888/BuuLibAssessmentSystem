@@ -90,29 +90,27 @@
         </div>
         
         <div class="p-0 overflow-y-auto flex-1" style="background: var(--bg-soft);">
-            <div class="max-w-3xl mx-auto my-8 shadow-sm border border-gray-200 rounded-lg overflow-hidden" style="background: var(--color-secondary);">
+            <div class="max-w-3xl mx-auto my-8 shadow-sm border border-gray-200 rounded-lg overflow-hidden mb-4 sm:mb-6" style="background: var(--color-secondary);">
                 <div class="h-2 w-full" style="background-color: var(--color-third);"></div>
                 <div class="p-4 sm:p-8">
-                    {{-- ชื่อและคำอธิบายแบบสอบถาม --}}
                     <h1 id="previewTitle" class="text-xl sm:text-2xl font-bold text-gray-900 mb-2"></h1>
-                    <p id="previewDesc" class="text-gray-500 mb-8 pb-6 border-b border-gray-100"></p>
-                    {{-- previewForm: คำถามจะถูกสร้างที่นี่โดย JavaScript --}}
+                    <p id="previewDesc" class="text-gray-500"></p>
+                </div>
+            </div>
+            <div class="max-w-3xl mx-auto mb-8 shadow-sm border border-gray-200 rounded-lg overflow-hidden" style="background: var(--color-secondary);">
+                <div class="h-2 w-full" style="background-color: var(--color-third);"></div>
+                <div class="p-4 sm:p-8">
                     <form id="previewForm" class="space-y-8"></form>
                 </div>
-                
-                {{-- ปุ่มนำทาง --}}
                 <div class="px-4 sm:px-8 py-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-0" style="background: var(--color-secondary);">
                     <span class="text-xs text-gray-400 hidden sm:block">Powered by BUU Library</span>
                     <div class="flex items-center gap-2 w-full sm:w-auto justify-center sm:justify-end">
-                        {{-- ปุ่มก่อนหน้า (ซ่อนเมื่ออยู่หน้าแรก) --}}
                         <button id="previewPrevBtn" type="button"
                             class="px-4 py-2 rounded text-sm hidden hover:opacity-90"
                             style="background: var(--color-secondary); border:1px solid var(--color-black); color: var(--color-black)">ก่อนหน้า</button>
-                        {{-- ปุ่มถัดไป (ซ่อนเมื่ออยู่หน้าสุดท้าย) --}}
                         <button id="previewNextBtn" type="button"
                             class="px-4 py-2 rounded font-medium text-sm hidden hover:opacity-90"
                             style="background: var(--color-primary); border:1px solid var(--on-primary); color: var(--on-primary)">ถัดไป</button>
-                        {{-- ปุ่มส่งแบบสอบถาม (แสดงเมื่ออยู่หน้าสุดท้าย) --}}
                         <button id="previewSubmitBtn" type="button"
                             class="px-6 py-2 rounded font-medium text-sm hover:opacity-90"
                             style="background: var(--color-primary); border:1px solid var(--on-primary); color: var(--on-primary)">ส่งแบบสอบถาม</button>

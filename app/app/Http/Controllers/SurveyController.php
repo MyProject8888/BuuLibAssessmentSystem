@@ -289,10 +289,10 @@ class SurveyController extends Controller
                 }
 
                 if ($hasSubmitted) {
-                    return view('Form.AlertPage.Alert', ['variant' => 'accept']);
+                    return view('Form.AlertPage.Alert', ['variant' => 'accept', 'form' => $form]);
                 }
 
-                return view('Form.AlertPage.Alert', ['variant' => 'disabled']);
+                return view('Form.AlertPage.Alert', ['variant' => 'disabled', 'form' => $form]);
             }
         }
 
@@ -332,7 +332,7 @@ class SurveyController extends Controller
             }
         }
 
-        return view('Form.AlertPage.Alert', ['variant' => 'accept']);
+        return view('Form.AlertPage.Alert', ['variant' => 'accept', 'form' => $form]);
     }
 
 

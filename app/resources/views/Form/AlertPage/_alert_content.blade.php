@@ -93,6 +93,23 @@
         @if(($variant ?? $v) === 'not_started' && isset($refresh_url) && $refresh_url)
         <button type="button" onclick="location.href='{{ $refresh_url }}'" class="text-white bg-green-700 hover:bg-green-800 focus:outline-none focus:ring-4 focus:ring-green-300 font-medium rounded-full text-sm px-5 py-2.5 text-center me-2 mb-2 dark:bg-green-600 dark:hover:bg-green-700 dark:focus:ring-green-800">รีเฟรชหน้า</button>
         @endif
+        @php
+            $retakeUrl = null;
+            $showRetake = false;
+            if (($variant ?? $v) === 'accept') {
+                $uuid = isset($form) ? $form->Form_uuid : (request()->route('uuid') ?? null);
+                $isGuest = !Auth::check();
+                $noRoleRestriction = isset($form) ? ($form->roles->count() === 0) : false;
+                $isActive = isset($form) ? ((int)$form->Form_status === 1) : false;
+                $showRetake = $isGuest && $uuid && $noRoleRestriction && $isActive;
+                if ($showRetake) {
+                    $retakeUrl = route('Form.take', $uuid);
+                }
+            }
+        @endphp
+        @if($showRetake && $retakeUrl)
+        <button type="button" onclick="location.href='{{ $retakeUrl }}'" class="text-white bg-green-700 hover:bg-green-800 focus:outline-none focus:ring-4 focus:ring-green-300 font-medium rounded-full text-sm px-5 py-2.5 text-center me-2 mb-2 dark:bg-green-600 dark:hover:bg-green-700 dark:focus:ring-green-800">ทำอีกครั้ง</button>
+        @endif
         <button type="button" onclick="location.href='{{ route('overview') }}'" class="text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 font-medium rounded-full text-sm px-5 py-2.5 text-center me-2 mb-2 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">กลับสู่หน้าหลัก</button>
     </div>
 </div>

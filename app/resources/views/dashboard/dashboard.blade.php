@@ -300,6 +300,16 @@
                                     <td class="px-4 py-2 text-xs text-center">{{ $endDisplay }}</td>
                             </tr>
                         @endforeach
+                        <tr id="emptyStateRow" class="hidden">
+                            <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                                <div class="flex flex-col items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-gray-300 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    <span id="emptyStateMessage">ยังไม่มีแบบประเมิน</span>
+                                </div>
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -515,14 +525,38 @@
 
                 // Re-index visible rows after filtering
                 const tbodyEl = document.querySelector('#formsTable tbody');
+                const emptyStateRow = document.getElementById('emptyStateRow');
+                const emptyStateMessage = document.getElementById('emptyStateMessage');
+                
                 if (tbodyEl) {
                     let visibleIdx = 0;
-                    Array.from(tbodyEl.querySelectorAll('tr')).forEach(tr => {
+                    Array.from(tbodyEl.querySelectorAll('tr.form-row')).forEach(tr => {
                         if (tr.style.display === 'none') return;
                         visibleIdx++;
                         const idxCell = tr.querySelector('.index-cell');
                         if (idxCell) idxCell.textContent = visibleIdx;
                     });
+                    
+                    // Show/hide empty state based on visible rows
+                    if (visibleIdx === 0 && emptyStateRow) {
+                        // Set appropriate message based on current filter
+                        let message = 'ยังไม่มีแบบประเมิน';
+                        if (currentCardFilter === 'pending') {
+                            message = 'ยังไม่มีแบบประเมินที่รอดำเนินการ';
+                        } else if (currentCardFilter === 'ended') {
+                            message = 'ยังไม่มีแบบประเมินที่สิ้นสุด';
+                        } else if (currentCardFilter === 'active') {
+                            message = 'ยังไม่มีแบบประเมินที่ใช้งาน';
+                        } else if (currentCardFilter === 'notify') {
+                            message = 'ยังไม่มีการแจ้งเตือน';
+                        } else if (searchTerm) {
+                            message = 'ไม่พบแบบประเมินที่ตรงกับการค้นหา';
+                        }
+                        if (emptyStateMessage) emptyStateMessage.textContent = message;
+                        emptyStateRow.classList.remove('hidden');
+                    } else if (emptyStateRow) {
+                        emptyStateRow.classList.add('hidden');
+                    }
                 }
             }
 

@@ -142,24 +142,60 @@
 
     {{-- Modal --}}
     @include('dashboard.partials.modal')
+    
+    {{-- Loading Overlay --}}
+    @include('Loading')
 @endsection
 
 @push('scripts')
 <script src="{{ asset('js/subdashboard-charts.js') }}"></script>
 <script>
+    // Show loading immediately
+    (function() {
+        var overlay = document.getElementById('loading-overlay');
+        if (overlay) overlay.classList.remove('hidden');
+    })();
+    
     document.addEventListener('DOMContentLoaded', function() {
         const graphUrl = '{{ route('Form.subdashboard.graph', $formUuid ?? '') }}';
         
-        // Initialize charts
+        // Track chart initialization completion
+        let chartsToLoad = 0;
+        let chartsLoaded = 0;
+        
         @if(!empty($hasColumn))
-            initColumnChart(graphUrl);
+            chartsToLoad++;
         @endif
         @if(!empty($hasPie))
-            initPieChart(graphUrl);
+            chartsToLoad++;
         @endif
         @if(!empty($hasBar))
-            initBarChart(graphUrl);
+            chartsToLoad++;
         @endif
+        
+        function onChartLoaded() {
+            chartsLoaded++;
+            if (chartsLoaded >= chartsToLoad && typeof hideLoading === 'function') {
+                hideLoading();
+            }
+        }
+        
+        // Initialize charts with callback
+        @if(!empty($hasColumn))
+            initColumnChart(graphUrl, onChartLoaded);
+        @endif
+        @if(!empty($hasPie))
+            initPieChart(graphUrl, onChartLoaded);
+        @endif
+        @if(!empty($hasBar))
+            initBarChart(graphUrl, onChartLoaded);
+        @endif
+        
+        // If no charts to load, hide loading immediately
+        if (chartsToLoad === 0 && typeof hideLoading === 'function') {
+            hideLoading();
+        }
+        
         initEditDeniedHandler();
         
         // Initialize Lucide icons

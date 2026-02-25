@@ -349,7 +349,23 @@
         }
     </style>
 
+    {{-- Loading Overlay --}}
+    @include('Loading')
+
     <script>
+        // Show loading immediately
+        (function() {
+            var overlay = document.getElementById('loading-overlay');
+            if (overlay) overlay.classList.remove('hidden');
+        })();
+        
+        // Hide loading when page is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof hideLoading === 'function') {
+                hideLoading();
+            }
+        });
+        
         // ฟังก์ชันค้นหา
         document.getElementById('searchInput').addEventListener('keyup', function() {
             const searchValue = this.value.toLowerCase();

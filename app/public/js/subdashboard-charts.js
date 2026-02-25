@@ -4,7 +4,7 @@
  */
 
 // ===== Column Chart (Radio, Select, Boolean, Rating) =====
-function initColumnChart(graphUrl) {
+function initColumnChart(graphUrl, onLoadedCallback) {
     const chartEl = document.querySelector('#column-chart');
     const selectEl = document.getElementById('chartQuestionSelect');
     const totalEl = document.getElementById('chartTotalResponses');
@@ -84,7 +84,7 @@ function initColumnChart(graphUrl) {
         currentChart.render();
     }
 
-    function loadGraph(questionId = null) {
+    function loadGraph(questionId = null, isInitialLoad = false) {
         const url = questionId ? (graphUrl + '?questionId=' + encodeURIComponent(questionId)) : graphUrl;
         fetch(url, { credentials: 'same-origin' })
             .then(r => r.json())
@@ -99,6 +99,7 @@ function initColumnChart(graphUrl) {
                         if (singleChoiceQuestions.length === 0) {
                             selectEl.innerHTML = '<option>ไม่มีคำถามประเภท Radio/Dropdown/Yes-No/Rating</option>';
                             renderColumnChart([], [], '');
+                            if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                             return;
                         }
                         singleChoiceQuestions.forEach(q => {
@@ -121,32 +122,41 @@ function initColumnChart(graphUrl) {
 
                     if (targetId && json.chart && json.chart.questionId === targetId) {
                         renderColumnChart(json.chart.labels || [], json.chart.data || [], currentQuestionType);
+                        if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                     } else if (targetId) {
                         fetch(graphUrl + '?questionId=' + encodeURIComponent(targetId), { credentials: 'same-origin' })
                             .then(r => r.json())
-                            .then(d => renderColumnChart(d.chart?.labels || [], d.chart?.data || [], currentQuestionType));
+                            .then(d => {
+                                renderColumnChart(d.chart?.labels || [], d.chart?.data || [], currentQuestionType);
+                                if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
+                            });
                     } else {
                         renderColumnChart([], [], '');
+                        if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                     }
                 } else {
                     selectEl.innerHTML = '<option>ไม่มีคำถามที่สรุปได้</option>';
                     renderColumnChart([], [], '');
+                    if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                 }
             })
-            .catch(err => console.error('Failed to load graph:', err));
+            .catch(err => {
+                console.error('Failed to load graph:', err);
+                if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
+            });
     }
 
     selectEl.addEventListener('change', function() {
         const selectedOpt = this.options[this.selectedIndex];
         currentQuestionType = selectedOpt ? (selectedOpt.dataset.type || '') : '';
-        loadGraph(this.value);
+        loadGraph(this.value, false);
     });
 
-    loadGraph();
+    loadGraph(null, true);
 }
 
 // ===== Bar Chart (Ranking) =====
-function initBarChart(graphUrl) {
+function initBarChart(graphUrl, onLoadedCallback) {
     const barChartEl = document.querySelector('#bar-chart');
     const barSelectEl = document.getElementById('barQuestionSelect');
     const barTotalEl = document.getElementById('barTotalResponses');
@@ -225,7 +235,7 @@ function initBarChart(graphUrl) {
         currentBarChart.render();
     }
 
-    function loadBarGraph(questionId = null) {
+    function loadBarGraph(questionId = null, isInitialLoad = false) {
         const url = questionId ? (graphUrl + '?questionId=' + encodeURIComponent(questionId)) : graphUrl;
         fetch(url, { credentials: 'same-origin' })
             .then(r => r.json())
@@ -238,6 +248,7 @@ function initBarChart(graphUrl) {
                         if (rankingQuestions.length === 0) {
                             barSelectEl.innerHTML = '<option>ไม่มีคำถามประเภท Ranking</option>';
                             renderBarChart([], [], '');
+                            if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                             return;
                         }
                         rankingQuestions.forEach(q => {
@@ -268,33 +279,40 @@ function initBarChart(graphUrl) {
                     if (targetId && json.chart && json.chart.questionId === targetId) {
                         const labels = buildRankingLabels(json.chart);
                         renderBarChart(labels, json.chart.data || [], 'ranking');
+                        if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                     } else if (targetId) {
                         fetch(graphUrl + '?questionId=' + encodeURIComponent(targetId), { credentials: 'same-origin' })
                             .then(r => r.json())
                             .then(d => {
                                 const labels = buildRankingLabels(d.chart);
                                 renderBarChart(labels, d.chart?.data || [], 'ranking');
+                                if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                             });
                     } else {
                         renderBarChart([], [], '');
+                        if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                     }
                 } else {
                     barSelectEl.innerHTML = '<option>ไม่มีคำถามที่สรุปได้</option>';
                     renderBarChart([], [], '');
+                    if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                 }
             })
-            .catch(err => console.error('Failed to load bar graph:', err));
+            .catch(err => {
+                console.error('Failed to load bar graph:', err);
+                if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
+            });
     }
 
     barSelectEl.addEventListener('change', function() {
-        loadBarGraph(this.value);
+        loadBarGraph(this.value, false);
     });
 
-    loadBarGraph();
+    loadBarGraph(null, true);
 }
 
 // ===== Pie Chart (Checkbox, Multi Select) =====
-function initPieChart(graphUrl) {
+function initPieChart(graphUrl, onLoadedCallback) {
     const pieChartEl = document.querySelector('#pie-chart');
     const pieSelectEl = document.getElementById('pieQuestionSelect');
     const pieTotalEl = document.getElementById('pieTotalResponses');
@@ -354,7 +372,7 @@ function initPieChart(graphUrl) {
         currentPieChart.render();
     }
 
-    function loadPieGraph(questionId = null) {
+    function loadPieGraph(questionId = null, isInitialLoad = false) {
         const url = questionId ? (graphUrl + '?questionId=' + encodeURIComponent(questionId)) : graphUrl;
         fetch(url, { credentials: 'same-origin' })
             .then(r => r.json())
@@ -367,6 +385,7 @@ function initPieChart(graphUrl) {
                         if (multiQuestions.length === 0) {
                             pieSelectEl.innerHTML = '<option>ไม่มีคำถามประเภท Checkbox/Multi Select</option>';
                             renderPieChart([], [], '');
+                            if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                             return;
                         }
                         multiQuestions.forEach(q => {
@@ -389,28 +408,37 @@ function initPieChart(graphUrl) {
 
                     if (targetId && json.chart && json.chart.questionId === targetId) {
                         renderPieChart(json.chart.labels || [], json.chart.data || [], pieQuestionType);
+                        if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                     } else if (targetId) {
                         fetch(graphUrl + '?questionId=' + encodeURIComponent(targetId), { credentials: 'same-origin' })
                             .then(r => r.json())
-                            .then(d => renderPieChart(d.chart?.labels || [], d.chart?.data || [], pieQuestionType));
+                            .then(d => {
+                                renderPieChart(d.chart?.labels || [], d.chart?.data || [], pieQuestionType);
+                                if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
+                            });
                     } else {
                         renderPieChart([], [], '');
+                        if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                     }
                 } else {
                     pieSelectEl.innerHTML = '<option>ไม่มีคำถามที่สรุปได้</option>';
                     renderPieChart([], [], '');
+                    if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
                 }
             })
-            .catch(err => console.error('Failed to load pie graph:', err));
+            .catch(err => {
+                console.error('Failed to load pie graph:', err);
+                if (isInitialLoad && typeof onLoadedCallback === 'function') onLoadedCallback();
+            });
     }
 
     pieSelectEl.addEventListener('change', function() {
         const selectedOpt = this.options[this.selectedIndex];
         pieQuestionType = selectedOpt ? (selectedOpt.dataset.type || '') : '';
-        loadPieGraph(this.value);
+        loadPieGraph(this.value, false);
     });
 
-    loadPieGraph();
+    loadPieGraph(null, true);
 }
 
 // ===== Modal Helper =====

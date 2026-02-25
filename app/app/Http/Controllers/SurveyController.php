@@ -345,6 +345,11 @@ class SurveyController extends Controller
         // ทำไม: เพื่อให้หน้าจอ (Blade) ได้ข้อมูลที่เรียบง่ายและพร้อมแสดงผล
         try {
             $query = Form::with('user');
+            $currentUser = Auth::user();
+            $currentUserRole = optional($currentUser)->role->Role_name ?? null;
+            if ($currentUserRole === 'Admin' && $currentUser) {
+                $query->where('User_id', $currentUser->User_id);
+            }
 
             // การกรองผลลัพธ์: เจ้าของ, สถานะ และการค้นหาด้วยข้อความ
             $filter = $request->query('filter');
@@ -617,6 +622,17 @@ class SurveyController extends Controller
 
         // ใช้ User ID ที่มาจาก request (ผู้ล็อกอิน) ถ้าไม่มีให้ใช้ 1 เป็นค่าเริ่มต้น
         $userId = $this->currentUserId ?: 1;
+        $currentUser = Auth::user();
+        $currentUserRole = optional($currentUser)->role->Role_name ?? null;
+        if ($currentUserRole === 'Super Admin') {
+            $ownerInput = $payload['owner_id'] ?? ($request->input('owner_id') ?? null);
+            if ($ownerInput !== null && is_numeric($ownerInput)) {
+                $candidate = (int)$ownerInput;
+                if (User::where('User_id', $candidate)->exists()) {
+                    $userId = $candidate;
+                }
+            }
+        }
 
         // อ่านค่า course (ถ้ามี) — จะถูกเก็บลงคอลัมน์ `course` ของตาราง Form
         $course = $payload['course'] ?? ($request->input('course') ?? null);
@@ -1389,6 +1405,15 @@ class SurveyController extends Controller
             if (array_key_exists('course', $payload)) {
                 $form->course = $payload['course'];
             }
+            if ($currentUserRole === 'Super Admin') {
+                $ownerInput = $payload['owner_id'] ?? ($request->input('owner_id') ?? null);
+                if ($ownerInput !== null && is_numeric($ownerInput)) {
+                    $candidate = (int)$ownerInput;
+                    if (User::where('User_id', $candidate)->exists()) {
+                        $form->User_id = $candidate;
+                    }
+                }
+            }
             $form->save();
 
             // sync roles
@@ -1470,6 +1495,20 @@ class SurveyController extends Controller
     {
         // หาแบบประเมินต้นฉบับ
         $originalForm = Form::where('Form_uuid', $uuid)->firstOrFail();
+        $currentUser = Auth::user();
+        $currentUserRole = optional($currentUser)->role->Role_name ?? null;
+        $formOwnerRole = optional(optional($originalForm)->user)->role->Role_name ?? null;
+        $canClone = false;
+        if ($currentUserRole === 'Super Admin') {
+            $canClone = true;
+        } elseif ($currentUserRole === 'Admin') {
+            if ($originalForm && $originalForm->User_id === ($currentUser->User_id ?? null) && $formOwnerRole !== 'Super Admin') {
+                $canClone = true;
+            }
+        }
+        if (!$canClone) {
+            return redirect()->back()->with('error', 'คุณไม่มีสิทธิ์โคลนแบบประเมินนี้');
+        }
         
         // ดึง JSON ของแบบประเมิน (มีคำถามและ choices ทั้งหมด)
         $formJson = $originalForm->Form_json;
@@ -1484,7 +1523,7 @@ class SurveyController extends Controller
                 'Form_start_date' => null,
                 'Form_end_date' => null,
                 'Form_create_at' => now(),
-                'User_id' => Auth::id(),
+                'User_id' => $currentUser->User_id ?? null,
                 'Form_json' => $formJson,
                 'course' => $originalForm->course,
             ]);
@@ -1497,7 +1536,7 @@ class SurveyController extends Controller
             Log::info('Form cloned', [
                 'original_uuid' => $uuid,
                 'new_uuid' => $newForm->Form_uuid,
-                'user_id' => Auth::id()
+                'user_id' => $currentUser->User_id ?? null
             ]);
 
             DB::commit();

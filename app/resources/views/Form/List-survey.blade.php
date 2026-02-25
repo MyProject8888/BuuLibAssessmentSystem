@@ -271,10 +271,13 @@
                         <div class="label">จำนวนผู้ร่วม / จำกัด</div>
                         <div class="value participants-value">{{ $participants }} / {{ $limit }}</div>
                     </div>
+                    @php $isAdminRole = optional(Auth::user()->role)->Role_name === 'Admin'; @endphp
+                    @if(!$isAdminRole)
                     <div class="card-row">
                         <div class="label">สร้างโดย</div>
                         <div class="value">{{ $owner }}</div>
                     </div>
+                    @endif
                 </div>
             </a>
             {{-- ปุ่มแชร์ลิงก์ --}}

@@ -616,4 +616,29 @@ class UserController extends Controller
 
         return response()->download($templatePath, 'user_import_template.xlsx');
     }
+
+    /**
+     * ค้นหาผู้ใช้สำหรับ dropdown (Typeahead)
+     * คืนค่า JSON list: [{User_id, User_name, User_Email}, ...]
+     */
+    public function searchJson(Request $request)
+    {
+        $term = trim((string)$request->query('q', ''));
+        if ($term === '') {
+            // กรณีไม่พิมพ์อะไร ส่งคืน 10 คนแรก (เรียงตามชื่อ)
+            $users = User::orderBy('User_name')
+                ->limit(10)
+                ->get(['User_id', 'User_name', 'User_Email']);
+        } else {
+            // ค้นหาตามชื่อ หรือ อีเมล
+            $users = User::where(function($q) use ($term) {
+                    $q->where('User_name', 'like', "%{$term}%")
+                      ->orWhere('User_Email', 'like', "%{$term}%");
+                })
+                ->orderBy('User_name')
+                ->limit(10)
+                ->get(['User_id', 'User_name', 'User_Email']);
+        }
+        return response()->json($users);
+    }
 }

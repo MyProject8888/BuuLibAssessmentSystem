@@ -37,7 +37,7 @@ const closeManageModal = document.getElementById('closeManageModal');
 const confirmSaveBtn = document.getElementById('confirmSaveBtn');
 
 (function() {
-    const ids = ['surveyStartDate', 'surveyEndDate', 'surveyLimit', 'surveyRole', 'surveyHidden', 'surveyCourse'];
+    const ids = ['surveyStartDate', 'surveyEndDate', 'surveyLimit', 'surveyRole', 'surveyHidden', 'surveyCourse', 'surveyOwner'];
     const mark = () => { if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty(); };
     ids.forEach(id => {
         const el = document.getElementById(id);
@@ -164,6 +164,8 @@ const getSurveyPayload = (desc, title) => {
     false;
     const course = document.getElementById('surveyCourse') ? (document.getElementById('surveyCourse').value || '')
         .trim() : null;
+    const ownerEl = document.getElementById('surveyOwner');
+    const owner_id = ownerEl && ownerEl.value ? parseInt(ownerEl.value, 10) || null : null;
     
     let theme = null;
     try {
@@ -197,6 +199,7 @@ const getSurveyPayload = (desc, title) => {
         role,
         hidden,
         course,
+        owner_id,
         theme
     };
 };
@@ -319,6 +322,160 @@ if (confirmSaveBtn) {
     confirmSaveBtn.addEventListener('click', () => submitSurvey('active'));
 }
 if (confirmDraftBtn) {
-    confirmDraftBtn.addEventListener('click', () => submitSurvey('draft'));
-}
+        confirmDraftBtn.addEventListener('click', () => submitSurvey('draft'));
+    }
+
+    /*
+     * ===========================================================================================
+     * ส่วนที่ 7: Owner Dropdown Logic (Super Admin Only)
+     * ===========================================================================================
+     */
+    (function() {
+        const container = document.getElementById('ownerDropdownContainer');
+        if (!container) return; // Not Super Admin
+
+        const btn = document.getElementById('ownerDropdownBtn');
+        const list = document.getElementById('ownerDropdownList');
+        const input = document.getElementById('ownerSearchInput');
+        const results = document.getElementById('ownerSearchResults');
+        const hidden = document.getElementById('surveyOwner');
+        const originalHidden = document.getElementById('originalSurveyOwner'); // Original Owner ID
+        const display = document.getElementById('ownerDisplayName');
+
+        // Toggle Dropdown
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isHidden = list.classList.contains('hidden');
+            if (isHidden) {
+                // Open
+                
+                // Calculate position to prevent overflow hidden clipping
+                // (Move out of flow by using fixed positioning)
+                const rect = btn.getBoundingClientRect();
+                const viewportHeight = window.innerHeight;
+                const spaceBelow = viewportHeight - rect.bottom;
+                const spaceAbove = rect.top;
+                const estimatedHeight = 250; // approximate max-h-60 + padding
+
+                list.style.position = 'fixed';
+                list.style.left = rect.left + 'px';
+                list.style.width = rect.width + 'px';
+                list.style.zIndex = '9999'; // Ensure top of everything
+
+                // Smart positioning: if not enough space below, open upwards
+                if (spaceBelow < estimatedHeight && spaceAbove > spaceBelow) {
+                    // Open Upwards
+                    list.style.top = 'auto';
+                    list.style.bottom = (viewportHeight - rect.top + 5) + 'px';
+                    list.style.maxHeight = (spaceAbove - 20) + 'px';
+                } else {
+                    // Open Downwards
+                    list.style.bottom = 'auto';
+                    list.style.top = (rect.bottom + 5) + 'px';
+                    // Limit height to available space if strictly needed, 
+                    // though max-h-60 usually handles it unless very close to edge
+                    list.style.maxHeight = Math.min(300, spaceBelow - 20) + 'px';
+                }
+
+                list.classList.remove('hidden');
+                input.focus();
+                // Load default list if empty
+                if (input.value.trim() === '') {
+                     doSearch(''); 
+                }
+            } else {
+                // Close
+                list.classList.add('hidden');
+            }
+        });
+
+        // Close when clicking outside or scrolling modal
+        document.addEventListener('click', (e) => {
+            // Check if click is inside container OR inside the fixed list
+            if (!container.contains(e.target) && !list.contains(e.target)) {
+                list.classList.add('hidden');
+            }
+        });
+        
+        // Close on window resize or scroll to prevent misalignment
+        window.addEventListener('resize', () => list.classList.add('hidden'));
+        window.addEventListener('scroll', (e) => {
+            // Only close if scrolling happens OUTSIDE the list
+            if (!list.contains(e.target)) {
+                list.classList.add('hidden');
+            }
+        }, true);
+
+        // Search Logic
+        let debounceTimer;
+        const doSearch = async (term) => {
+            results.innerHTML = '<li class="px-4 py-2 text-gray-500 text-center text-xs">กำลังค้นหา...</li>';
+            try {
+                const res = await fetch(`/api/users/search?q=${encodeURIComponent(term)}`);
+                if (!res.ok) throw new Error('Network response was not ok');
+                const users = await res.json();
+                
+                results.innerHTML = '';
+                if (users.length === 0) {
+                    results.innerHTML = '<li class="px-4 py-2 text-gray-500 text-center text-xs">ไม่พบผู้ใช้</li>';
+                    return;
+                }
+
+                users.forEach(u => {
+                    const originalOwnerId = originalHidden ? String(originalHidden.value) : '';
+                    const isSelected = (String(u.User_id) === String(hidden.value));
+                    const isOriginal = (String(u.User_id) === originalOwnerId);
+                    
+                    const li = document.createElement('li');
+                    
+                    // Style logic
+                    if (isOriginal) {
+                        // Original owner always highlighted in specific style
+                        li.className = 'px-4 py-2 bg-yellow-50 text-yellow-800 cursor-pointer flex justify-between items-center text-sm font-medium border-l-4 border-yellow-400';
+                        li.innerHTML = `<span>${u.User_name} <span class="text-[10px] bg-yellow-200 text-yellow-800 px-1.5 py-0.5 rounded ml-1">เจ้าของเดิม</span></span> <span class="text-xs text-yellow-600">${u.User_Email || ''}</span>`;
+                        
+                        // If original is also selected, maybe modify slightly or keep as is?
+                        // User request: "Lock highlight on original ... add highlight new owner"
+                        if (isSelected) {
+                            li.innerHTML += ` <i data-lucide="check" class="w-4 h-4 text-green-600 ml-2"></i>`;
+                        }
+                    } else if (isSelected) {
+                        // Newly selected owner (different from original)
+                        li.className = 'px-4 py-2 bg-blue-100 text-blue-800 cursor-pointer flex justify-between items-center text-sm font-medium';
+                        li.innerHTML = `<span>${u.User_name} <span class="text-[10px] bg-blue-200 text-blue-800 px-1.5 py-0.5 rounded ml-1">เลือก</span></span> <span class="text-xs text-blue-600">${u.User_Email || ''}</span>`;
+                    } else {
+                        // Normal user
+                        li.className = 'px-4 py-2 hover:bg-gray-50 cursor-pointer flex justify-between items-center text-sm text-gray-700';
+                        li.innerHTML = `<span>${u.User_name}</span> <span class="text-xs text-gray-400">${u.User_Email || ''}</span>`;
+                    }
+
+                    li.addEventListener('click', () => {
+                        hidden.value = u.User_id;
+                        display.textContent = u.User_name;
+                        list.classList.add('hidden');
+                        // Mark as dirty
+                        if (typeof window.markSurveyDirty === 'function') window.markSurveyDirty();
+                    });
+                    results.appendChild(li);
+                });
+                
+                // Re-render icons for dynamic content
+                if (typeof window.recreateLucide === 'function') window.recreateLucide();
+                else if (window.lucide) window.lucide.createIcons();
+            } catch (err) {
+                console.error(err);
+                results.innerHTML = '<li class="px-4 py-2 text-red-500 text-center text-xs">เกิดข้อผิดพลาด</li>';
+            }
+        };
+
+        input.addEventListener('input', (e) => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                doSearch(e.target.value);
+            }, 300);
+        });
+        
+        // Prevent closing when clicking inside search input
+        input.addEventListener('click', (e) => e.stopPropagation());
+    })();
 </script>

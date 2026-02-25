@@ -91,6 +91,47 @@
                     </select>
                 </div>
             </div>
+            @php
+                $__currentRoleName = optional(Auth::user()->role)->Role_name ?? null;
+            @endphp
+            @if($__currentRoleName === 'Super Admin')
+            @php
+                $__selectedOwnerId = isset($formModel) ? ($formModel->User_id ?? optional(Auth::user())->User_id) : optional(Auth::user())->User_id;
+                $__selectedOwnerName = isset($formModel) && $formModel->user ? $formModel->user->User_name : optional(Auth::user())->User_name;
+                // Fallback lookup if name is missing but ID exists
+                if (!$__selectedOwnerName && $__selectedOwnerId) {
+                     $__u = \App\Models\User::find($__selectedOwnerId);
+                     if($__u) $__selectedOwnerName = $__u->User_name;
+                }
+            @endphp
+            <div class="mt-2 relative" id="ownerDropdownContainer">
+                <label class="block text-xs text-gray-500 mb-1">เจ้าของแบบประเมิน</label>
+                {{-- Hidden input for logic script to read --}}
+                <input type="hidden" id="surveyOwner" value="{{ $__selectedOwnerId }}">
+                {{-- Store original owner for highlighting --}}
+                <input type="hidden" id="originalSurveyOwner" value="{{ $__selectedOwnerId }}">
+                
+                {{-- Display Button --}}
+                <button type="button" id="ownerDropdownBtn" 
+                    class="w-full rounded px-3 py-2 text-sm text-left flex justify-between items-center focus:outline-none"
+                    style="border:1px solid var(--color-black); background: var(--color-secondary); color: var(--color-black)">
+                    <span id="ownerDisplayName" class="truncate">{{ $__selectedOwnerName ?? 'เลือกเจ้าของ' }}</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 opacity-50"></i>
+                </button>
+
+                {{-- Dropdown List --}}
+                <div id="ownerDropdownList" class="hidden absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto" style="border-color: var(--color-gray-light);">
+                    <div class="p-2 sticky top-0 bg-white border-b border-gray-100">
+                        <input type="text" id="ownerSearchInput" 
+                            class="w-full px-3 py-1.5 text-sm border rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            placeholder="พิมพ์ชื่อเพื่อค้นหา..." autocomplete="off">
+                    </div>
+                    <ul id="ownerSearchResults" class="py-1 text-sm text-gray-700">
+                        <li class="px-4 py-2 text-gray-400 text-center text-xs">พิมพ์เพื่อค้นหา...</li>
+                    </ul>
+                </div>
+            </div>
+            @endif
 
             {{-- ส่วนที่ 3: ซ่อน/แสดง --}}
             <div class="space-y-2">

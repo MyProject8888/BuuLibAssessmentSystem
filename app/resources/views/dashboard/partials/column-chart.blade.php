@@ -35,13 +35,7 @@
 
     {{-- Footer --}}
     <div class="grid grid-cols-1 items-center border-t border-gray-100 justify-between mt-4">
-        <div class="flex justify-between items-center pt-4">
-            <div class="flex items-center gap-4">
-                <div class="flex items-center gap-1.5">
-                    <span class="w-3 h-3 rounded-full bg-blue-500"></span>
-                    <span class="text-xs text-gray-500">จำนวนคำตอบ</span>
-                </div>
-            </div>
+        <div class="flex justify-end items-center pt-4">
             <div class="text-xs text-gray-400" id="chartQuestionType">ประเภท: -</div>
         </div>
     </div>

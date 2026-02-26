@@ -66,14 +66,14 @@
                                 placeholder="password" required>
                             <div class="absolute inset-y-0 end-0 flex items-center pe-3.5 cursor-pointer"
                                 onclick="togglePassword()">
-                                <svg id="open-eye" class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true"
+                                <svg id="open-eye" class="w-6 h-6 text-gray-80" aria-hidden="true"
                                     xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none"
                                     viewBox="0 0 24 24">
                                     <path stroke="currentColor" stroke-width="2"
                                         d="M21 12c0 1.2-4.03 6-9 6s-9-4.8-9-6c0-1.2 4.03-6 9-6s9 4.8 9 6Z" />
                                     <path stroke="currentColor" stroke-width="2" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                                 </svg>
-                                <svg id="close-eye" class="w-6 h-6 text-gray-800 dark:text-white hidden" aria-hidden="true"
+                                <svg id="close-eye" class="w-6 h-6 text-gray-80 hidden" aria-hidden="true"
                                     xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none"
                                     viewBox="0 0 24 24">
                                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"

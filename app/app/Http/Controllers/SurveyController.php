@@ -183,7 +183,8 @@ class SurveyController extends Controller
         }
 
         // ตรวจสอบวันเริ่มต้นของฟอร์ม (เพื่อเปิดอัตโนมัติเมื่อถึงเวลา)
-        $openedByStart = false;
+        // ถ้าไม่ได้กำหนดวันเริ่มต้น ให้ถือว่าเปิดอยู่แล้ว (เปิดทันที)
+        $openedByStart = true;
         if (!empty($form->Form_start_date)) {
             try {
                 $rawStart = $form->getAttributes()['Form_start_date'] ?? $form->Form_start_date;
@@ -191,6 +192,7 @@ class SurveyController extends Controller
                 // ถ้าวันเริ่มต้น <= เวลาปัจจุบัน แปลว่าถึงเวลาเปิดแล้ว
                 $openedByStart = $start->lte($nowLocal);
             } catch (\Exception $e) {
+                // หากมีปัญหา parsing ให้ถือว่าไม่เปิดตาม start
                 $openedByStart = false;
             }
         }
@@ -1352,10 +1354,19 @@ class SurveyController extends Controller
             return response()->json(['error' => 'No questions', 'message' => 'ต้องมีคำถามอย่างน้อย 1 ข้อ'], 422);
         }
 
-        // status handling (keep requested value, real stored numeric status may change
-        // depending on start date — scheduled starts should be pending)
-        $statusStr = strtolower($payload['status'] ?? ($request->input('status') ?? 'draft'));
-        $statusNum = ($statusStr === 'active') ? 1 : 3;
+        // status handling
+        // If client provided an explicit `status`, respect it; otherwise preserve current status
+        $statusNum = intval($form->Form_status ?? 3);
+        if (array_key_exists('status', $payload) || $request->has('status')) {
+            $statusStr = strtolower($payload['status'] ?? $request->input('status'));
+            if ($statusStr === 'active') {
+                $statusNum = 1;
+            } elseif ($statusStr === 'pending' || $statusStr === 'scheduled') {
+                $statusNum = 2;
+            } elseif ($statusStr === 'draft') {
+                $statusNum = 3;
+            }
+        }
         if ($statusNum === 3 && strpos($title, '[ร่าง]') !== 0) {
             $title = '[ร่าง] ' . $title;
         }
@@ -1422,6 +1433,14 @@ class SurveyController extends Controller
                 }
             }
             $form->save();
+
+            // Refresh automatic status based on updated dates/limits.
+            // This ensures that extending the end date re-opens a form if appropriate.
+            try {
+                $this->ensureFormStatusUpToDate($form);
+            } catch (\Exception $e) {
+                Log::warning('Failed to refresh form status after update: ' . $e->getMessage());
+            }
 
             // sync roles
             $roleInput = $payload['role'] ?? ($request->input('role') ?? null);

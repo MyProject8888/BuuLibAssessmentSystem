@@ -1163,6 +1163,38 @@ class SurveyController extends Controller
         ]);
     }
 
+    /**
+     * Return a JSON array of respondent display names for a form (by uuid).
+     * Used by the random picker to fetch names for a particular form.
+     */
+    public function respondentsJson(Request $request, $uuid)
+    {
+        $this->initRequestContext($request, $uuid);
+        $form = $this->currentForm ?: Form::where('Form_uuid', $uuid)->first();
+        if (!$form) return response()->json(['error' => 'not_found'], 404);
+
+        try {
+            $responses = ResponseModel::with('user')->where('Form_id', $form->Form_id)->orderBy('Time', 'desc')->get();
+            $names = [];
+            foreach ($responses as $r) {
+                $name = null;
+                if (!empty($r->user) && !empty($r->user->User_name)) {
+                    $name = trim($r->user->User_name);
+                } elseif (!empty($r->guest_identifier)) {
+                    $name = 'Guest - ' . trim($r->guest_identifier);
+                } else {
+                    $name = 'Guest';
+                }
+                if ($name !== null && $name !== '' && $name !== '-') $names[] = $name;
+            }
+            // unique and return
+            $unique = array_values(array_unique($names));
+            return response()->json($unique);
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+        }
+    }
+
     public function statusCounts(Request $request)
     {
         $this->initRequestContext($request);

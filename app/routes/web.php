@@ -94,6 +94,8 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
             Route::post('/save-survey', [SurveyController::class, 'store']);
             // หมายเหตุ: การดู/ส่งแบบสอบถามสำหรับผู้ใช้ทั่วไป (guests) ถูกย้ายออกไปยัง public routes
              Route::post('/{uuid}/clone', [SurveyController::class, 'cloneForm'])->name('Form.clone');
+              // JSON: list respondents (names) for a form (used by random picker)
+              Route::get('/{uuid}/respondents', [SurveyController::class, 'respondentsJson'])->name('Form.respondents');
         });
 
         // Subdashboard สำหรับฟอร์มเฉพาะ (analytics)

@@ -821,9 +821,22 @@
                 requestAnimationFrame(draw);
             }
 
-            // Main random logic
-            startBtn.addEventListener('click', function() {
+            // Main random logic - refresh latest respondent names right before each draw
+            startBtn.addEventListener('click', async function() {
                 if (isRunning) return;
+
+                // Refresh the names list from server if we have a form uuid
+                if (currentFormUuid) {
+                    try {
+                        const fresh = await fetchRespondentNames(currentFormUuid);
+                        if (Array.isArray(fresh) && fresh.length) {
+                            allNames = fresh.slice();
+                            subtitle.textContent = 'ผู้ทำแบบประเมินทั้งหมด ' + allNames.length + ' คน';
+                        }
+                    } catch (e) {
+                        // ignore fetch errors and proceed with existing list
+                    }
+                }
 
                 let pool = allNames.slice();
                 if (excludeCheck.checked && allPrevWinners.length > 0) {

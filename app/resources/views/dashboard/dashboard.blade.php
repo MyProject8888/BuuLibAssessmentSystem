@@ -30,7 +30,25 @@
                 <h2 class="text-xl font-bold">ช่วงเวลา</h2>
                 <p class="text-blue-200 text-sm">เลือกช่วงเวลาเพื่อดูข้อมูลแบบประเมิน</p>
             </div>
-            <div class="flex items-center gap-4 mt-4 md:mt-0">
+            <div class="flex flex-wrap items-center justify-center gap-3 md:gap-4 mt-4 md:mt-0">
+                <!-- Toggle สลับระหว่างกราฟและตาราง -->
+                <div class="flex items-center gap-2 bg-white/10 rounded-lg px-3 py-2 order-last md:order-none">
+                    <!-- Icon ตาราง -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span class="text-xs md:text-sm font-medium hidden sm:inline">ตาราง</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="viewToggle" class="sr-only peer">
+                        <div class="w-10 h-5 md:w-11 md:h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 md:after:h-5 md:after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
+                    </label>
+                    <span class="text-xs md:text-sm font-medium hidden sm:inline">กราฟ</span>
+                    <!-- Icon กราฟ Pie -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                    </svg>
+                </div>
                 <!-- Move search to the front -->
                 <div class="mr-4 w-full md:w-64 lg:w-80 order-first md:order-none">
                     <div class="relative">
@@ -187,8 +205,42 @@
             </div>
         </div>
 
+        {{-- Pie Chart Section (Hidden by default) --}}
+        <div id="chartSection" class="bg-white rounded-lg shadow-md border border-gray-100 p-3 sm:p-4 hidden">
+            <h3 class="text-base sm:text-lg font-medium text-gray-800 mb-3">สถิติแบบประเมิน</h3>
+            <div class="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
+                <div class="w-full md:w-1/2 flex justify-center" style="max-width: 300px;">
+                    <canvas id="statusPieChart"></canvas>
+                </div>
+                <div class="w-full md:w-1/2 max-w-md">
+                    <div class="space-y-2 sm:space-y-3">
+                        <div class="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-green-50 rounded-lg">
+                            <div class="w-3 h-3 sm:w-4 sm:h-4 rounded-full bg-green-500 flex-shrink-0"></div>
+                            <span class="font-medium text-gray-700 text-sm sm:text-base">แบบประเมินที่ใช้งาน</span>
+                            <span class="ml-auto font-bold text-green-600 text-sm sm:text-base">{{ number_format($activeFormsCount ?? 0) }}</span>
+                        </div>
+                        <div class="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-yellow-50 rounded-lg">
+                            <div class="w-3 h-3 sm:w-4 sm:h-4 rounded-full bg-yellow-500 flex-shrink-0"></div>
+                            <span class="font-medium text-gray-700 text-sm sm:text-base">แบบประเมินที่รอดำเนินการ</span>
+                            <span class="ml-auto font-bold text-yellow-600 text-sm sm:text-base">{{ number_format($pendingFormsCount ?? 0) }}</span>
+                        </div>
+                        <div class="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-red-50 rounded-lg">
+                            <div class="w-3 h-3 sm:w-4 sm:h-4 rounded-full bg-red-500 flex-shrink-0"></div>
+                            <span class="font-medium text-gray-700 text-sm sm:text-base">แบบประเมินที่สิ้นสุด</span>
+                            <span class="ml-auto font-bold text-red-600 text-sm sm:text-base">{{ number_format($inactiveFormsCount ?? 0) }}</span>
+                        </div>
+                        <div class="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-blue-50 rounded-lg border-2 border-blue-200">
+                            <div class="w-3 h-3 sm:w-4 sm:h-4 rounded-full bg-blue-500 flex-shrink-0"></div>
+                            <span class="font-medium text-gray-700 text-sm sm:text-base">แบบประเมินทั้งหมด</span>
+                            <span class="ml-auto font-bold text-blue-600 text-sm sm:text-base">{{ number_format($totalFormsCount ?? 0) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         {{-- Forms Table (Default: all forms). Click cards above to filter this table. --}}
-        <div class="bg-white rounded-lg shadow-md border border-gray-100 p-4">
+        <div id="tableSection" class="bg-white rounded-lg shadow-md border border-gray-100 p-4">
             <h3 class="text-lg font-medium text-gray-800 mb-3">รายการแบบประเมิน</h3>
             <div class="table-scroll rounded-lg responsive-table-container" style="max-height:320px;">
                 <table id="formsTable" class="w-full text-sm text-gray-800 border-collapse">
@@ -317,6 +369,97 @@
     </div>
 
     @include('dashboard.Notify')
+
+    <!-- Chart.js CDN for Pie Chart -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <!-- Toggle View Script (Table/Chart) -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const viewToggle = document.getElementById('viewToggle');
+            const tableSection = document.getElementById('tableSection');
+            const chartSection = document.getElementById('chartSection');
+            let pieChart = null;
+
+            // Data from PHP
+            const chartData = {
+                active: {{ $activeFormsCount ?? 0 }},
+                pending: {{ $pendingFormsCount ?? 0 }},
+                ended: {{ $inactiveFormsCount ?? 0 }}
+            };
+
+            function initPieChart() {
+                const ctx = document.getElementById('statusPieChart');
+                if (!ctx) return;
+
+                // Destroy existing chart if any
+                if (pieChart) {
+                    pieChart.destroy();
+                }
+
+                pieChart = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['ใช้งาน', 'รอดำเนินการ', 'สิ้นสุด'],
+                        datasets: [{
+                            data: [chartData.active, chartData.pending, chartData.ended],
+                            backgroundColor: [
+                                'rgba(34, 197, 94, 0.8)',   // green
+                                'rgba(234, 179, 8, 0.8)',   // yellow
+                                'rgba(239, 68, 68, 0.8)'    // red
+                            ],
+                            borderColor: [
+                                'rgba(34, 197, 94, 1)',
+                                'rgba(234, 179, 8, 1)',
+                                'rgba(239, 68, 68, 1)'
+                            ],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                display: false // ซ่อน legend เพราะมี legend แบบ custom อยู่แล้ว
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.parsed || 0;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        return label + ': ' + value + ' (' + percentage + '%)';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function toggleView(showChart) {
+                if (showChart) {
+                    tableSection.classList.add('hidden');
+                    chartSection.classList.remove('hidden');
+                    // Initialize chart when showing
+                    if (!pieChart) {
+                        initPieChart();
+                    }
+                } else {
+                    chartSection.classList.add('hidden');
+                    tableSection.classList.remove('hidden');
+                }
+            }
+
+            if (viewToggle) {
+                viewToggle.addEventListener('change', function() {
+                    toggleView(this.checked);
+                });
+            }
+        });
+    </script>
     
     <script>
         document.addEventListener('DOMContentLoaded', function () {

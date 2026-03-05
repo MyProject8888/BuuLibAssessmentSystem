@@ -350,7 +350,7 @@ class SurveyController extends Controller
             $currentUser = Auth::user();
             $currentUserRoleId = intval(optional($currentUser)->Role_id ?? 0);
             // Role_id: 1 = Super Admin (see all), 2 = Admin (see only own forms)
-            if ($currentUser && $currentUserRoleId === 2) {
+            if ($currentUser && ($currentUserRoleId === 2 || $currentUserRoleId === 1)) {
                 $query->where('User_id', $currentUser->User_id);
             }
 
@@ -1200,10 +1200,11 @@ class SurveyController extends Controller
         $this->initRequestContext($request);
         try {
             $query = Form::query()->with('user');
-            // Apply role-based restriction: Admin (Role_id == 2) should only see own forms
+            // Apply role-based restriction: Admin and Super Admin (Role_id == 2 or 1)
+            // have been configured to only see their own forms in this deployment
             $currentUser = Auth::user();
             $currentUserRoleId = intval(optional($currentUser)->Role_id ?? 0);
-            if ($currentUser && $currentUserRoleId === 2) {
+            if ($currentUser && ($currentUserRoleId === 2 || $currentUserRoleId === 1)) {
                 $query->where('User_id', $currentUser->User_id);
             }
             $filter = $request->query('filter');

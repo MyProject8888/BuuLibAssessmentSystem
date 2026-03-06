@@ -2,17 +2,25 @@
 
     body {
         font-family: 'Sarabun', sans-serif;
-        overflow: hidden;
+        /* Allow vertical scrolling; only hide horizontal overflow to avoid layout shift on small screens */
+        overflow-x: hidden;
         background-color: var(--bg-soft);
 
     }
 
     body .content {
         min-height: 100%;
-    
-        overflow-y:hidden; /* ซ่อนแถบเลื่อนแนวตั้ง */
+
+        /* Allow vertical scrolling inside content area so the page can move when validation messages
+           or dynamic elements change height (fixes fixed header overlapping content on mobile) */
+        overflow-y: auto;
 
         /* padding-bottom: 2rem; */
+    }
+
+    /* Ensure browser scrolls content below the fixed header when using fragment anchors or JS scrolling */
+    html {
+        scroll-padding-top: 5rem; /* matches header height (.h-20 = 5rem) */
     }
 
     /* Sidebar Collapsible Styles */

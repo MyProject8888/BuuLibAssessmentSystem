@@ -245,6 +245,10 @@
         }
 
         /* Validation Error Styling */
+        .question-wrapper {
+            scroll-margin-top: 6rem; /* Ensure header doesn't cover on scroll */
+        }
+
         .question-error {
             border-left: 3px solid #ef4444;
             padding-left: 12px;
@@ -1674,7 +1678,7 @@
         
         // Scroll ไปข้อแรกที่ยังไม่ตอบ
         if (errors[0] && errors[0].wrapper) {
-            errors[0].wrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            errors[0].wrapper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
         
         return false;

@@ -31,24 +31,6 @@
                 <p class="text-blue-200 text-sm">เลือกช่วงเวลาเพื่อดูข้อมูลแบบประเมิน</p>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-3 md:gap-4 mt-4 md:mt-0">
-                <!-- Toggle สลับระหว่างกราฟและตาราง -->
-                <div class="flex items-center gap-2 bg-white/10 rounded-lg px-3 py-2 order-last md:order-none">
-                    <!-- Icon ตาราง -->
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                    </svg>
-                    <span class="text-xs md:text-sm font-medium hidden sm:inline">ตาราง</span>
-                    <label class="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" id="viewToggle" class="sr-only peer">
-                        <div class="w-10 h-5 md:w-11 md:h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 md:after:h-5 md:after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
-                    </label>
-                    <span class="text-xs md:text-sm font-medium hidden sm:inline">กราฟ</span>
-                    <!-- Icon กราฟ Pie -->
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
-                    </svg>
-                </div>
                 <!-- Move search to the front -->
                 <div class="mr-4 w-full md:w-64 lg:w-80 order-first md:order-none">
                     <div class="relative">
@@ -207,7 +189,27 @@
 
         {{-- Pie Chart Section (Hidden by default) --}}
         <div id="chartSection" class="bg-white rounded-lg shadow-md border border-gray-100 p-3 sm:p-4 hidden">
-            <h3 class="text-base sm:text-lg font-medium text-gray-800 mb-3">สถิติแบบประเมิน</h3>
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-base sm:text-lg font-medium text-gray-800">รายการแบบประเมิน</h3>
+                <!-- Toggle สลับระหว่างกราฟและตาราง -->
+                <div class="flex items-center gap-2 bg-gray-100 rounded-lg px-3 py-2">
+                    <!-- Icon ตาราง -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span class="text-xs md:text-sm font-medium text-gray-600 hidden sm:inline">ตาราง</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="viewToggleChart" class="sr-only peer" checked>
+                        <div class="w-10 h-5 md:w-11 md:h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 md:after:h-5 md:after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
+                    </label>
+                    <span class="text-xs md:text-sm font-medium text-gray-600 hidden sm:inline">กราฟ</span>
+                    <!-- Icon กราฟ Pie -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                    </svg>
+                </div>
+            </div>
             <div class="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
                 <div class="w-full md:w-1/2 flex justify-center" style="max-width: 300px;">
                     <canvas id="statusPieChart"></canvas>
@@ -241,7 +243,27 @@
 
         {{-- Forms Table (Default: all forms). Click cards above to filter this table. --}}
         <div id="tableSection" class="bg-white rounded-lg shadow-md border border-gray-100 p-4">
-            <h3 class="text-lg font-medium text-gray-800 mb-3">รายการแบบประเมิน</h3>
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-lg font-medium text-gray-800">รายการแบบประเมิน</h3>
+                <!-- Toggle สลับระหว่างกราฟและตาราง -->
+                <div class="flex items-center gap-2 bg-gray-100 rounded-lg px-3 py-2">
+                    <!-- Icon ตาราง -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span class="text-xs md:text-sm font-medium text-gray-600 hidden sm:inline">ตาราง</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="viewToggle" class="sr-only peer">
+                        <div class="w-10 h-5 md:w-11 md:h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 md:after:h-5 md:after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
+                    </label>
+                    <span class="text-xs md:text-sm font-medium text-gray-600 hidden sm:inline">กราฟ</span>
+                    <!-- Icon กราฟ Pie -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                    </svg>
+                </div>
+            </div>
             <div class="table-scroll rounded-lg responsive-table-container" style="max-height:320px;">
                 <table id="formsTable" class="w-full text-sm text-gray-800 border-collapse">
                     <colgroup>
@@ -453,9 +475,26 @@
                 }
             }
 
+            // Sync both toggles
+            const viewToggleChart = document.getElementById('viewToggleChart');
+
             if (viewToggle) {
                 viewToggle.addEventListener('change', function() {
                     toggleView(this.checked);
+                    // Sync the other toggle
+                    if (viewToggleChart) {
+                        viewToggleChart.checked = this.checked;
+                    }
+                });
+            }
+
+            if (viewToggleChart) {
+                viewToggleChart.addEventListener('change', function() {
+                    toggleView(this.checked);
+                    // Sync the other toggle
+                    if (viewToggle) {
+                        viewToggle.checked = this.checked;
+                    }
                 });
             }
         });

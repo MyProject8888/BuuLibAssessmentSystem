@@ -386,8 +386,9 @@
             elements.forEach(el => {
                 cb(el, parent, panelContext);
                 if (el.type === 'paneldynamic' && Array.isArray(el.templateElements)) {
-                    const count = parseInt(el.panelCount || 1, 10) || 1;
+                    const count = parseInt(el.panelCount || 1, 10) || 1; // จำนวนอินสแตนซ์ของ panel ที่ต้อง render
                     for (let i = 0; i < count; i++) {
+                        // เดินซ้ำสำหรับ template ทุกอินสแตนซ์ พร้อมระบุ panelId และ index เพื่อสร้างชื่อ input ไม่ชนกัน
                         forEachElementRecursive(el.templateElements, cb, el, { panelId: el.id || el.name, instanceIndex: i });
                     }
                 }
@@ -672,7 +673,7 @@
                 }
                 
                 // Other hidden inputs (file upload URL, etc.)
-                ratingInput.value = value;
+                ratingInput.value = value; // ค่าอื่น ๆ ที่เป็น hidden เช่น URL ไฟล์อัปโหลด
                 
                 // Update file upload UI (if exists)
                 const area = document.getElementById(`area-${key}`);
@@ -681,7 +682,7 @@
                     const url = String(value || '');
                     const parts = url.split('/').filter(Boolean);
                     const last = parts.length ? parts[parts.length - 1] : '';
-                    const cleanName = last.split('?')[0];
+                    const cleanName = last.split('?')[0]; // ตัด query string ออกเพื่อให้แสดงเป็นชื่อไฟล์ล้วน
                     if (cleanName) {
                         nameEl.textContent = cleanName;
                         nameEl.classList.add('text-green-600', 'font-medium');

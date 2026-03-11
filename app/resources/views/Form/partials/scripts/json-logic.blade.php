@@ -55,11 +55,11 @@
         try {
             if (previewModal && !previewModal.classList.contains('hidden')) {
                 if (typeof savePreviewAnswers === 'function') {
-                    try { savePreviewAnswers(); } catch (err) {}
+                    try { savePreviewAnswers(); } catch (err) {} // เก็บคำตอบชั่วคราวก่อน re-render เพื่อไม่ให้สูญหาย
                 }
                 renderPreviewPage();
                 if (typeof restorePreviewAnswers === 'function') {
-                    try { restorePreviewAnswers(); } catch (err) {}
+                    try { restorePreviewAnswers(); } catch (err) {} // คืนค่าคำตอบหลังวาดหน้าใหม่
                 }
             }
         } catch (e) {

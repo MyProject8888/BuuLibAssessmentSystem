@@ -58,7 +58,7 @@
 
         // Deep clone เพื่อแยก memory reference
         try {
-            previewPages = JSON.parse(JSON.stringify(source));
+            previewPages = JSON.parse(JSON.stringify(source)); // ป้องกันการแก้ไข preview ไปกระทบ state หลัก
         } catch (e) {
             console.error('Error cloning preview state:', e);
             previewPages = [];

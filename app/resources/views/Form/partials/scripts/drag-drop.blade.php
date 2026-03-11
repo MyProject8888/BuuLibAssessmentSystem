@@ -118,7 +118,7 @@
         if (cards.length === 0) return 0;
         for (let i = 0; i < cards.length; i++) {
             const rect = cards[i].getBoundingClientRect();
-            const midY = rect.top + rect.height / 2;
+            const midY = rect.top + rect.height / 2; // ใช้จุดกึ่งกลางของการ์ดเป็นเส้นแบ่งก่อน/หลัง
             if (e.clientY < midY) return i;
         }
         return cards.length;
@@ -152,7 +152,7 @@
         const ind = window.ensureInsertIndicator();
         const cards = Array.from(dropZone.children).filter(n => n.classList && n.classList.contains('canvas-element'));
         const currentParent = ind.parentElement;
-        const targetBefore = cards[index] || null;
+        const targetBefore = cards[index] || null; // ถ้า index เกิน ให้แทรกท้ายสุด
         if (targetBefore) {
             if (currentParent !== dropZone || ind.nextSibling !== targetBefore) {
                 dropZone.insertBefore(ind, targetBefore);

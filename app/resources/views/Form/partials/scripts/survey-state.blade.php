@@ -80,7 +80,7 @@
         function updateSidebarOffsets() {
             const headerH = headerEl ? headerEl.offsetHeight : 0;
             const toolbarH = toolbarEl ? toolbarEl.offsetHeight : 0;
-            const topPx = headerH + toolbarH;
+            const topPx = headerH + toolbarH; // คำนวณ offset ด้านบนรวม 2 แถบเพื่อไม่ให้ Sidebar ทับหัวหน้า
             if (window.innerWidth < 1024) {
                 if (toolboxSidebar) {
                     toolboxSidebar.style.top = topPx + 'px';
@@ -383,7 +383,7 @@
                     console.warn('render() not available after waiting; skipping hydrated render.');
                     return;
                 }
-                setTimeout(() => ensureRenderThen(cb, attempts + 1), 50);
+                setTimeout(() => ensureRenderThen(cb, attempts + 1), 50); // รอทีละ 50ms เพื่อให้สคริปต์ render โหลดครบ (สูงสุด ~2.5s)
             };
             ensureRenderThen(() => {
                 try { renderPagesBar(); } catch (e) {}

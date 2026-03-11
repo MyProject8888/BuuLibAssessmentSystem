@@ -417,7 +417,7 @@
                 const toRelative = function(u) {
                     try {
                         const parsed = new URL(u, window.location.origin);
-                        return parsed.pathname + (parsed.search || '') + (parsed.hash || '');
+                        return parsed.pathname + (parsed.search || '') + (parsed.hash || ''); // แปลงเป็นเส้นทางสัมพัทธ์เพื่อหลีกเลี่ยง CORS/โดเมนต่างกัน
                     } catch (err) { return u; }
                 };
                 const safeUrl = toRelative(url);

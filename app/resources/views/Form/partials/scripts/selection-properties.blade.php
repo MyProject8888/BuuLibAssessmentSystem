@@ -150,7 +150,7 @@
             const max = (typeof el.max === 'number') ? el.max : (start + 4);
             // compute count and clamp
             const rawCount = max - start + 1;
-            const count = Math.max(1, Math.min(6, rawCount));
+            const count = Math.max(1, Math.min(6, rawCount)); // จำกัดจำนวนปุ่ม 1–6 เพื่อไม่ให้ UI ล้น
             propRatingStart.value = start;
             propRatingCount.value = count;
             propRatingMax.textContent = String(start + count - 1);
@@ -172,7 +172,7 @@
                 const cIn = Math.max(1, Math.min(6, parseInt(this.value || '1')));
                 const s = el.start || 1;
                 const maxAllowedCount = 6;
-                const c = Math.min(cIn, maxAllowedCount);
+                const c = Math.min(cIn, maxAllowedCount); // ป้องกันการป้อนค่ามากเกินไป
                 this.value = c;
                 el.max = s + c - 1;
                 markDirty();

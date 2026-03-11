@@ -98,6 +98,7 @@ class SurveyController extends Controller
     private function initRequestContext(\Illuminate\Http\Request $request, $uuid = null)
     {
         // หาที่มา uuid ตามลำดับ: พาราม (param) -> route -> query
+        // หมายเหตุ: ใช้ลำดับความสำคัญแบบสั้น เพื่อหลีกเลี่ยงการ query ฟอร์มผิดตัวเมื่อมีหลายแหล่ง
         $this->currentUuid = $uuid ?: $request->route('uuid') ?? $request->query('uuid') ?? null;
 
         // ดึง Form_id ล่าสุดจาก session (ใช้เมื่อ guest ส่งฟอร์มแล้วจะเก็บไว้เพื่อตรวจสอบ)
@@ -144,7 +145,7 @@ class SurveyController extends Controller
         if ($currentStatus === 3) {
             // คืนค่าสถิติพื้นฐานโดยไม่ปรับสถานะ
             try {
-                $participantsCount = ResponseModel::where('Form_id', $form->Form_id)->count();
+                $participantsCount = ResponseModel::where('Form_id', $form->Form_id)->count(); // อาจแพง: ใช้ count() ตรง ๆ เพื่อความถูกต้อง
             } catch (\Exception $e) {
                 $participantsCount = $form->Form_view_count ?? 0;
             }
@@ -174,10 +175,10 @@ class SurveyController extends Controller
         $closedByTime = false;
         if (!empty($form->Form_end_date)) {
             try {
-                // ข้อมูลวันที่ที่เก็บในฐานข้อมูลเป็นเวลาท้องถิ่นของ Asia/Bangkok
+                // อ่านค่า “ดิบ” จาก attributes เพื่อเลี่ยง accessor/mutator ที่อาจแปลงค่า
                 $rawEnd = $form->getAttributes()['Form_end_date'] ?? $form->Form_end_date;
-                $end = Carbon::parse($rawEnd, 'Asia/Bangkok')->timezone('Asia/Bangkok');
-                $closedByTime = $end->lte($nowLocal);
+                $end = Carbon::parse($rawEnd, 'Asia/Bangkok')->timezone('Asia/Bangkok'); // บังคับ timezone ให้ตรงกัน
+                $closedByTime = $end->lte($nowLocal); // ปิดเมื่อถึงหรือเลยเวลาสิ้นสุด
             } catch (\Exception $e) {
                 $closedByTime = false;
             }
@@ -201,12 +202,14 @@ class SurveyController extends Controller
         // บันทึกการเปลี่ยนแปลงสถานะลงฐานข้อมูล (เปิดอัตโนมัติ / ปิดอัตโนมัติ)
         try {
             // เปิดฟอร์มอัตโนมัติเมื่อถึงเวลาที่กำหนด และยังไม่ปิดเพราะเหตุอื่น
+            // เงื่อนไข: (ถึงเวลาเริ่ม) AND (ไม่ปิดจากจำนวน/เวลา) AND (ยังไม่ active)
             if ($openedByStart && !($closedByLimit || $closedByTime) && ((int)($form->Form_status ?? 0) !== 1)) {
                 $form->Form_status = 1; // 1 = active (เปิดรับคำตอบ)
                 $form->save();
             }
 
             // ปิดฟอร์มอัตโนมัติเมื่อครบขีดจำกัดหรือเลยวันสิ้นสุด และฟอร์มกำลังเปิดอยู่
+            // เงื่อนไข: (ครบจำนวน OR เลยเวลา) AND (ปัจจุบันยังเปิดอยู่)
             if (($closedByLimit || $closedByTime) && ((int)($form->Form_status ?? 0) === 1)) {
                 $form->Form_status = 0; // 0 = inactive (ปิดรับคำตอบ)
                 $form->save();
@@ -224,12 +227,22 @@ class SurveyController extends Controller
         ];
     }
 
+    /**
+     * สร้างหน้า Builder เพื่อออกแบบแบบประเมินใหม่
+     * คืออะไร: แสดงหน้า Create-survey สำหรับผู้ดูแล/ผู้สร้างแบบประเมิน
+     * ทำไม: ให้ผู้ใช้เริ่มสร้างแบบฟอร์มจากศูนย์โดยไม่ต้องมีข้อมูลเดิม
+     */
     public function create()
     {
 
         return view('Form/Create-survey');
     }
 
+    /**
+     * แสดงหน้าแจ้งผลหลังส่งสำเร็จ/ปิดแบบฟอร์ม/ยังไม่เริ่ม หรือกรณีสิทธิ์ไม่พอ
+     * คืออะไร: ตัดสินใจแสดง Alert แบบต่าง ๆ ตามสถานะฟอร์มและบริบทของผู้ใช้
+     * ทำไม: รวมเงื่อนไขหลายกรณีไว้ที่เดียว เพื่อให้ UX สอดคล้องกัน
+     */
     public function accept(\Illuminate\Http\Request $request, $uuid = null)
     {
         // เรียก helper เตรียมค่าร่วมของคำขอ (uuid, form id, user id, เวลา และ form ที่โหลดไว้)
@@ -282,10 +295,10 @@ class SurveyController extends Controller
                     if (Auth::check()) {
                         $hasSubmitted = ResponseModel::where('Form_id', $form->Form_id)
                             ->where('User_id', Auth::user()->User_id)
-                            ->exists();
+                            ->exists(); // ผู้ใช้ที่ล็อกอิน: เคยมี response ในฟอร์มนี้หรือไม่
                     } else {
                         $last = $request->session()->get('last_submitted_form');
-                        $hasSubmitted = ($last && $last == $form->Form_id);
+                        $hasSubmitted = ($last && $last == $form->Form_id); // guest: อาศัย session ล่าสุดที่เพิ่งส่ง
                     }
                 } catch (\Exception $e) {
                     $hasSubmitted = false;
@@ -339,6 +352,11 @@ class SurveyController extends Controller
     }
 
 
+    /**
+     * แสดงรายการแบบประเมินทั้งหมดของผู้ใช้ตามสิทธิ์ พร้อมสรุปสถิติและตัวกรอง
+     * คืออะไร: ดึงฟอร์มจากฐานข้อมูล, คำนวนค่าสถานะ/จำนวนผู้ร่วม, และส่งไปหน้า List
+     * ทำไม: ให้หน้ารายการสามารถแสดงข้อมูลที่พร้อมใช้งานได้ทันทีโดยไม่ต้องประมวลผลใน Blade
+     */
     public function list(\Illuminate\Http\Request $request)
     {
         // เรียก helper เพื่อเตรียมค่าร่วมก่อนทำงานกับรายการฟอร์ม
@@ -350,7 +368,8 @@ class SurveyController extends Controller
             $query = Form::with('user');
             $currentUser = Auth::user();
             $currentUserRoleId = intval(optional($currentUser)->Role_id ?? 0);
-            // Role_id: 1 = Super Admin (see all), 2 = Admin (see only own forms)
+            // หมายเหตุการกำหนดสิทธิ์มุมมอง: ในดีพลอยนี้กำหนดให้ทั้ง Admin และ Super Admin เห็นเฉพาะฟอร์มของตัวเอง
+            // หากต้องการให้ Super Admin เห็นทั้งหมด ให้ลบเงื่อนไข Role_id === 1 ออก
             if ($currentUser && ($currentUserRoleId === 2 || $currentUserRoleId === 1)) {
                 $query->where('User_id', $currentUser->User_id);
             }
@@ -396,7 +415,7 @@ class SurveyController extends Controller
             // คืออะไร: ทำสำเนาของ query ปัจจุบันเพื่อคำนวนตัวเลขสรุป (total, active, pending, inactive)
             // ทำไม: เราต้องการให้ตัวเลขสรุปสะท้อนชุดข้อมูลที่ถูกกรองอยู่ (เช่น ถ้ากรองเป็น "active"
             //       ตัวเลข Active ควรแสดงค่าที่กรองแล้ว ไม่ใช่ค่าทั้งหมดใน DB)
-            $statsQuery = $query->clone();
+            $statsQuery = $query->clone(); // ใช้ clone() เพื่อไม่กระทบ query หลักก่อน paginate
 
             $statusStats = $statsQuery->select([])->selectRaw('
                 count(*) as total,
@@ -407,7 +426,7 @@ class SurveyController extends Controller
             ')->first();
 
             // หลังจากคำนวนสถิติ ให้เพิ่มนับจำนวน responses เพื่อใช้เรียงลำดับตามผู้ร่วมได้
-            $query = $query->withCount('responses');
+            $query = $query->withCount('responses'); // เพิ่มคอลัมน์ responses_count สำหรับเรียงตามจำนวนผู้ร่วม
 
             // นำการเรียงลำดับมาใช้ตอนนี้ (หลังจากมี `responses_count`)
             if ($sort === 'participants') {
@@ -453,6 +472,7 @@ class SurveyController extends Controller
                     try {
                         $raw = $f->getAttributes()['Form_start_date'] ?? $f->Form_start_date;
                         $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                        // แปลงเดือนเป็นภาษาไทย + แปลง ค.ศ. → พ.ศ. (+543)
                         $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
                         $displayStart = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
                     } catch (\Exception $e) {
@@ -464,7 +484,7 @@ class SurveyController extends Controller
                 if (!empty($f->Form_create_at)) {
                     try {
                         $raw = $f->getAttributes()['Form_create_at'] ?? $f->Form_create_at;
-                        $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                        $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok'); // บังคับ timezone ให้คงรูป
                         $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
                         $displayCreated = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
                     } catch (\Exception $e) {
@@ -476,7 +496,7 @@ class SurveyController extends Controller
                 if (!empty($f->Form_end_date)) {
                     try {
                         $raw = $f->getAttributes()['Form_end_date'] ?? $f->Form_end_date;
-                        $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok');
+                        $dt = Carbon::parse($raw, 'Asia/Bangkok')->timezone('Asia/Bangkok'); // คง time zone เดียวกัน
                         $thaiMonths = [1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน', 5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม', 9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'];
                         $displayEnd = $dt->format('d') . ' ' . ($thaiMonths[$dt->month] ?? '') . ' ' . ($dt->year + 543) . ' ' . $dt->format('H:i');
                     } catch (\Exception $e) {
@@ -542,6 +562,7 @@ class SurveyController extends Controller
             'pages' => $pages,
             'elements' => $elements,
             'theme' => is_array($theme) ? [
+                // บังคับเป็น HEX ตัวพิมพ์ใหญ่ เพื่อความสม่ำเสมอฝั่ง client
                 'primary' => strtoupper((string)($theme['primary'] ?? '#FFBB00')),
                 'secondary' => strtoupper((string)($theme['secondary'] ?? '#FFFFFF')),
                 'third' => strtoupper((string)($theme['third'] ?? '#1F60E3')),
@@ -791,7 +812,7 @@ class SurveyController extends Controller
                 if (!empty($form->Form_start_date)) {
                     $rawStart = $form->getAttributes()['Form_start_date'] ?? $form->Form_start_date;
                     $start = Carbon::parse($rawStart, 'Asia/Bangkok')->timezone('Asia/Bangkok');
-                    $notStarted = $start->gt($this->nowLocal);
+                    $notStarted = $start->gt($this->nowLocal); // ถ้าเวลาปัจจุบันยังน้อยกว่าวันเริ่ม → ยังไม่เริ่ม
                 }
             } catch (\Exception $e) {
                 $notStarted = false;
@@ -801,12 +822,12 @@ class SurveyController extends Controller
                 try {
                     $rawStart = $form->getAttributes()['Form_start_date'] ?? $form->Form_start_date;
                     $start = Carbon::parse($rawStart, 'Asia/Bangkok')->timezone('Asia/Bangkok');
-                    $displayStart = $start->toIso8601String();
+                    $displayStart = $start->toIso8601String(); // ส่ง ISO เพื่อให้ฝั่ง client format เองได้ง่าย
                 } catch (\Exception $e) {}
                 return view('Form.AlertPage.Alert', [
                     'variant' => 'not_started',
                     'start' => $displayStart,
-                    'refresh_url' => $request->fullUrl(),
+                    'refresh_url' => $request->fullUrl(), // คง query string เดิมเพื่อไม่ทิ้งบริบท (เช่น training)
                     'form' => $form
                 ]);
             }
@@ -910,13 +931,13 @@ class SurveyController extends Controller
         // เหมาะสำหรับกรณี guest ด้วย
         try {
             $sessionId = $request->session()->getId() ?: 'nosess';
-            $lockKey = 'form_submit_lock:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId;
-            $resultKey = 'form_submit_result:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId;
-            $acquired = Cache::add($lockKey, time(), 10);
+            $lockKey = 'form_submit_lock:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId; // คีย์ล็อกป้องกันกดซ้ำ
+            $resultKey = 'form_submit_result:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId; // เก็บผลลัพธ์ response_id ชั่วคราว
+            $acquired = Cache::add($lockKey, time(), 10); // ได้ล็อกไหม (TTL 10s)
             if (!$acquired) {
                 $acceptUrl = route('accept', ['uuid' => $uuid]);
                 try { session(['last_submitted_form' => optional($form)->Form_id]); } catch (\Throwable $e) {}
-                $existingId = Cache::get($resultKey);
+                $existingId = Cache::get($resultKey); // ถ้ามีผลลัพธ์เก่าแล้ว คืน id เดิมให้เลย
                 if ($existingId) {
                     return response()->json([
                         'success' => true,
@@ -925,7 +946,7 @@ class SurveyController extends Controller
                     ], 201);
                 }
                 for ($i = 0; $i < 10; $i++) {
-                    usleep(100000);
+                    usleep(100000); // รอ 100ms แล้วลองอ่าน resultKey ซ้ำ (รวม ~1s)
                     $existingId = Cache::get($resultKey);
                     if ($existingId) {
                         return response()->json([
@@ -1015,6 +1036,7 @@ class SurveyController extends Controller
                 /** @var \Illuminate\Http\Client\Response $res */
                 // update status Evaluated
                 $res = Http::withHeaders([
+                    // ลงนามคำขอด้วย HMAC เพื่อให้ระบบปลายทางตรวจสอบความถูกต้อง
                     'X-SERVICE-SIGNATURE' => hash_hmac(
                         'sha256',
                         $enrollmentId,
@@ -1038,7 +1060,7 @@ class SurveyController extends Controller
                 }
             }
 
-            $collected = [];
+            $collected = []; // เก็บคำตอบทุกข้อรวมเป็นแผนที่ key->value (หรือ array)
             foreach ($answers as $ans) {
                 // ตัวระบุคำถามจากฝั่งไคลเอนต์ (อาจเป็นสตริงเช่น 'q_u0zkcq1ie')
                 $qidRaw = $ans['question_id'] ?? $ans['questionId'] ?? $ans['Question_id'] ?? null;
@@ -1065,7 +1087,7 @@ class SurveyController extends Controller
                 }
 
                 // เก็บคำตอบลงในแอเรย์รวม (keyed by client question key)
-                $key = $qidRaw ?? ('idx_' . count($collected));
+                $key = $qidRaw ?? ('idx_' . count($collected)); // หากไม่มีคีย์จาก client ให้สร้าง index-based
                 // หากคีย์มีหลายค่าที่ส่งซ้ำ ให้รวมเป็นอาร์เรย์
                 if (array_key_exists($key, $collected)) {
                     if (!is_array($collected[$key])) {
@@ -1110,12 +1132,12 @@ class SurveyController extends Controller
             try {
                 $sessionId = $request->session()->getId() ?: 'nosess';
                 $resultKey = 'form_submit_result:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId;
-                Cache::put($resultKey, $response->Response_id, 60);
+                Cache::put($resultKey, $response->Response_id, 60); // เก็บ response_id 60s ให้คำขอซ้ำอ่านได้
             } catch (\Throwable $e) {}
             try {
                 $sessionId = $request->session()->getId() ?: 'nosess';
                 $lockKey = 'form_submit_lock:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId;
-                Cache::forget($lockKey);
+                Cache::forget($lockKey); // ปลดล็อกเมื่อเสร็จสิ้น
             } catch (\Throwable $e) {}
             return response()->json([
                 'success' => true,
@@ -1128,7 +1150,7 @@ class SurveyController extends Controller
             try {
                 $sessionId = $request->session()->getId() ?: 'nosess';
                 $lockKey = 'form_submit_lock:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId;
-                Cache::forget($lockKey);
+                Cache::forget($lockKey); // เผื่อกรณีผิดพลาด ให้ปลดล็อกด้วย
             } catch (\Throwable $te) {}
             return response()->json(['error' => 'Failed to save response', 'exception' => $e->getMessage()], 500);
         }
@@ -1147,6 +1169,11 @@ class SurveyController extends Controller
         return view('Form.AlertPage.Alert', ['variant' => 'role', 'form' => $form]);
     }
 
+    /**
+     * คืนค่าสถานะปัจจุบันของแบบประเมิน (JSON) สำหรับการ polling แบบเรียลไทม์
+     * คืออะไร: ส่งข้อมูล status_num/status พร้อมเหตุผลปิดและเวลาเริ่ม/สิ้นสุด
+     * ทำไม: ฝั่ง UI สามารถอัปเดตสถานะการเปิด/ปิดโดยไม่ต้องรีเฟรชทั้งหน้า
+     */
     public function status(Request $request, $uuid)
     {
         $this->initRequestContext($request, $uuid);
@@ -1185,7 +1212,7 @@ class SurveyController extends Controller
                 $endIso = null;
             }
         }
-        $reason = null;
+        $reason = null; // สาเหตุที่ไม่ active: time_closed / limit_closed / not_started / manual
         if ($statusNum !== 1) {
             if (!empty($meta['closedByTime'])) {
                 $reason = 'time_closed';
@@ -1217,8 +1244,9 @@ class SurveyController extends Controller
     }
 
     /**
-     * Return a JSON array of respondent display names for a form (by uuid).
-     * Used by the random picker to fetch names for a particular form.
+     * ส่งคืนรายชื่อผู้ตอบแบบประเมินเป็น JSON (ตาม uuid ของฟอร์ม)
+     * คืออะไร: ดึงชื่อผู้ตอบจากตาราง Response (ถ้ามี user ให้ใช้ชื่อผู้ใช้, ไม่งั้นขึ้นต้นด้วย Guest)
+     * ทำไม: ใช้เป็นข้อมูลสำหรับฟีเจอร์สุ่มรายชื่อหรือแสดงสรุปผู้เข้าร่วม
      */
     public function respondentsJson(Request $request, $uuid)
     {
@@ -1248,6 +1276,11 @@ class SurveyController extends Controller
         }
     }
 
+    /**
+     * สรุปจำนวนแบบประเมินแยกตามสถานะ (active/pending/draft/inactive) เป็น JSON
+     * คืออะไร: ใช้เก็บตัวเลขสรุปบนหน้า List เพื่อแสดงแถบสถิติด้านบน
+     * ทำไม: ลดภาระการประมวลผลฝั่ง Blade และใช้ซ้ำได้กับการกรอง/ค้นหา
+     */
     public function statusCounts(Request $request)
     {
         $this->initRequestContext($request);
@@ -1562,7 +1595,9 @@ class SurveyController extends Controller
     }
 
     /**
-     * uploadMedia - Upload image from Builder
+     * อัปโหลดรูปภาพจากหน้า Builder (ผู้สร้างแบบประเมิน)
+     * คืออะไร: รับไฟล์รูปภาพแล้วเก็บลง storage (public/uploads) และคืน URL สำหรับแสดงผล
+     * ทำไม: ให้ผู้ใช้แทรกรูปหัวกระดาษ/รูปประกอบลงในธีมของแบบประเมินได้
      */
     public function uploadMedia(Request $request)
     {
@@ -1581,7 +1616,9 @@ class SurveyController extends Controller
     }
 
     /**
-     * uploadFile - Upload file from Respondent (Public/Guest)
+     * อัปโหลดไฟล์จากผู้ตอบ (Public/Guest)
+     * คืออะไร: รับไฟล์แนบจากผู้ตอบคำถามและเก็บไว้ที่ public/uploads/responses
+     * ทำไม: รองรับคำถามประเภทแนบไฟล์ เช่น ส่งงาน/หลักฐาน
      */
     public function uploadFile(Request $request)
     {
@@ -1603,6 +1640,11 @@ class SurveyController extends Controller
     }
 
 
+    /**
+     * โคลนแบบประเมิน (สร้างสำเนาเป็นร่างในชื่อเดิม + “(สำเนา)”)
+     * คืออะไร: คัดลอกโครงสร้างคำถาม/ตัวเลือก/บทบาท ไปยังฟอร์มใหม่สำหรับแก้ไขต่อ
+     * ทำไม: ประหยัดเวลาเมื่อสร้างฟอร์มคล้ายเดิม และล็อคสิทธิ์ตามบทบาทผู้ใช้
+     */
     public function cloneForm(Request $request, $uuid)
     {
         // หาแบบประเมินต้นฉบับ
@@ -1640,7 +1682,7 @@ class SurveyController extends Controller
                 'course' => $originalForm->course,
             ]);
             
-            $roleIds = $originalForm->roles()->pluck('Role.Role_id')->toArray();
+            $roleIds = $originalForm->roles()->pluck('Role.Role_id')->toArray(); // ดึงเฉพาะ id จาก pivot เพื่อ sync ตรง ๆ
             if (!empty($roleIds)) {
                 $newForm->roles()->sync($roleIds);
             }

@@ -147,13 +147,13 @@ const getSurveyPayload = (desc, title) => {
     // แปลงเป็น ISO format พร้อม timezone offset
     const toIsoWithOffset = (localStr) => {
         if (!localStr) return null;
-        const withSeconds = localStr.length === 16 ? localStr + ':00' : localStr;
+        const withSeconds = localStr.length === 16 ? localStr + ':00' : localStr; // เติมวินาทีถ้าไม่มี (YYYY-MM-DDTHH:mm → :ss)
         const offsetMin = -new Date().getTimezoneOffset();
         const sign = offsetMin >= 0 ? '+' : '-';
         const absMin = Math.abs(offsetMin);
         const hh = String(Math.floor(absMin / 60)).padStart(2, '0');
         const mm = String(absMin % 60).padStart(2, '0');
-        return withSeconds + sign + hh + ':' + mm;
+        return withSeconds + sign + hh + ':' + mm; // คืนค่าเป็นรูปแบบ “ท้องถิ่น + offset” ให้ backend แปลงเป็น Asia/Bangkok
     };
 
     const startDate = rawStart ? toIsoWithOffset(rawStart) : new Date().toISOString();

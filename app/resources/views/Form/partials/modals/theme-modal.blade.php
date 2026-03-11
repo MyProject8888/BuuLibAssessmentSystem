@@ -1,3 +1,9 @@
+{{--
+    ไฟล์: theme-modal.blade.php
+    คืออะไร: Modal สำหรับปรับแต่งธีมสีและรูปหัวเรื่องของแบบประเมิน
+    ทำไม: ให้ผู้สร้างตั้งค่าสี primary/secondary/third/bgSoft และเลือกรูป head image ได้สะดวก
+    การทำงาน: สคริปต์ theme-logic.blade.php จะอ่านค่า input และตั้ง CSS variables ให้ทั้งหน้า
+--}}
 <div id="themeModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 backdrop-blur-sm p-4 sm:p-6">
     <style>
         #themeModal input[type="color"]{

@@ -177,26 +177,14 @@
                     <input type="text" id="searchInput"
                         class="flex-1 pl-10 pr-3 py-2 border-none rounded-md leading-5 bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-0 sm:text-sm"
                         placeholder="search">
-                    @if(isset($shouldRevealNames) && $shouldRevealNames)
-                        <a href="{{ route('Form.export', $form->Form_id ?? ($formId ?? '')) }}" target="_blank" rel="noopener"
-                            class="flex items-center gap-2 px-4 py-2 border border-blue-300 rounded-lg text-gray-600 hover:bg-gray-100 transition duration-200 bg-white shadow-sm text-sm font-semibold">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 3v12m0 0l4-4m-4 4-4-4M21 21H3" />
-                            </svg>
-                            ดาวโหลด
-                        </a>
-                    @else
-                        <button type="button" disabled
-                            class="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-400 bg-gray-100 shadow-sm text-sm font-semibold cursor-not-allowed"
-                            title="ต้องมีผู้ทำแบบประเมินอย่างน้อย 5 คนขึ้นไปจึงจะดาวน์โหลดข้อมูลได้">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 3v12m0 0l4-4m-4 4-4-4M21 21H3" />
-                            </svg>
-                            ดาวโหลด
-                        </button>
-                    @endif
+                    <a href="{{ route('Form.export', $form->Form_id ?? ($formId ?? '')) }}" target="_blank" rel="noopener"
+                        class="flex items-center gap-2 px-4 py-2 border border-blue-300 rounded-lg text-gray-600 hover:bg-gray-100 transition duration-200 bg-white shadow-sm text-sm font-semibold">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 3v12m0 0l4-4m-4 4-4-4M21 21H3" />
+                        </svg>
+                        ดาวโหลด
+                    </a>
                 </div>
             </div>
 

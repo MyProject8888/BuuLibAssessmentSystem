@@ -1883,64 +1883,161 @@
             default: return answerStr === targetStr;
         }
     }
-    
-    document.getElementById('submitBtn').addEventListener('click', () => {
-        // Custom validation สำหรับทุกประเภทคำถาม (รวม hidden inputs)
+    let isSubmitting = false;
+    async function getFormStatus(u) {
+        try {
+            const r = await fetch(`/Form/${u}/status`, { credentials: 'same-origin' });
+            if (!r.ok) return null;
+            return await r.json();
+        } catch (e) { return null; }
+    }
+    async function postWithRetry(url, init, maxRetry = 2) {
+        let attempt = 0;
+        let lastErr = null;
+        while (attempt <= maxRetry) {
+            try {
+                const res = await fetch(url, init);
+                if ([502, 503, 504].includes(res.status)) {
+                    attempt++;
+                    if (attempt > maxRetry) return res;
+                    await new Promise(rs => setTimeout(rs, 500 * Math.pow(2, attempt)));
+                    continue;
+                }
+                return res;
+            } catch (e) {
+                lastErr = e;
+                attempt++;
+                if (attempt > maxRetry) throw e;
+                await new Promise(rs => setTimeout(rs, 500 * Math.pow(2, attempt)));
+            }
+        }
+        if (lastErr) throw lastErr;
+    }
+    document.getElementById('submitBtn').addEventListener('click', async () => {
+        if (isSubmitting) return;
+        const btn = document.getElementById('submitBtn');
+        isSubmitting = true;
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
         if (!validateCurrentPage()) {
+            isSubmitting = false;
+            if (btn) {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
             return;
         }
-        
-        // บันทึกคำตอบหน้าปัจจุบันก่อน
         saveCurrentPageAnswers();
-        
-        // ใช้ formAnswers ที่เก็บคำตอบจากทุกหน้า
         const allAnswers = { ...formAnswers };
-        
-        console.log('Form submitted with all answers:', allAnswers);
-
-        // Build payload expected by the controller: array of { question_id, answer }
         const payloadAnswers = Object.keys(allAnswers).map(k => ({ question_id: k, answer: allAnswers[k] }));
-
-        // Get form uuid from server-rendered `formModel` when available
         const formUuid = '{{ isset($formModel) ? ($formModel->Form_uuid) : '' }}';
         if (!formUuid) {
             alert('ไม่พบไอดีแบบสำรวจบนเซิร์ฟเวอร์ — ไม่สามารถส่งข้อมูลได้ (ทดสอบในโหมดตัวอย่าง)');
+            isSubmitting = false;
+            if (btn) {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
             return;
         }
-
-        // CSRF token (assumes layout includes <meta name="csrf-token" content="...">)
+        const st = await getFormStatus(formUuid);
+        if (st && st.status !== 'active') {
+            if (st.reason === 'not_started') {
+                alert('แบบประเมินยังไม่เปิดให้ตอบ');
+                isSubmitting = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+                return;
+            }
+            alert('แบบประเมินนี้ปิดไม่รับคำตอบแล้ว');
+            window.location.href = `/Form/${formUuid}/accept`;
+            return;
+        }
         const csrfMeta = document.querySelector('meta[name="csrf-token"]');
         const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : null;
-
-        fetch(`/Form/${formUuid}/submit`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {})
-            },
-            credentials: 'same-origin',
-            body: JSON.stringify({ answers: payloadAnswers })
-        })
-        .then(async res => {
-            if (res.status === 201) {
-                const data = await res.json();
-                // alert('ขอบคุณสำหรับการตอบแบบสอบถาม!\nID การตอบ: ' + (data.response_id || '-'));
-                // Redirect to accept page for this form
-                window.location.href = `/Form/${formUuid}/accept`;
-            } else if (res.status === 419) {
-                alert('SESSION / CSRF หมดอายุ — กรุณารีเฟรชหน้าแล้วลองอีกครั้ง');
-            } else if (res.status === 302) {
-                alert('ยังไม่ได้ล็อกอิน — ระบบถูกเปลี่ยนเส้นทางไปที่หน้าเข้าสู่ระบบ');
+        const headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        };
+        if (csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
+        try {
+            const res = await postWithRetry(`/Form/${formUuid}/submit`, {
+                method: 'POST',
+                headers,
+                credentials: 'same-origin',
+                body: JSON.stringify({ answers: payloadAnswers })
+            });
+            const ct = res.headers.get('content-type') || '';
+            let data = null;
+            if (ct.includes('application/json')) {
+                try { data = await res.json(); } catch (_) { data = null; }
             } else {
-                const err = await res.text();
-                console.error('Submit failed:', res.status, err);
-                alert('เกิดข้อผิดพลาดในการส่งข้อมูล (ดูคอนโซลสำหรับรายละเอียด)');
+                try { data = await res.text(); } catch (_) { data = null; }
             }
-        })
-        .catch(err => {
+            if (res.status === 201) {
+                const u = (data && data.accept_url) ? data.accept_url : `/Form/${formUuid}/accept`;
+                window.location.href = u;
+                return;
+            }
+            if (res.status === 409) {
+                const u = (data && data.accept_url) ? data.accept_url : `/Form/${formUuid}/accept`;
+                alert((data && data.message) ? data.message : 'แบบประเมินนี้ปิดไม่รับคำตอบแล้ว');
+                window.location.href = u;
+                return;
+            }
+            if (res.status === 419) {
+                if (data && data.accept_url) {
+                    alert((data && data.message) ? data.message : 'คุณได้ทำแบบประเมินนี้แล้ว');
+                    window.location.href = data.accept_url;
+                    return;
+                }
+                alert('SESSION / CSRF หมดอายุ — กรุณารีเฟรชหน้าแล้วลองอีกครั้ง');
+                return;
+            }
+            if (res.status === 403) {
+                alert('คุณไม่มีสิทธิ์หรือยังไม่ได้ลงทะเบียนสำหรับแบบฟอร์มนี้');
+                return;
+            }
+            if (res.status === 404) {
+                alert('ไม่พบแบบฟอร์มนี้');
+                return;
+            }
+            if (res.status === 422) {
+                let msg = 'ข้อมูลไม่ถูกต้อง';
+                if (data && data.errors) {
+                    const keys = Object.keys(data.errors);
+                    if (keys.length) msg = data.errors[keys[0]][0] || msg;
+                } else if (data && data.message) {
+                    msg = data.message;
+                }
+                alert(msg);
+                return;
+            }
+            if (res.status === 429) {
+                alert('ส่งคำขอถี่เกินไป กรุณาลองใหม่ภายหลัง');
+                return;
+            }
+            if (res.status >= 500 && res.status <= 599) {
+                alert('เกิดข้อผิดพลาดฝั่งเซิร์ฟเวอร์ (' + res.status + ')');
+                return;
+            }
+            console.error('Submit failed:', res.status, data);
+            alert('เกิดข้อผิดพลาดในการส่งข้อมูล (ดูคอนโซลสำหรับรายละเอียด)');
+        } catch (err) {
             console.error('Network error submitting form:', err);
             alert('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ (ตรวจสอบคอนโซลและล็อกของเซิร์ฟเวอร์)');
-        });
+        } finally {
+            isSubmitting = false;
+            if (btn) {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
     });
     
     // Initialize on page load

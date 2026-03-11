@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Hash;  // Hash: เข้ารหัสรหั
 use Illuminate\Support\Str;            // Str: ฟังก์ชันช่วยเหลือเกี่ยวกับสตริง (เช่น random())
 use Carbon\Carbon;                      // Carbon: จัดการวันที่และเวลาแบบละเอียด (timezone, format)
 use Illuminate\Support\Facades\Http; // สำหรับส่ง HTTP requests (เช่น เช็คสถานะการลงทะเบียนจากระบบภายนอก)
+use Illuminate\Support\Facades\Cache;
 use App\Http\Controllers\TrainingAccessController; // สำหรับตรวจสอบการเข้าถึงแบบฟอร์มผ่านระบบฝึกอบรมภายนอก
 
 /**
@@ -905,6 +906,43 @@ class SurveyController extends Controller
         $form = $this->currentForm ?: Form::where('Form_uuid', $uuid)->first();
         $payload = $request->json()->all() ?: $request->all();
         $answers = $payload['answers'] ?? $payload['responses'] ?? [];
+        // กันคลิกซ้ำซ้อนระดับโค้ด (ไม่แก้ DB): สร้างล็อกชั่วคราวต่อ session+form ภายในเวลาสั้นๆ
+        // เหมาะสำหรับกรณี guest ด้วย
+        try {
+            $sessionId = $request->session()->getId() ?: 'nosess';
+            $lockKey = 'form_submit_lock:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId;
+            $resultKey = 'form_submit_result:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId;
+            $acquired = Cache::add($lockKey, time(), 10);
+            if (!$acquired) {
+                $acceptUrl = route('accept', ['uuid' => $uuid]);
+                try { session(['last_submitted_form' => optional($form)->Form_id]); } catch (\Throwable $e) {}
+                $existingId = Cache::get($resultKey);
+                if ($existingId) {
+                    return response()->json([
+                        'success' => true,
+                        'response_id' => $existingId,
+                        'accept_url' => $acceptUrl
+                    ], 201);
+                }
+                for ($i = 0; $i < 10; $i++) {
+                    usleep(100000);
+                    $existingId = Cache::get($resultKey);
+                    if ($existingId) {
+                        return response()->json([
+                            'success' => true,
+                            'response_id' => $existingId,
+                            'accept_url' => $acceptUrl
+                        ], 201);
+                    }
+                }
+                return response()->json([
+                    'success' => true,
+                    'accept_url' => $acceptUrl
+                ], 201);
+            }
+        } catch (\Throwable $e) {
+            // ถ้าล็อกล้มเหลว จะไปต่อโดยไม่บล็อก
+        }
         // เก็บ enroll id
         $enrollmentId = session('enrollment_for_form_' . $form->Form_id);
         if (!empty($form->course) && !$enrollmentId) {
@@ -1069,6 +1107,16 @@ class SurveyController extends Controller
             // คืออะไร: ให้ทั้ง AJAX และ non-AJAX สามารถไปยังหน้า accept ได้โดยรับค่า JSON
             // ทำไม: บ้างไคลเอนต์ต้องการ JSON response มากกว่า HTML redirect
             $acceptUrl = route('accept', ['uuid' => $uuid]);
+            try {
+                $sessionId = $request->session()->getId() ?: 'nosess';
+                $resultKey = 'form_submit_result:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId;
+                Cache::put($resultKey, $response->Response_id, 60);
+            } catch (\Throwable $e) {}
+            try {
+                $sessionId = $request->session()->getId() ?: 'nosess';
+                $lockKey = 'form_submit_lock:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId;
+                Cache::forget($lockKey);
+            } catch (\Throwable $e) {}
             return response()->json([
                 'success' => true,
                 'response_id' => $response->Response_id,
@@ -1077,6 +1125,11 @@ class SurveyController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Failed to save response: ' . $e->getMessage());
+            try {
+                $sessionId = $request->session()->getId() ?: 'nosess';
+                $lockKey = 'form_submit_lock:' . ($form ? $form->Form_id : 'null') . ':' . $sessionId;
+                Cache::forget($lockKey);
+            } catch (\Throwable $te) {}
             return response()->json(['error' => 'Failed to save response', 'exception' => $e->getMessage()], 500);
         }
     }

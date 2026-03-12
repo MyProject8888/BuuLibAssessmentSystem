@@ -73,11 +73,18 @@
             </div>
 
             {{-- Pending Forms (2nd card) - แบบประเมินที่รอดำเนินการ --}}
-            <div class="bg-white rounded-lg shadow-md p-4 border border-gray-100 flex-1 min-w-[160px] filter-card cursor-pointer" data-filter="pending">
+            <div class="bg-white rounded-lg shadow-md p-4 border border-gray-100 flex-1 min-w-[180px] filter-card cursor-pointer" data-filter="pending">
                 <div class="flex justify-between items-center">
                     <div>
                         <h3 class="text-gray-500 text-sm font-medium mb-1">แบบประเมินที่รอดำเนินการ</h3>
-                        <div class="text-2xl font-bold text-gray-800">{{ number_format($pendingFormsCount ?? 0) }}</div>
+                        <div class="flex items-baseline gap-2">
+                            <span class="text-2xl font-bold text-gray-800">{{ number_format($pendingFormsCount ?? 0) }}</span>
+                            <div class="flex items-center gap-1 text-xs">
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-700 font-semibold">รอดำเนิน: {{ number_format($pendingStatusCount ?? 0) }}</span>
+                                <span class="text-gray-400">/</span>
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-semibold">แบบร่าง: {{ number_format($draftStatusCount ?? 0) }}</span>
+                            </div>
+                        </div>
                     </div>
                     <div class="p-2 bg-yellow-50 rounded-lg">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-yellow-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">

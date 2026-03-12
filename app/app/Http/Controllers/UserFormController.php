@@ -34,29 +34,12 @@ class UserFormController extends Controller
         // นับจำนวนผู้ทำแบบประเมินที่ถูกดึงมา
         $totalUsers = $responses->count();
 
-        // กำหนดว่าจะเปิดเผยชื่อหรือไม่: ต้องมีผู้ทำแบบประเมินอย่างน้อย 5 คนขึ้นไป
-        $shouldRevealNames = $totalUsers >= 5;
+        // ปกปิดชื่อผู้ตอบทั้งหมดเป็น XXXXX เพื่อความเป็นส่วนตัว
+        $shouldRevealNames = false;
 
-        // เติมฟิลด์ช่วยสำหรับแสดงชื่อผู้ตอบ: ถ้าผู้ใช้ล็อกอินให้ใช้ชื่อจาก relation `user`
-        // มิฉะนั้นให้ระบุเป็น "Guest" และต่อด้วย guest_identifier ถ้ามี
-        // ถ้าจำนวนผู้ตอบน้อยกว่า 5 คน จะแสดงเป็น "XXXXX" เพื่อปกป้องความเป็นส่วนตัว
+        // เติมฟิลด์ช่วยสำหรับแสดงชื่อผู้ตอบ: ปกปิดชื่อทั้งหมดเป็น XXXXX
         foreach ($responses as $resp) {
-            if ($shouldRevealNames) {
-                // มีผู้ตอบ >= 5 คน สามารถเปิดเผยชื่อได้
-                $name = null;
-                if (!empty($resp->user) && !empty($resp->user->User_name)) {
-                    $name = $resp->user->User_name;
-                } else {
-                    $name = 'Guest';
-                    if (!empty($resp->guest_identifier)) {
-                        $name .= ' - ' . $resp->guest_identifier;
-                    }
-                }
-                $resp->display_name = $name;
-            } else {
-                // มีผู้ตอบ < 5 คน ปกปิดชื่อเพื่อความเป็นส่วนตัว
-                $resp->display_name = 'XXXXX';
-            }
+            $resp->display_name = 'XXXXX';
         }
 
         return view('dashboard.UserForm', compact('responses', 'totalUsers', 'form', 'formId', 'formUuid', 'shouldRevealNames'));

@@ -77,10 +77,10 @@ class DashboardController extends Controller
         // active count will be calculated after $now is defined (below)
 
         /**
-         * นับจำนวนแบบประเมินทั้งหมดในระบบ
-         * - นับทุก record ไม่ว่าจะสถานะใด
+         * นับจำนวนแบบประเมินทั้งหมดของผู้ใช้ที่ล็อกอิน
+         * - นับทุก record ที่ผู้ใช้สร้างขึ้น
          */
-        $totalFormsCount = \App\Models\Form::count();
+        $totalFormsCount = \App\Models\Form::where('User_id', $user->User_id)->count();
 
         /**
          * กำหนดเวลาปัจจุบัน
@@ -91,8 +91,9 @@ class DashboardController extends Controller
         $now = Carbon::now('Asia/Bangkok');
         $todayDate = $now->copy()->startOfDay()->toDateString();
 
-        // Calculate active forms count (consider both date and time)
+        // Calculate active forms count (consider both date and time) - filter by logged-in user
         $activeFormsCount = \App\Models\Form::where('Form_status', 1)
+            ->where('User_id', $user->User_id)
             ->where(function ($q) use ($now) {
                 $q->whereNull('Form_start_date')->orWhere('Form_start_date', '<=', $now);
             })
@@ -107,7 +108,8 @@ class DashboardController extends Controller
          * 1. Form_start_date > $now (ยังไม่ถึงเวลาเริ่ม) หรือ
          * 2. Form_status != 1 และยังไม่หมดอายุ (Form_end_date >= $now หรือ null)
          */
-        $pendingFormsCount = \App\Models\Form::where(function ($query) use ($now) {
+        $pendingFormsCount = \App\Models\Form::where('User_id', $user->User_id)
+            ->where(function ($query) use ($now) {
             // เงื่อนไข 1: ยังไม่ถึงเวลาเริ่ม
             $query->where(function ($q) use ($now) {
                 $q->whereNotNull('Form_start_date')
@@ -122,6 +124,22 @@ class DashboardController extends Controller
                   });
             });
         })->count();
+
+        /**
+         * นับจำนวนแบบประเมินสถานะ Pending (Form_status = 2)
+         * - Pending หมายถึง แบบประเมินที่รอการเปิดใช้งาน
+         */
+        $pendingStatusCount = \App\Models\Form::where('User_id', $user->User_id)
+            ->where('Form_status', 2)
+            ->count();
+
+        /**
+         * นับจำนวนแบบประเมินสถานะ Draft (Form_status = 3)
+         * - Draft หมายถึง แบบประเมินที่ยังสร้างไม่เสร็จ
+         */
+        $draftStatusCount = \App\Models\Form::where('User_id', $user->User_id)
+            ->where('Form_status', 3)
+            ->count();
 
         // =====================================================================
         // ส่วนที่ 3: นับจำนวนการตอบแบบประเมิน
@@ -156,10 +174,11 @@ class DashboardController extends Controller
         $notifications = [];
 
         /**
-         * ดึงแบบประเมินที่มีวันสิ้นสุด (Form_end_date)
+         * ดึงแบบประเมินที่มีวันสิ้นสุด (Form_end_date) ของผู้ใช้ที่ล็อกอิน
          * - ใช้ whereNotNull เพื่อกรองเฉพาะที่มีค่า Form_end_date
          */
-        $formsWithEnd = \App\Models\Form::whereNotNull('Form_end_date')->get();
+        $formsWithEnd = \App\Models\Form::where('User_id', $user->User_id)
+            ->whereNotNull('Form_end_date')->get();
         
         /**
          * วนลูปตรวจสอบแต่ละแบบประเมิน
@@ -289,13 +308,16 @@ class DashboardController extends Controller
          * เงื่อนไข: Form_end_date < now (หมดเวลาแล้ว)
          * ตรงกับการแสดงสถานะ 'ended' ใน Blade template
          */
-        $inactiveFormsCount = \App\Models\Form::whereNotNull('Form_end_date')
+        $inactiveFormsCount = \App\Models\Form::where('User_id', $user->User_id)
+            ->whereNotNull('Form_end_date')
             ->where('Form_end_date', '<', $now)
             ->count();
 
             // ดึงแบบประเมินทั้งหมด (สำหรับตารางแบบ default)
             // ใช้การ join กับ Response เพื่อนับจำนวนผู้ตอบแทน Form_view_count
+            // กรองเฉพาะแบบประเมินที่ผู้ใช้ที่ล็อกอินอยู่สร้างขึ้น
             $allForms = \App\Models\Form::leftJoin('Response', 'Form.Form_id', '=', 'Response.Form_id')
+                ->where('Form.User_id', $user->User_id)
                 ->select(
                     'Form.Form_id',
                     'Form.Form_uuid',
@@ -340,6 +362,8 @@ class DashboardController extends Controller
             'totalResponsesCount',
             'pendingReviewsCount',
             'pendingFormsCount',
+            'pendingStatusCount',
+            'draftStatusCount',
             'now',
             'allForms',
             'totalRespondentsCount',

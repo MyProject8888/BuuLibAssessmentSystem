@@ -125,6 +125,22 @@ class DashboardController extends Controller
             });
         })->count();
 
+        /**
+         * นับจำนวนแบบประเมินสถานะ Pending (Form_status = 2)
+         * - Pending หมายถึง แบบประเมินที่รอการเปิดใช้งาน
+         */
+        $pendingStatusCount = \App\Models\Form::where('User_id', $user->User_id)
+            ->where('Form_status', 2)
+            ->count();
+
+        /**
+         * นับจำนวนแบบประเมินสถานะ Draft (Form_status = 3)
+         * - Draft หมายถึง แบบประเมินที่ยังสร้างไม่เสร็จ
+         */
+        $draftStatusCount = \App\Models\Form::where('User_id', $user->User_id)
+            ->where('Form_status', 3)
+            ->count();
+
         // =====================================================================
         // ส่วนที่ 3: นับจำนวนการตอบแบบประเมิน
         // =====================================================================
@@ -346,6 +362,8 @@ class DashboardController extends Controller
             'totalResponsesCount',
             'pendingReviewsCount',
             'pendingFormsCount',
+            'pendingStatusCount',
+            'draftStatusCount',
             'now',
             'allForms',
             'totalRespondentsCount',

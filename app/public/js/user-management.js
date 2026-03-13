@@ -1,16 +1,57 @@
 /**
- * User Management JavaScript Functions
- * ไฟล์รวม JavaScript สำหรับหน้าจัดการผู้ใช้
+ * ==========================================================================
+ * User Management JavaScript
+ * ไฟล์รวม JavaScript สำหรับหน้าจัดการผู้ใช้ (User Management Page)
+ * ==========================================================================
+ *
+ * ภาพรวม:
+ *   ไฟล์นี้ควบคุมการทำงานทั้งหมดของหน้าจัดการผู้ใช้ ได้แก่
+ *   - แสดง Toast / Alert notification
+ *   - เปิด/ปิดสถานะผู้ใช้ (Active/Inactive)
+ *   - แก้ไขข้อมูลผู้ใช้ (Edit Modal)
+ *   - ลบ/ซ่อนผู้ใช้ (Delete Modal พร้อมตรวจสอบแบบประเมิน)
+ *   - นำเข้าผู้ใช้จากไฟล์ Excel (Import → Preview → Confirm)
+ *   - ค้นหาแบบ Live Search + Pagination ด้วย AJAX
+ *   - ลบหลายรายการพร้อมกัน (Bulk Delete)
+ *
+ * การพึ่งพา (Dependencies):
+ *   - jQuery            : ใช้สำหรับ AJAX request และ DOM manipulation บางส่วน
+ *   - Flowbite          : UI component library (modal, dropdown ฯลฯ)
+ *   - Lucide Icons      : ไอคอน SVG (เรียก recreateLucide() หลัง DOM เปลี่ยน)
+ *   - window.userRoutes : object เก็บ URL routes ที่ต้องใช้ (กำหนดไว้ใน Blade template)
+ *   - window.csrfToken  : CSRF token สำหรับ POST/PATCH/DELETE request
+ *
+ * สารบัญ (Table of Contents):
+ *   1. Toast Notification     — showToast(), closeJsAlert()
+ *   2. Status Toggle          — confirmToggle(), toggleUserStatus()
+ *   3. Alert Functions        — showAlert(), showSuccessAlert()
+ *   4. Edit Modal             — openEditModal()
+ *   5. Delete Modal           — showDeleteConfirmModal(), confirmDeleteUser()
+ *   6. Import Modal           — handleFileSelect(), doPreview(), confirmImport()
+ *   7. Data Loading & Search  — loadUsers(), initLiveSearch()
+ *   8. Pagination             — initPaginationHandler(), loadUsersPage()
+ *   9. Bulk Delete            — toggleBulkSelectMode(), confirmBulkDelete()
+ *  10. DOM Ready Init         — DOMContentLoaded event listeners
+ * ==========================================================================
  */
 
-// ========================================
-// Toast Notification Functions
-// ========================================
+// ==========================================================================
+// 1. Toast Notification — แสดง popup แจ้งเตือนกลางจอ
+//    ใช้แทน alert() ดั้งเดิม มี 4 ประเภท: success, error, warning, info
+// ==========================================================================
 
 /**
- * showToast: แสดง alert notification แบบ popup กลางจอ (เหมือนกับ MainLayout)
- * @param {string} message - ข้อความที่จะแสดง
- * @param {string} type - ประเภท: 'success', 'error', 'warning', 'info'
+ * แสดง Alert Notification แบบ popup กลางจอ (เหมือนกับ MainLayout)
+ *
+ * สร้าง overlay backdrop + กล่องแจ้งเตือนกลางจอ พร้อมปุ่ม "ตกลง"
+ * จะปิดอัตโนมัติใน 5 วินาที หรือกดปุ่ม/คลิก backdrop เพื่อปิดได้
+ *
+ * @param {string} message - ข้อความที่จะแสดงในกล่องแจ้งเตือน
+ * @param {string} [type='info'] - ประเภทการแจ้งเตือน: 'success' | 'error' | 'warning' | 'info'
+ *
+ * @example
+ *   showToast('บันทึกข้อมูลเรียบร้อย', 'success');
+ *   showToast('ไม่พบข้อมูล', 'error');
  */
 function showToast(message, type = 'info') {
     // ลบ alert เก่าถ้ามี
@@ -59,21 +100,22 @@ function showToast(message, type = 'info') {
         }
     };
 
+    // fallback เป็น 'info' ถ้า type ไม่ตรงกับ key ใดเลย
     const c = config[type] || config.info;
 
-    // สร้าง backdrop
+    // --- สร้าง backdrop (พื้นหลังมืดเบลอ) ---
     const backdrop = document.createElement('div');
     backdrop.id = 'jsAlertBackdrop';
     backdrop.className = 'fixed inset-0 z-[9999]';
     backdrop.style.cssText = 'background-color: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);';
     backdrop.onclick = closeJsAlert;
 
-    // สร้าง container
+    // --- สร้าง container (กล่องแจ้งเตือนกลางจอ) ---
     const container = document.createElement('div');
     container.id = 'jsAlertContainer';
     container.className = 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[99999] w-full max-w-sm sm:max-w-md px-4';
 
-    // สร้าง alert content
+    // --- สร้างเนื้อหา alert (ไอคอน + ข้อความ + ปุ่มตกลง) ---
     container.innerHTML = `
         <div class="bg-white rounded-xl p-6 flex flex-col items-center gap-4 animate-slide-in" role="alert" style="box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);">
             <div class="w-16 h-16 rounded-full flex items-center justify-center" style="background-color: ${c.iconBg};">
@@ -89,22 +131,23 @@ function showToast(message, type = 'info') {
         </div>
     `;
 
-    // เพิ่มเข้า DOM
+    // เพิ่ม backdrop และ container เข้า DOM
     document.body.appendChild(backdrop);
     document.body.appendChild(container);
-    document.body.classList.add('alert-active');
+    document.body.classList.add('alert-active'); // ใช้ CSS class เพื่อป้องกัน scroll ขณะแสดง alert
 
-    // Initialize Lucide icons
+    // สร้างไอคอน Lucide ใหม่ให้กับ element ที่เพิ่งถูกสร้าง
     if (typeof window.recreateLucide === 'function') {
         window.recreateLucide();
     }
 
-    // Auto close after 5 seconds
+    // ตั้ง timer ปิดอัตโนมัติหลัง 5 วินาที
     setTimeout(closeJsAlert, 5000);
 }
 
 /**
- * closeJsAlert: ปิด alert popup
+ * ปิด Alert Popup ที่สร้างโดย showToast()
+ * ลบ backdrop + container ออกจาก DOM และคืนสถานะ body
  */
 function closeJsAlert() {
     const backdrop = document.getElementById('jsAlertBackdrop');
@@ -114,11 +157,13 @@ function closeJsAlert() {
     document.body.classList.remove('alert-active');
 }
 
-// ========================================
-// Status Toggle Functions
-// ========================================
+// ==========================================================================
+// 2. Status Toggle — เปิด/ปิดสถานะผู้ใช้ (Active / Inactive)
+//    Flow: checkbox click → confirmToggle() → showToggleStatusModal()
+//          → user ยืนยัน → confirmToggleStatus() → toggleUserStatus() → AJAX
+// ==========================================================================
 
-// เก็บข้อมูล toggle ที่กำลังจะทำ
+/** @type {{ checkbox: HTMLInputElement|null, userId: string|null, userName: string, willActivate: boolean }} */
 let pendingToggle = {
     checkbox: null,
     userId: null,
@@ -127,10 +172,15 @@ let pendingToggle = {
 };
 
 /**
- * confirmToggle:
- * - แสดง modal ยืนยันก่อนเปลี่ยนสถานะผู้ใช้
- * - ถ้าผู้ใช้กดยืนยัน จะเรียก toggleUserStatus()
- * - ถ้ายกเลิก จะ revert checkbox กลับเป็นสถานะเดิม
+ * เริ่มขั้นตอนยืนยันก่อนเปลี่ยนสถานะผู้ใช้
+ *
+ * ถูกเรียกจาก onchange ของ checkbox toggle ในแต่ละแถวของตาราง
+ * → เก็บข้อมูลไว้ใน pendingToggle แล้วเปิด modal ยืนยัน
+ * → ถ้ายืนยัน: เรียก confirmToggleStatus() → toggleUserStatus()
+ * → ถ้ายกเลิก: revert checkbox กลับสถานะเดิม
+ *
+ * @param {HTMLInputElement} checkbox - checkbox element ที่ถูกคลิก
+ * @param {string|number} userId - รหัสผู้ใช้
  */
 function confirmToggle(checkbox, userId) {
     const willActivate = checkbox.checked;
@@ -150,7 +200,12 @@ function confirmToggle(checkbox, userId) {
 }
 
 /**
- * showToggleStatusModal: แสดง modal ยืนยันการเปลี่ยนสถานะ
+ * แสดง Modal ยืนยันการเปลี่ยนสถานะผู้ใช้
+ *
+ * ปรับสี/ข้อความของ modal ตามว่าจะ "เปิด" (สีเขียว) หรือ "ปิด" (สีแดง)
+ *
+ * @param {string} userName - ชื่อผู้ใช้ที่จะแสดงใน modal
+ * @param {boolean} willActivate - true = เปิดใช้งาน, false = ปิดใช้งาน
  */
 function showToggleStatusModal(userName, willActivate) {
     const modal = document.getElementById('toggleStatusModal');
@@ -219,7 +274,9 @@ function showToggleStatusModal(userName, willActivate) {
 }
 
 /**
- * closeToggleStatusModal: ปิด modal และ revert checkbox ถ้ายังไม่ได้ยืนยัน
+ * ปิด Modal ยืนยันสถานะ
+ *
+ * @param {boolean} [confirmed=false] - true = ผู้ใช้กดยืนยันแล้ว (ไม่ต้อง revert), false = ยกเลิก (revert checkbox)
  */
 function closeToggleStatusModal(confirmed = false) {
     const modal = document.getElementById('toggleStatusModal');
@@ -245,7 +302,10 @@ function closeToggleStatusModal(confirmed = false) {
 }
 
 /**
- * confirmToggleStatus: ยืนยันและดำเนินการเปลี่ยนสถานะ
+ * ยืนยันและดำเนินการเปลี่ยนสถานะ
+ *
+ * ถูกเรียกจากปุ่ม "ยืนยัน" ใน modal → เก็บค่าจาก pendingToggle
+ * → ปิด modal → เรียก toggleUserStatus() เพื่อส่ง AJAX
  */
 function confirmToggleStatus() {
     if (!pendingToggle.userId) {
@@ -276,9 +336,14 @@ function confirmToggleStatus() {
 }
 
 /**
- * toggleUserStatus:
- * - ส่ง AJAX เพื่ออัพเดตสถานะผู้ใช้ที่ backend
- * - อัปเดตข้อความสถานะบนหน้า และแสดง alert สำเร็จ/ล้มเหลว
+ * ส่ง AJAX PATCH เพื่ออัปเดตสถานะ Active/Inactive ที่ backend
+ *
+ * Route: PATCH /users/{id}/toggle-status
+ * สำเร็จ → อัปเดตข้อความสถานะในตาราง + แสดง toast
+ * ล้มเหลว → revert checkbox กลับ + แสดง toast error
+ *
+ * @param {string|number} userId - รหัสผู้ใช้
+ * @param {boolean} isActive - true = เปิดใช้งาน, false = ปิดใช้งาน
  */
 function toggleUserStatus(userId, isActive) {
     const status = isActive ? 1 : 0;
@@ -310,12 +375,16 @@ function toggleUserStatus(userId, isActive) {
     });
 }
 
-// ========================================
-// Alert Functions
-// ========================================
+// ==========================================================================
+// 3. Alert Functions — แจ้งเตือนแบบ toast มุมบนขวา
+//    ใช้สำหรับแจ้งเตือนที่ไม่ต้องการ overlay เต็มจอ (ต่างจาก showToast)
+// ==========================================================================
 
 /**
- * showAlert: แสดง alert ด้านบนของหน้า
+ * แสดง Alert แบบ floating card ที่มุมบนขวาของหน้า
+ * จะหายไปอัตโนมัติหลัง 5 วินาที
+ *
+ * @param {string} alertHtml - HTML string ของ alert ที่จะแสดง
  */
 function showAlert(alertHtml) {
     // หา container สำหรับ alert หรือสร้างใหม่ถ้ายังไม่มี
@@ -336,7 +405,9 @@ function showAlert(alertHtml) {
 }
 
 /**
- * showSuccessAlert: แสดง success alert
+ * แสดง Success Alert สำเร็จ (สีเขียว) — wrapper ของ showAlert()
+ *
+ * @param {string} message - ข้อความที่จะแสดง
  */
 function showSuccessAlert(message) {
     const alertHtml = `
@@ -360,15 +431,25 @@ function showSuccessAlert(message) {
     showAlert(alertHtml);
 }
 
-// ========================================
-// Edit Modal Functions
-// ========================================
+// ==========================================================================
+// 4. Edit Modal — แก้ไขข้อมูลผู้ใช้
+//    เปิดจากปุ่ม "แก้ไข" ในตาราง → เติมข้อมูลลงฟอร์ม → submit ไป PUT route
+// ==========================================================================
 
 /**
- * openEditModal:
- * - เติมค่าฟอร์มแก้ไขจาก object user ที่รับมา (จาก AJAX หรือ data-* attribute)
- * - ตั้ง action ของฟอร์มให้ชี้ไปยัง route update ของ user นั้นๆ
- * - ถ้า login_type เป็น 'buu' จะปิดใช้งานการแก้ไขเฉพาะ Role เท่านั้น
+ * เปิด Modal แก้ไขข้อมูลผู้ใช้ พร้อมเติมค่าลงในฟอร์ม
+ *
+ * กฎพิเศษ: ถ้า login_type === 'buu' (ผู้ใช้จาก BUU SSO)
+ *   → ปิดการแก้ไขทุกฟิลด์ ยกเว้น "สิทธิ์การใช้งาน (Role)"
+ *   → แสดง toast แจ้งให้ผู้ใช้ทราบ
+ *
+ * @param {Object} user - ข้อมูลผู้ใช้
+ * @param {string|number} user.User_id
+ * @param {string} user.User_name
+ * @param {string} user.User_Email
+ * @param {string|number} user.Role_id
+ * @param {string} user.User_type
+ * @param {string} [user.login_type] - 'buu' | 'local'
  */
 function openEditModal(user) {
     document.getElementById('edit_User_id').value = user.User_id;
@@ -425,16 +506,33 @@ function openEditModal(user) {
     }
 }
 
-// ========================================
-// Delete Modal Functions
-// ========================================
+// ==========================================================================
+// 5. Delete Modal — ลบ/ซ่อนผู้ใช้
+//    Flow: ปุ่ม "ลบ" → showDeleteConfirmModal()
+//          → AJAX ตรวจสอบว่ามีแบบประเมินหรือไม่
+//            - มี  → เปลี่ยนเป็น "ซ่อน" (สีเหลือง, กู้คืนได้)
+//            - ไม่มี → "ลบจริง" (สีแดง, ลบถาวร)
+//          → ยืนยัน → confirmDeleteUser() → AJAX DELETE
+// ==========================================================================
 
+/** @type {{ id: string|number, name: string, url: string }|null} ข้อมูลผู้ใช้ที่กำลังจะลบ */
 let userToDelete = null;
-let deleteAction = 'delete'; // 'delete' or 'hide'
+
+/** @type {'delete'|'hide'} ประเภทการดำเนินการ — 'delete' = ลบถาวร, 'hide' = ซ่อน (soft delete) */
+let deleteAction = 'delete';
 
 /**
- * showDeleteConfirmModal: แสดง modal ยืนยันการลบผู้ใช้
- * ตรวจสอบก่อนว่าผู้ใช้มีแบบประเมินหรือไม่
+ * แสดง Modal ยืนยันการลบผู้ใช้
+ *
+ * ขั้นตอน:
+ *   1. เปิด modal พร้อมแสดง loading spinner
+ *   2. เรียก AJAX ตรวจสอบว่าผู้ใช้มีแบบประเมินที่เชื่อมอยู่หรือไม่
+ *   3. ถ้ามีแบบประเมิน → เปลี่ยน modal เป็นโหมด "ซ่อน" (สีเหลือง)
+ *   4. ถ้าไม่มี → modal โหมด "ลบถาวร" (สีแดง)
+ *
+ * @param {string|number} userId - รหัสผู้ใช้
+ * @param {string} userName - ชื่อผู้ใช้ (แสดงใน modal)
+ * @param {string} deleteUrl - URL สำหรับลบ (ถูกสร้างจาก Blade template)
  */
 async function showDeleteConfirmModal(userId, userName, deleteUrl) {
     userToDelete = { id: userId, name: userName, url: deleteUrl };
@@ -573,7 +671,11 @@ async function showDeleteConfirmModal(userId, userName, deleteUrl) {
 }
 
 /**
- * confirmDeleteUser: ยืนยันการลบ/ซ่อนผู้ใช้
+ * ยืนยันและดำเนินการลบ/ซ่อนผู้ใช้
+ *
+ * ส่ง AJAX DELETE → backend ตัดสินใจเองว่าจะลบจริงหรือซ่อน
+ * สำเร็จ → แสดง toast + reload หน้าหลัง 1.5 วินาที
+ * ล้มเหลว → แสดง toast error
  */
 async function confirmDeleteUser() {
     if (!userToDelete) return;
@@ -625,7 +727,7 @@ async function confirmDeleteUser() {
 }
 
 /**
- * closeDeleteConfirmModal: ปิด modal ยืนยันการลบ
+ * ปิด Modal ยืนยันการลบ และ reset state กลับค่าเริ่มต้น
  */
 function closeDeleteConfirmModal() {
     const modal = document.getElementById('deleteConfirmModal');
@@ -639,12 +741,21 @@ function closeDeleteConfirmModal() {
     deleteAction = 'delete';
 }
 
-// ========================================
-// Import Modal Functions
-// ========================================
+// ==========================================================================
+// 6. Import Modal — นำเข้าผู้ใช้จากไฟล์ Excel
+//    Flow: ปุ่ม "นำเข้า" → showImportModal() → เลือกไฟล์
+//          → handleFileSelect() → doPreview() → AJAX POST ไป preview endpoint
+//          → แสดง preview ในตาราง (renderPreviewTable)
+//          → ยืนยัน → confirmImport() → AJAX POST ไป import endpoint
+//          → สำเร็จ: showImportSuccessModal() / ล้มเหลว: showImportErrorModal()
+// ==========================================================================
 
 /**
- * handleFileSelect: เมื่อเลือกไฟล์แล้วจะทำ preview อัตโนมัติทันที
+ * จัดการเมื่อผู้ใช้เลือกไฟล์ Excel
+ *
+ * อัปเดต UI แสดงชื่อไฟล์ แล้วเรียก doPreview() อัตโนมัติ
+ *
+ * @param {HTMLInputElement} input - file input element
  */
 function handleFileSelect(input) {
     const placeholder = document.getElementById('upload-placeholder');
@@ -671,7 +782,15 @@ function handleFileSelect(input) {
 }
 
 /**
- * doPreview: ส่งไฟล์ไป preview endpoint และแสดงผล
+ * ส่งไฟล์ไป Preview Endpoint แล้วแสดงตาราง preview
+ *
+ * Route: POST /users/import-preview
+ * Response: { token, headers[], preview[] }
+ *   - token: ใช้อ้างอิงไฟล์ที่ upload ไว้แล้วตอน confirm
+ *   - headers: ชื่อคอลัมน์ของ Excel
+ *   - preview: ข้อมูลแต่ละแถว พร้อมสถานะ valid/errors
+ *
+ * @param {HTMLInputElement} input - file input element ที่มีไฟล์
  */
 function doPreview(input) {
     const loadingIndicator = document.getElementById('importLoading');
@@ -717,6 +836,16 @@ function doPreview(input) {
     });
 }
 
+/**
+ * สร้างตาราง Preview ข้อมูลจาก Excel ก่อนนำเข้า
+ *
+ * - แสดงสรุปจำนวนแถวถูกต้อง/ผิดพลาดด้านบน
+ * - ถ้ามี error → ปิดปุ่ม "ยืนยันนำเข้า"
+ * - แต่ละแถวแสดงสถานะ ถูกต้อง (เขียว) หรือ ข้อผิดพลาด (แดง)
+ *
+ * @param {string[]} headers - ชื่อคอลัมน์ของ Excel
+ * @param {Array<{ row: number, data: Object, valid: boolean, errors: string[] }>} preview - ข้อมูลแต่ละแถว
+ */
 function renderPreviewTable(headers, preview) {
     const thead = document.getElementById('importPreviewHead');
     const tbody = document.getElementById('importPreviewBody');
@@ -796,6 +925,7 @@ function renderPreviewTable(headers, preview) {
     }).join('');
 }
 
+/** เปิด Import Modal สำหรับเลือกไฟล์ Excel */
 function showImportModal() {
     const importBackdrop = document.getElementById('importUserBackdrop');
     const importModal = document.getElementById('importUserModal');
@@ -806,8 +936,11 @@ function showImportModal() {
     }
 }
 
+/**
+ * ปิด Import Modal
+ * ตรวจสอบว่ายังมี modal อื่นเปิดอยู่หรือไม่ ก่อนคืนค่า body overflow
+ */
 function hideImportModal() {
-    console.log('hideImportModal called');
     // ปิด Import modal และ backdrop
     const importModal = document.getElementById('importUserModal');
     const importBackdrop = document.getElementById('importUserBackdrop');
@@ -815,11 +948,9 @@ function hideImportModal() {
     if (importModal) {
         importModal.classList.add('hidden');
         importModal.setAttribute('aria-hidden', 'true');
-        console.log('importModal hidden');
     }
     if (importBackdrop) {
         importBackdrop.classList.add('hidden');
-        console.log('importBackdrop hidden');
     }
 
     // คืนค่า body overflow เฉพาะเมื่อไม่มี modal อื่นที่ยังเปิดอยู่
@@ -837,29 +968,29 @@ function hideImportModal() {
         document.body.style.overflow = '';
         document.body.style.paddingRight = '';
     }
-
-    console.log('hideImportModal completed');
 }
 
 /**
- * removeAllBackdrops: ลบ backdrop ทั้งหมดที่อาจค้างอยู่ - AGGRESSIVE VERSION
+ * ซ่อน backdrop ทั้งหมดที่เกี่ยวข้องกับ Import flow
+ *
+ * หมายเหตุ: จะซ่อนเฉพาะ element ที่เกี่ยวกับ import เท่านั้น
+ * ไม่กระทบ modal ของ Flowbite หรือส่วนอื่น
  */
 function removeAllBackdrops() {
-    console.log('removeAllBackdrops called');
 
     // ซ่อนองค์ประกอบที่เกี่ยวข้องกับการนำเข้าเท่านั้น (ไม่ไปลบ backdrop ของ Flowbite หรือ modal อื่นๆ)
+    // รายชื่อ element IDs ที่เกี่ยวข้องกับ import flow ทั้งหมด
     ['importSuccessModal','importSuccessBackdrop','importErrorModal','importErrorBackdrop','importPreviewModal','importPreviewBackdrop','importUserModal','importUserBackdrop']
         .forEach(id => {
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
         });
 
-    // คืนค่า body overflow เฉพาะเมื่อไม่มี modal อื่นที่ยังเปิดอยู่
+    // คืนค่า body overflow เฉพาะเมื่อไม่มี modal อื่น (non-import) ที่ยังเปิดอยู่
     const anyOtherVisible = Array.from(document.querySelectorAll('.fixed.inset-0'))
         .some(el => {
             if (!el.id) return !el.classList.contains('hidden');
             const id = el.id.toLowerCase();
-            // ignore import-related ids
             if (id.includes('importuser') || id.includes('importpreview') || id.includes('importerror')) return false;
             return !el.classList.contains('hidden');
         });
@@ -870,41 +1001,36 @@ function removeAllBackdrops() {
         document.body.style.overflow = '';
         document.body.style.paddingRight = '';
     }
-
-    console.log('removeAllBackdrops completed');
 }
 
-/**
- * showPreviewModal: แสดง preview modal พร้อม backdrop
- */
+/** เปิด Preview Modal แสดงตาราง preview ข้อมูลจาก Excel */
 function showPreviewModal() {
     document.getElementById('importPreviewBackdrop').classList.remove('hidden');
     document.getElementById('importPreviewModal').classList.remove('hidden');
 }
 
-/**
- * hidePreviewModal: ซ่อน preview modal พร้อม backdrop
- */
+/** ปิด Preview Modal */
 function hidePreviewModal() {
     document.getElementById('importPreviewModal').classList.add('hidden');
     document.getElementById('importPreviewBackdrop').classList.add('hidden');
 }
 
+/** ปิด Preview แล้วกลับไปหน้า Import เพื่อเลือกไฟล์ใหม่ */
 function closePreview() {
     hidePreviewModal();
-    // เปิด Import modal กลับมาเพื่อให้เลือกไฟล์ใหม่ได้
     showImportModal();
 }
 
+/** ยกเลิก Preview → reset ฟอร์ม แล้วเปิด Import modal กลับ */
 function cancelImportPreview() {
-    // reset form แล้วเปิด import modal กลับ
     hidePreviewModal();
     resetImportForm();
     showImportModal();
 }
 
 /**
- * resetImportForm: reset form import โดยไม่เปิด modal
+ * Reset ฟอร์ม Import กลับสู่สถานะเริ่มต้น
+ * ล้าง token, file input, error summary, preview table ฯลฯ
  */
 function resetImportForm() {
     // clear token and file
@@ -937,6 +1063,14 @@ function resetImportForm() {
     hidePreviewModal();
 }
 
+/**
+ * ยืนยันนำเข้าข้อมูลจาก Excel
+ *
+ * ส่ง token ที่ได้จาก preview ไปยัง import endpoint
+ * Route: POST /users/import
+ * สำเร็จ → showImportSuccessModal() + reload ตาราง
+ * ล้มเหลว → showImportErrorModal() (แยกกรณี duplicate / general error)
+ */
 function confirmImport() {
     const token = document.getElementById('import-token').value;
     const confirmBtn = document.getElementById('confirmImportBtn');
@@ -998,7 +1132,16 @@ function confirmImport() {
 }
 
 /**
- * showImportErrorModal: แสดง modal แจ้งเตือน error ที่สวยงาม
+ * แสดง Modal แจ้ง Error ที่สวยงาม
+ *
+ * รองรับ 2 ประเภท:
+ * - 'duplicate' — แสดงรายชื่อผู้ใช้ซ้ำกับในระบบ / ซ้ำภายในไฟล์
+ * - อื่นๆ — แสดงข้อความ error ทั่วไป
+ *
+ * @param {string} message - ข้อความ error หลัก
+ * @param {string} errorType - 'duplicate' | 'general'
+ * @param {Array} duplicateUsers - รายชื่อผู้ใช้ที่ซ้ำกับข้อมูลในระบบ (DB)
+ * @param {Array} duplicateInFile - รายชื่อผู้ใช้ที่ซ้ำภายในไฟล์ Excel เอง
  */
 function showImportErrorModal(message, errorType, duplicateUsers, duplicateInFile) {
     const modal = document.getElementById('importErrorModal');
@@ -1109,11 +1252,8 @@ function showImportErrorModal(message, errorType, duplicateUsers, duplicateInFil
     modal.style.zIndex = '10001';
 }
 
-/**
- * closeImportErrorModal: ปิด error modal
- */
+/** ปิด Error Modal และ reset ฟอร์ม Import */
 function closeImportErrorModal() {
-    console.log('closeImportErrorModal called');
     const modal = document.getElementById('importErrorModal');
     const backdrop = document.getElementById('importErrorBackdrop');
 
@@ -1122,40 +1262,32 @@ function closeImportErrorModal() {
 
     // ลบ backdrop และคืนสถานะหน้าจอ
     removeAllBackdrops();
-
-    // reset form
     resetImportForm();
-
-    console.log('closeImportErrorModal completed');
 }
 
-/**
- * closeImportErrorAndRetry: ปิด error modal และเปิด import modal เพื่อลองใหม่
- */
+/** ปิด Error Modal แล้วเปิด Import modal ใหม่เพื่อให้ลองอีกครั้ง */
 function closeImportErrorAndRetry() {
-    console.log('closeImportErrorAndRetry called');
     const modal = document.getElementById('importErrorModal');
     const backdrop = document.getElementById('importErrorBackdrop');
 
     if (modal) modal.classList.add('hidden');
     if (backdrop) backdrop.classList.add('hidden');
 
-    // ลบ backdrop และคืนสถานะหน้าจอ
     removeAllBackdrops();
-
-    // reset form
     resetImportForm();
 
-    // เปิด import modal
+    // เปิด import modal หลัง delay เล็กน้อย เพื่อให้ animation ปิดเสร็จก่อน
     setTimeout(() => {
         showImportModal();
     }, 100);
-
-    console.log('closeImportErrorAndRetry completed');
 }
 
 /**
- * showImportSuccessModal: แสดง modal แจ้งเตือนสำเร็จพร้อมข้อมูลสรุป
+ * แสดง Modal แจ้งนำเข้าสำเร็จ พร้อมข้อมูลสรุป
+ *
+ * @param {string} message - ข้อความสำเร็จ
+ * @param {number} importedCount - จำนวนที่นำเข้าสำเร็จ
+ * @param {number} totalCount - จำนวนทั้งหมดในไฟล์
  */
 function showImportSuccessModal(message, importedCount, totalCount) {
     const modal = document.getElementById('importSuccessModal');
@@ -1205,11 +1337,8 @@ function showImportSuccessModal(message, importedCount, totalCount) {
     modal.style.zIndex = '10001';
 }
 
-/**
- * closeImportSuccessModal: ปิด success modal และรีเฟรชหน้า
- */
+/** ปิด Success Modal และ reload หน้าเพื่อแสดงข้อมูลล่าสุด */
 function closeImportSuccessModal() {
-    console.log('closeImportSuccessModal called');
     const modal = document.getElementById('importSuccessModal');
     const backdrop = document.getElementById('importSuccessBackdrop');
 
@@ -1218,19 +1347,19 @@ function closeImportSuccessModal() {
 
     // ลบ backdrop และคืนสถานะหน้าจอ
     removeAllBackdrops();
-
-    // รีเฟรชหน้าเพื่อแสดงข้อมูลที่อัพเดตแล้ว
     location.reload();
-
-    console.log('closeImportSuccessModal completed');
 }
 
-// ========================================
-// Data Loading Functions
-// ========================================
+// ==========================================================================
+// 7. Data Loading & Search — โหลดข้อมูลตารางผู้ใช้ + Live Search
+//    ใช้ AJAX เพื่อโหลดเฉพาะ partial view (ajax=true) โดยไม่ต้อง reload ทั้งหน้า
+// ==========================================================================
 
 /**
- * loadUsers: โหลดข้อมูล users ใหม่ผ่าน AJAX
+ * โหลดข้อมูลตารางผู้ใช้ใหม่ผ่าน AJAX
+ *
+ * ส่งค่า search + filter ปัจจุบัน แล้วแทนที่ #userTableSection
+ * หลังโหลดเสร็จจะ re-init Lucide icons และ Flowbite
  */
 function loadUsers() {
     $.ajax({
@@ -1260,12 +1389,15 @@ function loadUsers() {
     });
 }
 
-// ========================================
-// Live Search Initialization
-// ========================================
+// ==========================================================================
+// Live Search
+// ==========================================================================
 
 /**
- * initLiveSearch: เริ่มต้น Live search functionality
+ * เริ่มต้น Live Search
+ *
+ * ฟัง keyup บน input[name="search"] แล้ว debounce 300ms
+ * ก่อนส่ง AJAX จะอ่านค่า filter ปัจจุบัน (role, status, type) ไปด้วย
  */
 function initLiveSearch() {
     let timer;
@@ -1289,7 +1421,7 @@ function initLiveSearch() {
                     role_id: role_id,
                     status: status,
                     user_type: user_type,
-                    ajax: true // สำคัญ: แจ้งให้ Controller คืน partial view เท่านั้น (ไม่ส่งทั้งหน้า)
+                    ajax: true // บอก Controller ว่าต้องการ partial view
                 },
                 success: function(data) {
                     // แทนที่ทั้ง section รวม pagination
@@ -1311,28 +1443,30 @@ function initLiveSearch() {
     });
 }
 
-// ========================================
-// DOM Ready Initialization
-// ========================================
+// ==========================================================================
+// 10. DOM Ready Init — Event listeners ที่ตั้งเมื่อ DOM พร้อม
+// ==========================================================================
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Re-init any Flowbite components if available
+    // --- ตั้งเวลาเริ่มต้น ---
+
+    // Re-init Flowbite components (dropdown, modal ฯลฯ)
     if (typeof initFlowbite !== 'undefined') {
         initFlowbite();
     }
 
-    // Close handler for alerts (delegated)
+    // Delegated click handler สำหรับปุ่มปิด alert
     $(document).on('click', '[data-alert-close]', function() {
         $(this).closest('[data-alert]').remove();
     });
 
-    // Initialize live search
+    // เริ่มต้น live search
     initLiveSearch();
 
-    // Initialize pagination click handler (delegated for dynamic content)
+    // Delegated click handler สำหรับ pagination (เพราะ content ถูก replace ด้วย AJAX)
     initPaginationHandler();
 
-    // Password validation: ห้ามภาษาไทย
+    // --- Validation: ห้ามพิมพ์ภาษาไทยในช่องรหัสผ่าน ---
     const passwordFields = ['User_password', 'edit_User_password'];
     passwordFields.forEach(function(fieldId) {
         const field = document.getElementById(fieldId);
@@ -1355,12 +1489,14 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-// ========================================
-// Pagination AJAX Handler
-// ========================================
+// ==========================================================================
+// 8. Pagination — AJAX pagination handler
+//    เปลี่ยนหน้าโดยไม่ต้อง reload ทั้งหน้า
+// ==========================================================================
 
 /**
- * initPaginationHandler: จัดการ pagination click ด้วย AJAX
+ * ติดตั้ง delegated click handler สำหรับลิงก์ pagination
+ * ใช้ delegation เพราะลิงก์ถูกสร้างใหม่ทุกครั้งที่โหลดข้อมูล
  */
 function initPaginationHandler() {
     $(document).on('click', '.pagination-link', function(e) {
@@ -1371,7 +1507,10 @@ function initPaginationHandler() {
 }
 
 /**
- * loadUsersPage: โหลดข้อมูล users ตามหน้าที่ระบุ
+ * โหลดข้อมูลผู้ใช้ตามเลขหน้าที่ระบุ
+ * ส่งค่า search + filter ปัจจุบัน + page number
+ *
+ * @param {number|string} page - เลขหน้าที่ต้องการ
  */
 function loadUsersPage(page) {
     $.ajax({
@@ -1413,7 +1552,8 @@ function loadUsersPage(page) {
 }
 
 /**
- * reloadUserTable: รีโหลดตารางผู้ใช้ (หน้าปัจจุบัน)
+ * รีโหลดตารางผู้ใช้ที่หน้าปัจจุบัน
+ * หาหน้าปัจจุบันจาก pagination link ที่ active หรือใช้หน้า 1
  */
 function reloadUserTable() {
     // หา current page จาก pagination หรือใช้หน้า 1
@@ -1422,18 +1562,24 @@ function reloadUserTable() {
     loadUsersPage(currentPage);
 }
 
-// ========================================
-// Bulk Delete Functions
-// ========================================
+// ==========================================================================
+// 9. Bulk Delete — ลบหลายรายการพร้อมกัน
+//    Flow: ปุ่ม "ลบหลายรายการ" → toggleBulkSelectMode()
+//          → เลือก checkbox → updateBulkSelection()
+//          → ปุ่ม "ลบที่เลือก" → showBulkDeleteModal() → confirmBulkDelete()
+// ==========================================================================
 
-// เก็บ user IDs ที่เลือกไว้
+/** @type {Array<{id: string, name: string}>} รายการ user ที่เลือกไว้ */
 let selectedUserIds = [];
 
-// สถานะโหมดเลือกลบหลายรายการ
+/** @type {boolean} สถานะโหมดเลือกลบหลายรายการ */
 let bulkSelectMode = false;
 
 /**
- * toggleBulkSelectMode: เปิด/ปิดโหมดเลือกลบหลายรายการ
+ * เปิด/ปิดโหมดเลือกลบหลายรายการ
+ *
+ * เปิด: แสดง checkbox หน้าแต่ละแถว + header checkbox
+ * ปิด: ซ่อน checkbox ทั้งหมด + ล้างการเลือก
  */
 function toggleBulkSelectMode() {
     bulkSelectMode = !bulkSelectMode;
@@ -1476,9 +1622,7 @@ function toggleBulkSelectMode() {
     }
 }
 
-/**
- * เมื่อโหลดหน้าใหม่หรือเปลี่ยนหน้า ให้รีเซ็ตโหมดเลือก
- */
+/** Reset โหมดเลือกกลับสู่สถานะเริ่มต้น (ใช้หลังเปลี่ยนหน้า / reload) */
 function resetBulkSelectMode() {
     bulkSelectMode = false;
     const btn = document.getElementById('toggleBulkSelectBtn');
@@ -1499,9 +1643,7 @@ function resetBulkSelectMode() {
     selectedUserIds = [];
 }
 
-/**
- * อัปเดต checkbox cells หลังจากโหลดข้อมูลใหม่ (pagination)
- */
+/** อัปเดต checkbox cells หลังโหลดข้อมูลใหม่ (กรณีเปลี่ยนหน้า pagination) */
 function updateBulkSelectCells() {
     if (bulkSelectMode) {
         const header = document.getElementById('bulkSelectHeader');
@@ -1513,7 +1655,8 @@ function updateBulkSelectCells() {
 }
 
 /**
- * toggleSelectAll: เลือก/ยกเลิกเลือกทั้งหมดในหน้าปัจจุบัน
+ * เลือก/ยกเลิกเลือกทั้งหมดในหน้าปัจจุบัน
+ * @param {HTMLInputElement} checkbox - header "Select All" checkbox
  */
 function toggleSelectAll(checkbox) {
     const userCheckboxes = document.querySelectorAll('.user-checkbox');
@@ -1524,18 +1667,18 @@ function toggleSelectAll(checkbox) {
 }
 
 /**
- * updateBulkSelection: อัปเดต state และ UI ของ bulk selection
+ * อัปเดต state และ UI ของ Bulk Selection
+ *
+ * - ดึง selectedUserIds[] จาก checkbox ที่ติ๊ก
+ * - อัปเดตตัวนับที่เลือก + แสดง/ซ่อน bulk action bar
+ * - อัปเดตสถานะ "Select All" checkbox (checked / indeterminate / unchecked)
  */
 function updateBulkSelection() {
-    console.log('updateBulkSelection called');
-
     const userCheckboxes = document.querySelectorAll('.user-checkbox');
     const checkedBoxes = document.querySelectorAll('.user-checkbox:checked');
     const selectAllCheckbox = document.getElementById('selectAllUsers');
     const bulkActionBar = document.getElementById('bulkActionBar');
     const selectedCountEl = document.getElementById('selectedCount');
-
-    console.log('Checked boxes count:', checkedBoxes.length);
 
     // อัปเดต selectedUserIds
     selectedUserIds = Array.from(checkedBoxes).map(cb => ({
@@ -1572,9 +1715,7 @@ function updateBulkSelection() {
     }
 }
 
-/**
- * clearAllSelection: ยกเลิกเลือกทั้งหมด
- */
+/** ยกเลิกเลือกทั้งหมด และซ่อน bulk action bar */
 function clearAllSelection() {
     const selectAllCheckbox = document.getElementById('selectAllUsers');
     const userCheckboxes = document.querySelectorAll('.user-checkbox');
@@ -1602,23 +1743,16 @@ function clearAllSelection() {
 }
 
 /**
- * showBulkDeleteModal: แสดง modal ยืนยันการลบหลายรายการ
+ * แสดง Modal ยืนยันการลบหลายรายการ
+ * แสดงจำนวน + รายชื่อ user ที่เลือกไว้
  */
 function showBulkDeleteModal() {
-    console.log('showBulkDeleteModal called');
-    console.log('selectedUserIds:', selectedUserIds);
-
-    if (selectedUserIds.length === 0) {
-        console.log('No users selected, returning');
-        return;
-    }
+    if (selectedUserIds.length === 0) return;
 
     const modal = document.getElementById('bulkDeleteModal');
     const backdrop = document.getElementById('bulkDeleteBackdrop');
     const countEl = document.getElementById('bulkDeleteCount');
     const listEl = document.getElementById('bulkDeleteUserList');
-
-    console.log('Modal elements:', { modal, backdrop, countEl, listEl });
 
     // อัปเดตจำนวน
     if (countEl) {
@@ -1639,9 +1773,7 @@ function showBulkDeleteModal() {
     if (modal) modal.classList.remove('hidden');
 }
 
-/**
- * closeBulkDeleteModal: ปิด modal ลบหลายรายการ
- */
+/** ปิด Modal ลบหลายรายการ */
 function closeBulkDeleteModal() {
     const modal = document.getElementById('bulkDeleteModal');
     const backdrop = document.getElementById('bulkDeleteBackdrop');
@@ -1651,7 +1783,11 @@ function closeBulkDeleteModal() {
 }
 
 /**
- * confirmBulkDelete: ยืนยันและดำเนินการลบหลายรายการ
+ * ยืนยันและดำเนินการลบหลายรายการ
+ *
+ * Route: POST /users/bulk-destroy
+ * ส่ง user_ids[] ไป backend
+ * สำเร็จ → แสดง toast + reset mode + reload หน้า
  */
 function confirmBulkDelete() {
     if (selectedUserIds.length === 0) {
@@ -1736,12 +1872,13 @@ function confirmBulkDelete() {
     });
 }
 
-// ========================================
+// ==========================================================================
 // Clear Create User Form
-// ========================================
+// ==========================================================================
 
 /**
- * clearCreateUserForm: ล้างฟอร์มเพิ่มผู้ใช้ใหม่เมื่อเปิด modal
+ * ล้างฟอร์มเพิ่มผู้ใช้ใหม่เมื่อเปิด modal
+ * ป้องกันข้อมูลค้างจากครั้งก่อนติดค้างอยู่
  */
 function clearCreateUserForm() {
     const form = document.querySelector('#createUserModal form');
@@ -1750,7 +1887,8 @@ function clearCreateUserForm() {
     }
 }
 
-// เมื่อหน้าโหลดเสร็จ ให้เพิ่ม event listener ให้กับ modal
+// เมื่อ DOM พร้อม — ดัก class change ของ createUserModal เพื่อ reset ฟอร์มอัตโนมัติ
+// (เพราะ Flowbite ใช้ class hidden/shown แทน custom event)
 document.addEventListener('DOMContentLoaded', function() {
     const createUserModal = document.getElementById('createUserModal');
     if (createUserModal) {

@@ -20,7 +20,6 @@ class Form extends Model
         'Form_end_date',
         'Form_create_at',
         'User_id',
-        'Form_view_count',
         'Form_json',
         'course',
     ];

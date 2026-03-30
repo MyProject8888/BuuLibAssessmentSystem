@@ -45,14 +45,19 @@
     {{-- Search Box - ช่องค้นหา --}}
     <div class="relative ">
         <form method="GET" action="{{ route('Form.list') }}">
-            <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
+            <div class="search-icon">
                 {{-- ไอคอนแว่นขยาย --}}
-                <svg class="w-4 h-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
+                <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
                 </svg>
                 <span class="sr-only">Search icon</span>
             </div>
             <input type="text" name="q" id="search" value="{{ request()->get('q','') }}" class="block w-full p-2 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500  dark:border-gray-600 dark:placeholder-gray-400 dark:text-black dark:focus:ring-blue-500 dark:focus:border-blue-500" placeholder="Search...">
+            <div class="date-range mt-2 flex items-center gap-2">
+                <input type="date" name="created_from" id="created_from" value="{{ request()->get('created_from','') }}" class="block p-2 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 dark:text-black">
+                <span class="text-sm text-gray-600">ถึง</span>
+                <input type="date" name="created_to" id="created_to" value="{{ request()->get('created_to','') }}" class="block p-2 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 dark:border-gray-600 dark:text-black">
+            </div>
             {{-- เก็บค่า filter/sort ปัจจุบันไว้เมื่อค้นหา --}}
             @foreach(request()->except(['q', 'page']) as $k => $v)
             @if(is_string($v) || is_numeric($v))
@@ -248,6 +253,7 @@
         $participants = $survey->participants_count ?? $survey->participants ?? $survey->participantsCount ?? '-';
         $limit = $survey->limit ?? $survey->Form_limit ?? '-';
         $owner = optional($survey->owner)->name ?? $survey->owner_name ?? $survey->created_by ?? '-';
+        $image = $survey->image_url ?? null;
         @endphp
         <div class="survey-card {{ $class }}" data-form-id="{{ $survey->id }}" data-form-uuid="{{ $survey->Form_uuid }}" data-limit="{{ $limit }}" data-status="{{ $status }}">
             {{-- ลิงก์ไปหน้า dashboard ของแบบสอบถามนั้น --}}
@@ -257,6 +263,13 @@
                 @else
                     <div class="status-dot" title="{{ $status }}"></div>
                 @endif
+                <div class="card-image mb-3">
+                    @if(!empty($image))
+                        <img src="{{ $image }}" alt="{{ $name }}">
+                    @else
+                        <img src="{{ asset('asset/images/no-image.svg') }}" alt="No image">
+                    @endif
+                </div>
                 <h4 class="card-title">{{ $name }}</h4>
                 <div class="card-content">
                     <div class="card-row">
@@ -460,6 +473,14 @@
         const doSearch = debounce(function() {
             const params = new URLSearchParams(window.location.search);
             params.set('q', input.value || '');
+            try {
+                const fromEl = document.getElementById('created_from');
+                const toEl = document.getElementById('created_to');
+                const fv = fromEl ? (fromEl.value || '') : '';
+                const tv = toEl ? (toEl.value || '') : '';
+                if (fv) params.set('created_from', fv); else params.delete('created_from');
+                if (tv) params.set('created_to', tv); else params.delete('created_to');
+            } catch (e) {}
             params.delete('page'); // กลับไปหน้า 1 เมื่อค้นหาใหม่
             const url = window.location.pathname + (params.toString() ? ('?' + params.toString()) : '');
             fetchAndReplace(url, true);
@@ -473,11 +494,33 @@
                     e.preventDefault();
                     const params = new URLSearchParams(window.location.search);
                     params.set('q', input.value || '');
+                    try {
+                        const fromEl = document.getElementById('created_from');
+                        const toEl = document.getElementById('created_to');
+                        const fv = fromEl ? (fromEl.value || '') : '';
+                        const tv = toEl ? (toEl.value || '') : '';
+                        if (fv) params.set('created_from', fv); else params.delete('created_from');
+                        if (tv) params.set('created_to', tv); else params.delete('created_to');
+                    } catch (e) {}
                     params.delete('page');
                     fetchAndReplace(window.location.pathname + (params.toString() ? ('?' + params.toString()) : ''), true);
                 }
             });
         }
+        // อัปเดตเมื่อเลือกวันที่
+        ['created_from','created_to'].forEach(function(id){
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('change', function(){
+                const params = new URLSearchParams(window.location.search);
+                const v = el.value || '';
+                if (id === 'created_from') { if (v) params.set('created_from', v); else params.delete('created_from'); }
+                if (id === 'created_to') { if (v) params.set('created_to', v); else params.delete('created_to'); }
+                params.delete('page');
+                const url = window.location.pathname + (params.toString() ? ('?' + params.toString()) : '');
+                fetchAndReplace(url, true);
+            });
+        });
 
         // จับคลิกลิงก์ dropdown filter (ajax-filter class)
         document.addEventListener('click', function(e) {

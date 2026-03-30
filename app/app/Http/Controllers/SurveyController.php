@@ -408,6 +408,25 @@ class SurveyController extends Controller
                         });
                 });
             }
+            // กรองตามวันที่สร้างแบบประเมิน (ช่วงวันที่)
+            $createdFrom = $request->query('created_from');
+            if (!empty($createdFrom)) {
+                try {
+                    $dt = Carbon::parse($createdFrom, 'Asia/Bangkok')->startOfDay()->timezone('Asia/Bangkok');
+                    $query->where('Form_create_at', '>=', $dt->format('Y-m-d H:i:s'));
+                } catch (\Exception $e) {
+                    // ignore parse error
+                }
+            }
+            $createdTo = $request->query('created_to');
+            if (!empty($createdTo)) {
+                try {
+                    $dt = Carbon::parse($createdTo, 'Asia/Bangkok')->endOfDay()->timezone('Asia/Bangkok');
+                    $query->where('Form_create_at', '<=', $dt->format('Y-m-d H:i:s'));
+                } catch (\Exception $e) {
+                    // ignore parse error
+                }
+            }
             // การเรียงลำดับผลลัพธ์ (sort)
             $sort = $request->query('sort');
 
@@ -517,6 +536,17 @@ class SurveyController extends Controller
                     'limit' => $limitVal,
                     'owner' => $ownerObj,
                     'owner_name' => $ownerName,
+                    // รูปหัวเรื่องจาก theme.headImageUrl ถ้ามี
+                    'image_url' => (function($json){
+                        try {
+                            if (is_array($json)) {
+                                $u = (string)($json['theme']['headImageUrl'] ?? '');
+                                $u = trim($u);
+                                return $u !== '' ? $u : null;
+                            }
+                        } catch (\Exception $e) {}
+                        return null;
+                    })($f->Form_json),
                 ];
                 return (object) $arr;
             });
@@ -1306,6 +1336,25 @@ class SurveyController extends Controller
                           $uq->where('User_name', 'like', $term);
                       });
                 });
+            }
+            // กรองตามวันที่สร้าง (รองรับ created_from และ created_to)
+            $createdFrom = $request->query('created_from');
+            if (!empty($createdFrom)) {
+                try {
+                    $dt = Carbon::parse($createdFrom, 'Asia/Bangkok')->startOfDay()->timezone('Asia/Bangkok');
+                    $query->where('Form_create_at', '>=', $dt->format('Y-m-d H:i:s'));
+                } catch (\Exception $e) {
+                    // ignore
+                }
+            }
+            $createdTo = $request->query('created_to');
+            if (!empty($createdTo)) {
+                try {
+                    $dt = Carbon::parse($createdTo, 'Asia/Bangkok')->endOfDay()->timezone('Asia/Bangkok');
+                    $query->where('Form_create_at', '<=', $dt->format('Y-m-d H:i:s'));
+                } catch (\Exception $e) {
+                    // ignore
+                }
             }
             $statusFilter = $request->query('status');
             if ($statusFilter) {

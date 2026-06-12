@@ -332,6 +332,68 @@ class DashboardController extends Controller
                 ->get();
 
         // =====================================================================
+        // ส่วนที่ 6.5: คำนวณประเภท Tool Type ที่มีในแต่ละ Form
+        // =====================================================================
+
+        /**
+         * $formTypes: [ Form_id => ['radio','checkbox',...] ]
+         *
+         * ใช้ query แยกต่างหาก (ไม่รวมใน JOIN ด้านบน) เพื่อหลีกเลี่ยง GROUP BY ที่ซับซ้อน
+         * ข้อมูลนี้ส่งไป blade เพื่อใส่ data-types ใน row ของตาราง
+         * → ให้ JS กรองตารางตาม Tool Type ที่ผู้ใช้เลือก
+         * → และส่งต่อไป subdashboard ผ่าน ?types= URL parameter
+         */
+        $formTypes = [];
+        $formIds = $allForms->pluck('Form_id')->toArray();
+
+        if (!empty($formIds)) {
+            // Map: ประเภทใน JSON → key ที่ใช้ใน UI (Dropdown รวม select+multiselect)
+            $typeKeyMap = [
+                'radio'       => 'radio',
+                'rating'      => 'rating',
+                'boolean'     => 'boolean',
+                'checkbox'    => 'checkbox',
+                'select'      => 'select',
+                'multiselect' => 'select',
+                'ranking'     => 'ranking',
+            ];
+
+            // Recursive: เก็บ type keys จาก elements (รองรับ panel ซ้อนกัน)
+            $collectTypeKeys = function (array $els) use (&$collectTypeKeys, $typeKeyMap): array {
+                $found = [];
+                foreach ($els as $el) {
+                    $t = $el['type'] ?? null;
+                    if (!$t) continue;
+                    if (in_array($t, ['panel', 'paneldynamic', 'page'], true)) {
+                        $ch = $el['elements'] ?? $el['items'] ?? $el['templateElements'] ?? [];
+                        if (!empty($ch)) {
+                            $found = array_values(array_unique(array_merge($found, $collectTypeKeys($ch))));
+                        }
+                        continue;
+                    }
+                    if (isset($typeKeyMap[$t]) && !in_array($typeKeyMap[$t], $found, true)) {
+                        $found[] = $typeKeyMap[$t];
+                    }
+                }
+                return $found;
+            };
+
+            \App\Models\Form::whereIn('Form_id', $formIds)
+                ->get(['Form_id', 'Form_json'])
+                ->each(function ($row) use (&$formTypes, $collectTypeKeys) {
+                    $json  = $row->Form_json ?? [];
+                    $types = [];
+                    foreach ($json['pages'] ?? [] as $page) {
+                        $types = array_values(array_unique(array_merge(
+                            $types,
+                            $collectTypeKeys($page['elements'] ?? $page['questions'] ?? [])
+                        )));
+                    }
+                    $formTypes[$row->Form_id] = $types;
+                });
+        }
+
+        // =====================================================================
         // ส่วนที่ 7: ส่งข้อมูลไปยัง View
         // =====================================================================
         
@@ -370,7 +432,8 @@ class DashboardController extends Controller
             'notifications',
             'primaryNotification',
             'moreNotificationsCount',
-            'inactiveFormsCount'
+            'inactiveFormsCount',
+            'formTypes'         // [ Form_id => ['radio','checkbox',...] ] สำหรับ tool-type filter
         ));
     }
 

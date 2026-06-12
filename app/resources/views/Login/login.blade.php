@@ -110,7 +110,7 @@
                         <div class="flex justify-center">
                             <button type="submit"
                                 class="text-blue bg-white hover:bg-gray-100 border border-blue-900 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-2xl text-base px-10 py-2.5 text-center shadow-sm w-40 cursor-pointer">
-                                เข้าสู่ระบบ Click me
+                                เข้าสู่ระบบ
                             </button>
                         </div>
 

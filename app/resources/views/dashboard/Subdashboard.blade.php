@@ -111,13 +111,12 @@
     {{-- Right: view toggle + kebab --}}
     <div class="flex items-center gap-2 flex-shrink-0">
 
-        {{-- Group / List --}}
-        <div class="flex items-center rounded-lg p-1 gap-0.5"
-             style="background:rgba(255,255,255,0.18);">
+        {{-- Group / List toggle — active = white underline, inactive = dim text --}}
+        <div class="flex items-center gap-0.5">
             <button id="viewGroupBtn" type="button"
-                    class="view-btn active-view-btn flex items-center gap-1.5 px-3 py-1.5 rounded
-                           text-xs font-semibold text-white transition-all
-                           bg-white bg-opacity-25">
+                    class="flex items-center gap-1.5 px-3 py-1.5
+                           text-xs font-semibold text-white transition-all"
+                    style="border-bottom:2px solid white;">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none"
                      viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="3" width="7" height="7" rx="1.5"/>
@@ -128,9 +127,9 @@
                 Group
             </button>
             <button id="viewListBtn" type="button"
-                    class="view-btn flex items-center gap-1.5 px-3 py-1.5 rounded
+                    class="flex items-center gap-1.5 px-3 py-1.5
                            text-xs font-semibold transition-all"
-                    style="color:rgba(255,255,255,0.6);">
+                    style="color:rgba(255,255,255,0.5);border-bottom:2px solid transparent;">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none"
                      viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <line x1="3" y1="6"  x2="21" y2="6"/>
@@ -213,9 +212,9 @@
 </div>
 
 {{-- ════════════════════════════════════════════════════════════════
-     §2  FILTER PANEL
+     §2  FILTER PANEL  (hidden in List mode)
 ════════════════════════════════════════════════════════════════ --}}
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-5">
+<div id="filterPanel" class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-5">
 
     {{-- Panel header --}}
     <div class="flex items-center justify-between mb-5">
@@ -418,9 +417,9 @@
 </div>
 
 {{-- ════════════════════════════════════════════════════════════════
-     §3  CONTENT AREA
+     §3  CONTENT AREA  (hidden in List mode)
 ════════════════════════════════════════════════════════════════ --}}
-<div class="bg-white rounded-xl shadow-sm overflow-hidden"
+<div id="contentSection" class="bg-white rounded-xl shadow-sm overflow-hidden"
      style="border: 2px solid #60a5fa;">
 
     {{-- Content header --}}
@@ -483,6 +482,16 @@
 </div>
 
 {{-- ════════════════════════════════════════════════════════════════
+     §3.5  LIST CHARTS AREA  (shown only in List mode)
+     แสดง horizontal bar chart ทุกข้อ เรียงต่อกัน
+════════════════════════════════════════════════════════════════ --}}
+<div id="listChartsArea" class="hidden mt-5">
+    <div id="listChartsContainer" class="space-y-4">
+        {{-- Injected by buildListCharts() --}}
+    </div>
+</div>
+
+{{-- ════════════════════════════════════════════════════════════════
      §4  RESULTS AREA  (hidden until "ดูผลลัพธ์" is clicked)
 ════════════════════════════════════════════════════════════════ --}}
 <div id="resultsSection" class="hidden mt-5">
@@ -534,10 +543,11 @@ const TYPE_TO_KEY = {
 };
 
 // ─── State ───────────────────────────────────────────────────────────────
-let allQuestions   = [];          // [{id,label,type,options,parentPanelId}]
-let selectedKeys   = new Set();   // tool-card keys currently active
-let viewMode       = 'group';     // 'group' | 'list'
-let chartInstances = {};          // questionId → Chart.js instance
+let allQuestions      = [];   // [{id,label,type,options,parentPanelId}]
+let selectedKeys      = new Set();
+let viewMode          = 'group';   // 'group' | 'list'
+let chartInstances    = {};        // questionId → Chart.js (Group results)
+let listChartInstances = {};       // questionId → Chart.js (List mode)
 
 // ─── DOM refs ────────────────────────────────────────────────────────────
 const emptyState     = document.getElementById('emptyState');
@@ -715,21 +725,45 @@ function renderFlatView(filtered) {
 
 // ════════════════════════════════════════════════════════════════════════
 // 4. VIEW TOGGLE  (Group / List)
+//    Group → filter panel + tool type selector + question list
+//    List  → horizontal bar chart ทุกข้อ เรียงตรงๆ เลย
 // ════════════════════════════════════════════════════════════════════════
 function initViewToggle() {
-    const gBtn = document.getElementById('viewGroupBtn');
-    const lBtn = document.getElementById('viewListBtn');
+    const gBtn           = document.getElementById('viewGroupBtn');
+    const lBtn           = document.getElementById('viewListBtn');
+    const filterPanel    = document.getElementById('filterPanel');
+    const contentSection = document.getElementById('contentSection');
+    const listChartsArea = document.getElementById('listChartsArea');
     if (!gBtn || !lBtn) return;
 
     function setActive(active, inactive) {
-        active.style.background = 'rgba(255,255,255,0.28)';
-        active.style.color      = '#fff';
-        inactive.style.background = '';
-        inactive.style.color    = 'rgba(255,255,255,0.55)';
+        active.style.color        = '#fff';
+        active.style.borderBottom = '2px solid white';
+        inactive.style.color        = 'rgba(255,255,255,0.5)';
+        inactive.style.borderBottom = '2px solid transparent';
     }
 
-    gBtn.addEventListener('click', function () { viewMode = 'group'; setActive(gBtn, lBtn); renderContent(); });
-    lBtn.addEventListener('click', function () { viewMode = 'list';  setActive(lBtn, gBtn); renderContent(); });
+    gBtn.addEventListener('click', function () {
+        if (viewMode === 'group') return;
+        viewMode = 'group';
+        setActive(gBtn, lBtn);
+        filterPanel.classList.remove('hidden');
+        contentSection.classList.remove('hidden');
+        listChartsArea.classList.add('hidden');
+        destroyListCharts();
+    });
+
+    lBtn.addEventListener('click', function () {
+        if (viewMode === 'list') return;
+        viewMode = 'list';
+        setActive(lBtn, gBtn);
+        filterPanel.classList.add('hidden');
+        contentSection.classList.add('hidden');
+        listChartsArea.classList.remove('hidden');
+        buildListCharts();
+    });
+
+    setActive(gBtn, lBtn); // initial state: Group active
 }
 
 // ════════════════════════════════════════════════════════════════════════
@@ -835,6 +869,96 @@ async function buildCharts() {
                                 x: { ticks: { font: { size: 11 } } }
                           }}
                         : { cutout: '52%' })
+                }
+            });
+        } catch (_) { /* skip failed charts */ }
+    }
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 5.5  LIST MODE — build horizontal bar charts for every question
+// ════════════════════════════════════════════════════════════════════════
+function destroyListCharts() {
+    Object.values(listChartInstances).forEach(c => { try { c.destroy(); } catch(_){} });
+    listChartInstances = {};
+    const container = document.getElementById('listChartsContainer');
+    if (container) container.innerHTML = '';
+}
+
+async function buildListCharts() {
+    const container = document.getElementById('listChartsContainer');
+    if (!container) return;
+
+    container.innerHTML = `
+        <div class="flex items-center justify-center py-10">
+            <div class="w-9 h-9 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+        </div>`;
+
+    if (allQuestions.length === 0) {
+        container.innerHTML = '<p class="text-sm text-gray-400 text-center py-8">ไม่มีคำถาม</p>';
+        return;
+    }
+
+    destroyListCharts();
+
+    for (const q of allQuestions) {
+        const key       = TYPE_TO_KEY[q.type] ?? q.type;
+        const color     = TYPE_META[key]?.color     ?? '#6b7280';
+        const typeLabel = TYPE_META[key]?.label     ?? q.type;
+        const safeId    = safeAttr(q.id);
+        const barH      = Math.max(100, (q.options?.length ?? 3) * 38 + 20);
+
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-gray-200 rounded-xl p-5 shadow-sm';
+        card.innerHTML = `
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full text-white flex-shrink-0"
+                      style="background:${color};">${typeLabel}</span>
+                <h4 class="font-semibold text-sm text-gray-800">${esc(q.label)}</h4>
+            </div>
+            <div class="relative" style="height:${barH}px;">
+                <canvas id="listchart-${safeId}"></canvas>
+            </div>`;
+        container.appendChild(card);
+
+        try {
+            const res  = await fetch(`${GRAPH_URL}?questionId=${encodeURIComponent(q.id)}`,
+                                     { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const json = await res.json();
+            const cd   = json.chart ?? {};
+            const canvas = document.getElementById(`listchart-${safeId}`);
+
+            if (!canvas || !cd.labels?.length) {
+                if (canvas) canvas.closest('.relative').innerHTML =
+                    '<p class="text-xs text-gray-400 text-center py-6">ยังไม่มีคำตอบ</p>';
+                continue;
+            }
+
+            const palette = makePalette(cd.labels.length);
+
+            listChartInstances[q.id] = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: cd.labels,
+                    datasets: [{
+                        data           : cd.data,
+                        backgroundColor: palette.map(c => c + 'cc'),
+                        borderColor    : palette,
+                        borderWidth    : 1,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',   // horizontal bars
+                    responsive       : true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend : { display: false },
+                        tooltip: { callbacks: { label: ctx => ` ${ctx.raw} ครั้ง` } }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { font: { size: 11 } } },
+                        y: { ticks: { font: { size: 11 } } }
+                    }
                 }
             });
         } catch (_) { /* skip failed charts */ }

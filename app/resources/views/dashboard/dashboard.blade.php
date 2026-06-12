@@ -224,7 +224,7 @@
                 data-light="{{ $card['light'] }}"
                 {{ $cnt === 0 ? 'disabled' : '' }}>
             <span class="text-xs font-bold text-gray-700">{{ $card['label'] }}</span>
-            <span class="text-2xl font-black leading-none" style="color:{{ $card['color'] }};">{{ $cnt }}</span>
+            <span class="type-count text-2xl font-black leading-none" style="color:{{ $card['color'] }};">{{ $cnt }}</span>
             <span class="text-xs text-gray-400">แบบ</span>
         </button>
         @endforeach
@@ -259,14 +259,16 @@
                     $start = $f->Form_start_date; // Carbon (cast ใน Model)
                     $end   = $f->Form_end_date;   // Carbon (cast ใน Model)
 
-                    if ($f->Form_status != 1) {
+                    // ตรงกับ controller:
+                    // ended  = end_date < now (หมดเวลาแล้ว, ไม่ว่า status)
+                    // active = status=1 AND (ไม่มี start หรือ start<=now) AND ไม่ expired
+                    // pending = ทุกอย่างนอกจากนั้น (draft, รอเริ่ม, inactive ที่ยังไม่หมดอายุ)
+                    if ($end && $end->lt($now)) {
                         $rowStatus = 'ended';
-                    } elseif ($start && $start->gt($now)) {
-                        $rowStatus = 'pending';
-                    } elseif ($end && $end->lt($now)) {
-                        $rowStatus = 'ended';
-                    } else {
+                    } elseif ($f->Form_status == 1 && (!$start || $start->lte($now))) {
                         $rowStatus = 'active';
+                    } else {
+                        $rowStatus = 'pending';
                     }
 
                     $statusLabel = match ($rowStatus) {
@@ -350,7 +352,7 @@ const selectedTypes = new Set();  // tool-type keys ที่เลือกอ�
 // ─── DOM refs ────────────────────────────────────────────────────────────
 const rows       = document.querySelectorAll('.form-row');
 const statCards  = document.querySelectorAll('.filter-card');
-const typeCards  = document.querySelectorAll('.type-card:not([disabled])');
+const typeCards  = document.querySelectorAll('.type-card');
 const countLabel = document.getElementById('tableCount');
 const clearBtn   = document.getElementById('clearTypeFilter');
 
@@ -365,7 +367,67 @@ window.goToSubdashboard = function (row) {
 };
 
 // ════════════════════════════════════════════════════════════════════════
-// 2. APPLY FILTER
+// 2. UPDATE TYPE CARD COUNTS
+//    นับจาก rows ที่ตรงกับ status filter ปัจจุบัน (ไม่รวม type filter)
+//    → อัปเดตตัวเลขและ enable/disable บน tool type cards
+// ════════════════════════════════════════════════════════════════════════
+function matchesStatus(row) {
+    const status = row.dataset.status;
+    const endIso = row.dataset.end;
+    switch (activeStatusFilter) {
+        case 'all'    : return true;
+        case 'active' : return status === 'active';
+        case 'pending': return status === 'pending';
+        case 'ended'  : return status === 'ended';
+        case 'notify' :
+            if (endIso) {
+                const diff = (new Date(endIso).getTime() - Date.now()) / 1000;
+                return diff > 0 && diff <= 86400;
+            }
+            return false;
+        default: return true;
+    }
+}
+
+function updateTypeCardCounts() {
+    // นับ type จาก rows ที่ผ่าน status filter เท่านั้น
+    const counts = {};
+    rows.forEach(function (row) {
+        if (!matchesStatus(row)) return;
+        (row.dataset.types || '').split(',').filter(Boolean).forEach(function (t) {
+            counts[t] = (counts[t] || 0) + 1;
+        });
+    });
+
+    // อัปเดต UI ของ type cards
+    document.querySelectorAll('.type-card').forEach(function (card) {
+        const key = card.dataset.typeKey;
+        const cnt = counts[key] || 0;
+        const numEl = card.querySelector('.type-count');
+        if (numEl) numEl.textContent = cnt;
+
+        if (cnt === 0) {
+            card.classList.add('opacity-40', 'cursor-not-allowed');
+            card.classList.remove('cursor-pointer', 'hover:border-gray-200');
+            card.disabled = true;
+            // ถ้า type นี้ถูกเลือกอยู่ ให้ deselect ออก
+            if (selectedTypes.has(key)) {
+                selectedTypes.delete(key);
+                card.style.borderColor     = '';
+                card.style.backgroundColor = '';
+            }
+        } else {
+            card.classList.remove('opacity-40', 'cursor-not-allowed');
+            card.classList.add('cursor-pointer', 'hover:border-gray-200');
+            card.disabled = false;
+        }
+    });
+
+    if (clearBtn) clearBtn.classList.toggle('hidden', selectedTypes.size === 0);
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 3. APPLY FILTER
 //    Status filter  AND  Tool-type filter (OR ระหว่าง types)
 // ════════════════════════════════════════════════════════════════════════
 function applyFilter() {
@@ -404,7 +466,7 @@ function applyFilter() {
 }
 
 // ════════════════════════════════════════════════════════════════════════
-// 3. STAT CARD CLICK → เปลี่ยน status filter
+// 4. STAT CARD CLICK → เปลี่ยน status filter + อัปเดต type counts
 // ════════════════════════════════════════════════════════════════════════
 statCards.forEach(function (card) {
     card.addEventListener('click', function () {
@@ -413,15 +475,17 @@ statCards.forEach(function (card) {
         });
         this.classList.add('ring-2', 'ring-offset-2', 'ring-blue-200');
         activeStatusFilter = this.dataset.filter || 'all';
+        updateTypeCardCounts();
         applyFilter();
     });
 });
 
 // ════════════════════════════════════════════════════════════════════════
-// 4. TOOL TYPE CARD CLICK → toggle type filter
+// 5. TOOL TYPE CARD CLICK → toggle type filter
 // ════════════════════════════════════════════════════════════════════════
 typeCards.forEach(function (btn) {
     btn.addEventListener('click', function () {
+        if (this.disabled) return;
         const key   = this.dataset.typeKey;
         const color = this.dataset.color;
         const light = this.dataset.light;
@@ -455,7 +519,7 @@ if (clearBtn) {
 }
 
 // ════════════════════════════════════════════════════════════════════════
-// 5. NOTIFICATION ROTATOR (เปลี่ยนทุก 10 วินาที)
+// 6. NOTIFICATION ROTATOR (เปลี่ยนทุก 10 วินาที)
 // ════════════════════════════════════════════════════════════════════════
 (function initNotifRotator() {
     const notifs = @json($notifications ?? []);
@@ -484,6 +548,7 @@ if (clearBtn) {
 document.addEventListener('DOMContentLoaded', function () {
     const allCard = document.querySelector('.filter-card[data-filter="all"]');
     if (allCard) allCard.classList.add('ring-2', 'ring-offset-2', 'ring-blue-200');
+    updateTypeCardCounts();
     applyFilter();
 });
 

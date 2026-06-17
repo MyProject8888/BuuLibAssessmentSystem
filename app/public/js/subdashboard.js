@@ -306,7 +306,7 @@ function initViewToggle() {
 //   2) เปิด resultsSection แล้วเรียก renderResults() ตาม resultsMode
 //   3) GROUP โหมด:
 //        validateGroupCombinable()  ตรวจว่า "type" และ "จำนวนตัวเลือก" ตรงกันทุกข้อ
-//        • ถ้าไม่ตรง → showMismatchModal() + ขึ้นข้อความในกล่องผลลัพธ์ (ไม่วาดกราฟ)
+//        • ถ้าไม่ตรง → showOptionWarning() + ขึ้นข้อความในกล่องผลลัพธ์ (ไม่วาดกราฟ)
 //        • ถ้าตรง   → renderGroupStacked()  วาด Stacked Bar รวมทุกข้อ
 //   4) LIST โหมด:
 //        renderPerQuestionCharts()  วาดกราฟรายข้อ เลือกชนิดกราฟตาม Tool
@@ -319,7 +319,7 @@ function initResultsBtn() {
         renderResults();
     });
     document.getElementById('closeResultsBtn').addEventListener('click', closeResults);
-    initMismatchModal();
+    initOptionWarning();
 }
 
 // ── ดึงหัวข้อที่ถูกเลือก (ตาม selectedQuestionIds) ─────────────────────────
@@ -396,11 +396,10 @@ async function renderGroupStacked(selected) {
     // ── GUARD: ต้องรวมกันได้ (type + จำนวนตัวเลือกตรงกัน) ──
     const check = validateGroupCombinable(selected);
     if (!check.ok) {
-        showMismatchModal(check);
+        showOptionWarning(check);
         chartsContainer.innerHTML = msgBox(
-            'ไม่สามารถแสดงกราฟรวมได้ เพราะ' +
-            (check.reason === 'type' ? 'ชนิดคำถาม' : 'จำนวนตัวเลือก') +
-            'ไม่เท่ากัน — ลองสลับไปโหมด “List” เพื่อดูรายข้อ');
+            'ไม่สามารถแสดงกราฟรวมได้ เพราะจำนวนตัวเลือกไม่เท่ากัน' +
+            ' — ลองสลับไปโหมด “List” เพื่อดูรายข้อ');
         return;
     }
 
@@ -460,14 +459,13 @@ async function renderGroupStacked(selected) {
     resultCharts.push(chart);
 }
 
-// ตรวจว่ารวมเป็นกราฟเดียวได้ไหม → {ok, reason:'type'|'count', groups:Map}
+// ตรวจว่ารวมเป็นกราฟเดียวได้ไหม → {ok, groups:Map<optionCount, question[]>}
+// กฎเดียว ใช้กับ "ทุก Tool type": ทุกข้อต้องมี "จำนวนตัวเลือก" เท่ากัน
+// (รวมข้ามชนิดได้ ถ้าจำนวนตัวเลือกตรงกัน — เช่น Yes/No 2 ตัวเลือก กับ Radio 2 ตัวเลือก)
+// ถ้าจำนวนตัวเลือกไม่เท่ากัน → รวม/หาค่าเฉลี่ยในกราฟเดียวไม่ได้ → แจ้งเตือน
 function validateGroupCombinable(questions) {
-    const byType = groupBy(questions, q => q.type);
-    if (byType.size > 1) return { ok: false, reason: 'type', groups: byType };
-
     const byCount = groupBy(questions, q => (q.options?.length ?? 0));
-    if (byCount.size > 1) return { ok: false, reason: 'count', groups: byCount };
-
+    if (byCount.size > 1) return { ok: false, groups: byCount };
     return { ok: true };
 }
 
@@ -546,41 +544,43 @@ function buildBarOptions(cd, type) {
 }
 
 // ════════════════════════════════════════════════════════════════════════
-// 5.3  WARNING MODAL — รวมกราฟไม่ได้ (type / จำนวนตัวเลือก ไม่ตรงกัน)
-//      ผูก event ปิด (ปุ่ม / backdrop / Esc) ครั้งเดียวตอน init
+// 5.3  OPTION WARNING — กล่องแจ้งเตือน "จำนวนตัวเลือกไม่เท่ากัน"
+//      คือ popup ที่เด้งเตือนตอนกด "ดูผลลัพธ์" โหมด Group แล้วคำถามที่เลือก
+//      มีจำนวนตัวเลือกไม่เท่ากัน จึงรวมเป็นกราฟ Stacked Bar เดียวไม่ได้
+//        • initOptionWarning()  — ผูกปุ่มปิด/พื้นหลัง/Esc (เรียกครั้งเดียวตอนเริ่ม)
+//        • showOptionWarning()  — แสดง popup + สรุปกลุ่มจำนวนตัวเลือก
+//        • closeOptionWarning() — ปิด popup
 // ════════════════════════════════════════════════════════════════════════
-function initMismatchModal() {
-    const closeBtn = document.getElementById('mismatch-close');
-    const backdrop = document.getElementById('mismatch-backdrop');
-    if (closeBtn) closeBtn.addEventListener('click', closeMismatchModal);
-    if (backdrop) backdrop.addEventListener('click', closeMismatchModal);
+function initOptionWarning() {
+    const closeBtn = document.getElementById('option-warning-close');
+    const backdrop = document.getElementById('option-warning-backdrop');
+    if (closeBtn) closeBtn.addEventListener('click', closeOptionWarning);
+    if (backdrop) backdrop.addEventListener('click', closeOptionWarning);
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') closeMismatchModal();
+        if (e.key === 'Escape') closeOptionWarning();
     });
 }
 
-// แสดง modal พร้อมสรุปกลุ่มที่ไม่ตรงกัน
-// check = {reason:'type'|'count', groups:Map<key, question[]>}
-function showMismatchModal(check) {
-    const modal  = document.getElementById('mismatch-modal');
-    const card   = document.getElementById('mismatch-card');
-    const detail = document.getElementById('mismatch-detail');
+// แสดง modal พร้อมสรุปกลุ่มตาม "จำนวนตัวเลือก" ที่ไม่ตรงกัน
+// check = {groups:Map<optionCount, question[]>}
+function showOptionWarning(check) {
+    const modal  = document.getElementById('option-warning-modal');
+    const card   = document.getElementById('option-warning-card');
+    const detail = document.getElementById('option-warning-detail');
     if (!modal || !card) return;
 
-    const isType = check.reason === 'type';
     if (detail) {
         const rows = [...check.groups.entries()]
-            .map(([key, qs]) => {
-                const label = isType
-                    ? (TYPE_META[TYPE_TO_KEY[key] ?? key]?.label ?? key)
-                    : `จำนวนตัวเลือก ${key}`;
-                return `
-                    <div class="flex items-center justify-between text-sm">
-                        <span class="text-gray-700 font-medium">${esc(label)}</span>
-                        <span class="px-2 py-0.5 rounded-full text-xs font-semibold text-white"
-                              style="background:#f59e0b;">${qs.length} คำถาม</span>
-                    </div>`;
-            }).join('');
+            .sort((a, b) => a[0] - b[0])
+            .map(([count, qs]) => `
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-gray-700">จำนวนตัวเลือก
+                        <span class="font-bold text-gray-900">${count}</span>
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold text-white"
+                          style="background:#f59e0b;">${qs.length} คำถาม</span>
+                </div>`)
+            .join('');
         detail.innerHTML = rows;
     }
 
@@ -592,9 +592,9 @@ function showMismatchModal(check) {
 }
 
 // ปิด modal พร้อม animate ออก
-function closeMismatchModal() {
-    const modal = document.getElementById('mismatch-modal');
-    const card  = document.getElementById('mismatch-card');
+function closeOptionWarning() {
+    const modal = document.getElementById('option-warning-modal');
+    const card  = document.getElementById('option-warning-card');
     if (!modal || modal.classList.contains('hidden')) return;
     if (card) {
         card.style.transform = 'scale(.95)';

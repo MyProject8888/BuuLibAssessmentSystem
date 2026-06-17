@@ -507,7 +507,7 @@
 </div>{{-- /subWrap --}}
 
 @include('dashboard.partials.modal')
-@include('dashboard.partials.mismatch-modal')
+@include('dashboard.partials.option-warning-modal')
 @include('Loading')
 
 @endsection

@@ -507,7 +507,7 @@
 </div>{{-- /subWrap --}}
 
 @include('dashboard.partials.modal')
-@include('dashboard.partials.option-warning-modal')
+{{-- กล่องแจ้งเตือน "จำนวนตัวเลือกไม่เท่ากัน" สร้างด้วย JS (public/js/subdashboard.js → ensureOptionWarningModal) --}}
 @include('Loading')
 
 @endsection

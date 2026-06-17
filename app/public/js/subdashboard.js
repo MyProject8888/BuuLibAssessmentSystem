@@ -552,55 +552,107 @@ function buildBarOptions(cd, type) {
 //        • closeOptionWarning() — ปิด popup
 // ════════════════════════════════════════════════════════════════════════
 function initOptionWarning() {
-    const closeBtn = document.getElementById('option-warning-close');
-    const backdrop = document.getElementById('option-warning-backdrop');
-    if (closeBtn) closeBtn.addEventListener('click', closeOptionWarning);
-    if (backdrop) backdrop.addEventListener('click', closeOptionWarning);
+    // สร้าง modal เตรียมไว้ตั้งแต่ต้น (ถ้ายังไม่มีใน DOM) + ผูกปุ่มปิด/Esc
+    ensureOptionWarningModal();
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape') closeOptionWarning();
     });
 }
 
-// แสดง modal พร้อมสรุปกลุ่มตาม "จำนวนตัวเลือก" ที่ไม่ตรงกัน
-// check = {groups:Map<optionCount, question[]>}
-function showOptionWarning(check) {
-    const modal  = document.getElementById('option-warning-modal');
-    const card   = document.getElementById('option-warning-card');
-    const detail = document.getElementById('option-warning-detail');
-    if (!modal || !card) return;
-
-    if (detail) {
-        const rows = [...check.groups.entries()]
-            .sort((a, b) => a[0] - b[0])
-            .map(([count, qs]) => `
-                <div class="flex items-center justify-between text-sm">
-                    <span class="text-gray-700">จำนวนตัวเลือก
-                        <span class="font-bold text-gray-900">${count}</span>
-                    </span>
-                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold text-white"
-                          style="background:#f59e0b;">${qs.length} คำถาม</span>
-                </div>`)
-            .join('');
-        detail.innerHTML = rows;
+// ── สร้าง popup เองด้วย JS ถ้ายังไม่มีใน DOM แล้ว append ใต้ <body> ──
+//    ทำแบบนี้เพื่อ "การันตี" ว่า popup โผล่แน่นอน ไม่ต้องพึ่ง partial/ลำดับ class
+//    และหนีกรอบ overflow/stacking ของ .content ที่อาจบังไว้
+function ensureOptionWarningModal() {
+    let modal = document.getElementById('option-warning-modal');
+    if (modal) {
+        if (modal.parentElement !== document.body) document.body.appendChild(modal);
+        return modal;
     }
 
-    modal.classList.remove('hidden');
+    modal = document.createElement('div');
+    modal.id = 'option-warning-modal';
+    modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:99999;' +
+                          'align-items:center;justify-content:center;padding:1rem;';
+    modal.innerHTML = `
+        <div id="option-warning-backdrop"
+             style="position:absolute;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(2px);"></div>
+        <div id="option-warning-card"
+             style="position:relative;width:100%;max-width:28rem;background:#fff;border-radius:1rem;
+                    box-shadow:0 25px 50px -12px rgba(0,0,0,.35);overflow:hidden;
+                    transform:scale(.95);opacity:0;transition:transform .2s ease,opacity .2s ease;">
+            <div style="height:6px;background:linear-gradient(90deg,#f59e0b,#ef4444);"></div>
+            <div style="padding:1.5rem;text-align:center;">
+                <div style="margin:0 auto 1rem;width:4rem;height:4rem;border-radius:9999px;
+                            display:flex;align-items:center;justify-content:center;background:#fef3c7;">
+                    <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#f59e0b" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94
+                                 a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+                    </svg>
+                </div>
+                <h3 style="font-size:1.125rem;font-weight:700;color:#111827;margin-bottom:.5rem;">
+                    ไม่สามารถแสดงกราฟรวมได้
+                </h3>
+                <p style="font-size:.875rem;color:#4b5563;margin-bottom:1rem;line-height:1.6;">
+                    คำถามที่เลือกมี <b style="color:#1f2937;">จำนวนตัวเลือกไม่เท่ากัน</b>
+                    จึงไม่สามารถนำมาคำนวณค่าเฉลี่ยและรวมเป็นกราฟ Stacked Bar เดียวกันได้
+                </p>
+                <div id="option-warning-detail"
+                     style="text-align:left;background:#f9fafb;border-radius:.75rem;padding:1rem;margin-bottom:1.25rem;"></div>
+                <p style="font-size:.75rem;color:#9ca3af;margin-bottom:1.25rem;">
+                    เลือกเฉพาะคำถามที่มี “จำนวนตัวเลือกเท่ากัน” หรือสลับไปโหมด “List” เพื่อดูกราฟรายข้อ
+                </p>
+                <button type="button" id="option-warning-close"
+                        style="width:100%;padding:.625rem;border-radius:.5rem;color:#fff;font-weight:600;
+                               font-size:.875rem;background:#f59e0b;border:none;cursor:pointer;">
+                    เข้าใจแล้ว
+                </button>
+            </div>
+        </div>`;
+    document.body.appendChild(modal);
+
+    // ผูก event ปิด: ปุ่ม + คลิกพื้นหลัง
+    modal.querySelector('#option-warning-close').addEventListener('click', closeOptionWarning);
+    modal.querySelector('#option-warning-backdrop').addEventListener('click', closeOptionWarning);
+    return modal;
+}
+
+// แสดง popup พร้อมสรุปกลุ่มตาม "จำนวนตัวเลือก" ที่ไม่ตรงกัน
+// check = {groups:Map<optionCount, question[]>}
+function showOptionWarning(check) {
+    const modal  = ensureOptionWarningModal();
+    const card   = modal.querySelector('#option-warning-card');
+    const detail = modal.querySelector('#option-warning-detail');
+
+    if (detail) {
+        detail.innerHTML = [...check.groups.entries()]
+            .sort((a, b) => a[0] - b[0])
+            .map(([count, qs]) => `
+                <div style="display:flex;align-items:center;justify-content:space-between;
+                            font-size:.875rem;margin-bottom:.5rem;">
+                    <span style="color:#374151;">จำนวนตัวเลือก
+                        <b style="color:#111827;">${count}</b>
+                    </span>
+                    <span style="padding:.125rem .5rem;border-radius:9999px;font-size:.75rem;
+                                 font-weight:600;color:#fff;background:#f59e0b;">${qs.length} คำถาม</span>
+                </div>`)
+            .join('');
+    }
+
+    // เปิด popup (เห็นชัดเต็มจอ) + animate การ์ดเข้า
+    modal.style.display = 'flex';
     requestAnimationFrame(() => {
-        card.style.transform = 'scale(1)';
-        card.style.opacity   = '1';
+        if (card) { card.style.transform = 'scale(1)'; card.style.opacity = '1'; }
     });
 }
 
-// ปิด modal พร้อม animate ออก
+// ปิด popup พร้อม animate ออก
 function closeOptionWarning() {
     const modal = document.getElementById('option-warning-modal');
-    const card  = document.getElementById('option-warning-card');
-    if (!modal || modal.classList.contains('hidden')) return;
-    if (card) {
-        card.style.transform = 'scale(.95)';
-        card.style.opacity   = '0';
-    }
-    setTimeout(() => modal.classList.add('hidden'), 200);
+    if (!modal || modal.style.display === 'none') return;
+    const card = modal.querySelector('#option-warning-card');
+    if (card) { card.style.transform = 'scale(.95)'; card.style.opacity = '0'; }
+    setTimeout(() => { modal.style.display = 'none'; }, 200);
 }
 
 // ════════════════════════════════════════════════════════════════════════

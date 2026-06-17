@@ -111,12 +111,12 @@
     {{-- Right: view toggle + kebab --}}
     <div class="flex items-center gap-2 flex-shrink-0">
 
-        {{-- Group / List toggle — active = white underline, inactive = dim text --}}
-        <div class="flex items-center gap-0.5">
-            <button id="viewGroupBtn" type="button"
-                    class="flex items-center gap-1.5 px-3 py-1.5
-                           text-xs font-semibold text-white transition-all"
-                    style="border-bottom:2px solid white;">
+        {{-- Group / List toggle — เป็นปุ่มมีพื้นหลัง (active = สีเหลืองแบบปุ่ม "กลับ")
+             ปุ่มชุดนี้ + ปุ่มที่ส่วนผลลัพธ์ ใช้ data-view-mode ร่วมกัน คุมด้วย initViewToggle() --}}
+        <div class="flex items-center gap-1.5">
+            <button type="button" data-view-mode="group" data-view-ctx="dark"
+                    class="view-toggle-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg
+                           text-xs font-semibold transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none"
                      viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="3" width="7" height="7" rx="1.5"/>
@@ -126,10 +126,9 @@
                 </svg>
                 Group
             </button>
-            <button id="viewListBtn" type="button"
-                    class="flex items-center gap-1.5 px-3 py-1.5
-                           text-xs font-semibold transition-all"
-                    style="color:rgba(255,255,255,0.5);border-bottom:2px solid transparent;">
+            <button type="button" data-view-mode="list" data-view-ctx="dark"
+                    class="view-toggle-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg
+                           text-xs font-semibold transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none"
                      viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <line x1="3" y1="6"  x2="21" y2="6"/>
@@ -488,16 +487,46 @@
        • List  → กราฟรายข้อ เลือกชนิดกราฟให้เหมาะกับ Tool ของแต่ละข้อ
 ════════════════════════════════════════════════════════════════ --}}
 <div id="resultsSection" class="hidden mt-5">
-    <div class="flex items-center justify-between mb-3">
+    <div class="flex items-center justify-between mb-3 gap-2 flex-wrap">
         <div class="flex items-center gap-2">
             <h3 class="font-semibold text-gray-800">ผลลัพธ์คำตอบ</h3>
             <span id="resultsModeBadge"
                   class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-600"></span>
         </div>
-        <button id="closeResultsBtn" type="button"
-                class="text-xs text-gray-400 hover:text-gray-700 transition-colors">
-            ✕ ปิด
-        </button>
+
+        {{-- Quality of life: ปุ่ม Group/List ซ้ำตรงนี้ จะได้ไม่ต้องเลื่อนขึ้นไปสลับด้านบน
+             ใช้ data-view-mode ร่วมกับปุ่มส่วนหัว → สลับโหมดแล้ว re-render ผลลัพธ์ทันที --}}
+        <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
+                <button type="button" data-view-mode="group" data-view-ctx="light"
+                        class="view-toggle-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg
+                               text-xs font-semibold transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none"
+                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                    </svg>
+                    Group
+                </button>
+                <button type="button" data-view-mode="list" data-view-ctx="light"
+                        class="view-toggle-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg
+                               text-xs font-semibold transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none"
+                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <line x1="3" y1="6"  x2="21" y2="6"/>
+                        <line x1="3" y1="12" x2="21" y2="12"/>
+                        <line x1="3" y1="18" x2="21" y2="18"/>
+                    </svg>
+                    List
+                </button>
+            </div>
+            <button id="closeResultsBtn" type="button"
+                    class="text-xs text-gray-400 hover:text-gray-700 transition-colors">
+                ✕ ปิด
+            </button>
+        </div>
     </div>
     <div id="chartsContainer" class="space-y-4">
         {{-- Chart cards injected by JS (ApexCharts) --}}

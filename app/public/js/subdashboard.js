@@ -265,69 +265,73 @@ function updateSelection() {
 
 // ════════════════════════════════════════════════════════════════════════
 // 4. VIEW TOGGLE  (Group / List)  — เลือก "วิธีแสดงผลลัพธ์"
-//    ส่วนเลือกหัวข้อ (filter + tool cards + รายการหัวข้อ) แสดงตลอดทั้ง 2 โหมด
-//    Group → กราฟ Stacked Bar รวมทุกข้อที่เลือก (ต้อง type/จำนวนตัวเลือกเดียวกัน)
+//    มีปุ่ม 2 ชุด (ส่วนหัว + ส่วนผลลัพธ์) ใช้ data-view-mode ร่วมกัน
+//    Group → กราฟ Stacked Bar รวมทุกข้อที่เลือก
 //    List  → กราฟรายข้อ เลือกชนิดกราฟให้เหมาะกับ Tool ของแต่ละข้อ
 //    ถ้ากำลังแสดงผลลัพธ์อยู่ การสลับโหมดจะ re-render ผลลัพธ์ใหม่ทันที
 // ════════════════════════════════════════════════════════════════════════
 function initViewToggle() {
-    const gBtn = document.getElementById('viewGroupBtn');
-    const lBtn = document.getElementById('viewListBtn');
-    if (!gBtn || !lBtn) return;
+    // ทุกปุ่มที่มี data-view-mode (ทั้งชุดส่วนหัวและส่วนผลลัพธ์)
+    const toggleButtons = document.querySelectorAll('.view-toggle-btn');
+    if (!toggleButtons.length) return;
 
-    function setActive(active, inactive) {
-        active.style.color          = '#fff';
-        active.style.borderBottom   = '2px solid white';
-        inactive.style.color        = 'rgba(255,255,255,0.5)';
-        inactive.style.borderBottom = '2px solid transparent';
-    }
+    toggleButtons.forEach(btn => {
+        btn.addEventListener('click', () => switchMode(btn.dataset.viewMode));
+    });
 
-    function switchMode(mode, active, inactive) {
-        if (resultsMode === mode) return;
-        resultsMode = mode;
-        setActive(active, inactive);
-        // ถ้าผลลัพธ์เปิดอยู่ → วาดใหม่ตามโหมดใหม่
-        if (!resultsSection.classList.contains('hidden')) renderResults();
-    }
+    highlightActiveToggle();   // ไฮไลต์โหมดเริ่มต้น (group)
+}
 
-    gBtn.addEventListener('click', () => switchMode('group', gBtn, lBtn));
-    lBtn.addEventListener('click', () => switchMode('list',  lBtn, gBtn));
+// สลับโหมด แล้ว (ถ้าผลลัพธ์เปิดอยู่) วาดใหม่
+function switchMode(mode) {
+    if (resultsMode === mode) return;
+    resultsMode = mode;
+    highlightActiveToggle();
+    if (!resultsSection.classList.contains('hidden')) renderResults();
+}
 
-    // initial: Group active
-    setActive(gBtn, lBtn);
+// ทาสีปุ่มทุกชุดให้ตรงกับโหมดปัจจุบัน
+//   • ปุ่ม active   = พื้นหลังสีเหลือง (แบบปุ่ม "กลับ") ตัวอักษรเข้ม
+//   • ปุ่ม inactive = พื้นหลังจาง ๆ ตามบริบท (dark = บนแถบสีเข้ม, light = บนพื้นขาว)
+function highlightActiveToggle() {
+    document.querySelectorAll('.view-toggle-btn').forEach(btn => {
+        const isActive = btn.dataset.viewMode === resultsMode;
+        if (isActive) {
+            btn.style.background = 'var(--color-primary, #F5A623)';
+            btn.style.color      = '#111';
+        } else if (btn.dataset.viewCtx === 'light') {
+            btn.style.background = '#f3f4f6';   // gray-100 (บนพื้นขาว)
+            btn.style.color      = '#6b7280';   // gray-500
+        } else {
+            btn.style.background = 'rgba(255,255,255,0.18)';  // บนแถบสีเข้ม
+            btn.style.color      = '#fff';
+        }
+    });
 }
 
 // ════════════════════════════════════════════════════════════════════════
 // 5. RESULTS — แสดงกราฟผลลัพธ์ (ApexCharts)
 // ════════════════════════════════════════════════════════════════════════
 //
-// FLOW เมื่อกดปุ่ม "ดูผลลัพธ์" (หรือสลับโหมด Group/List ขณะผลลัพธ์เปิดอยู่):
-//   1) getSelectedQuestions()  → ดึงหัวข้อที่ผู้ใช้ติ๊กเลือก
-//   2) เปิด resultsSection แล้วเรียก renderResults() ตาม resultsMode
-//   3) GROUP โหมด:
-//        validateGroupCombinable()  ตรวจว่า "type" และ "จำนวนตัวเลือก" ตรงกันทุกข้อ
-//        • ถ้าไม่ตรง → showOptionWarning() + ขึ้นข้อความในกล่องผลลัพธ์ (ไม่วาดกราฟ)
-//        • ถ้าตรง   → renderGroupStacked()  วาด Stacked Bar รวมทุกข้อ
-//   4) LIST โหมด:
-//        renderPerQuestionCharts()  วาดกราฟรายข้อ เลือกชนิดกราฟตาม Tool
+// ลำดับการทำงานเมื่อกด "ดูผลลัพธ์" (หรือสลับโหมด Group/List ขณะผลลัพธ์เปิดอยู่):
+//   ขั้นที่ 1) ดึงหัวข้อที่ติ๊กเลือก                → getSelectedQuestions()
+//   ขั้นที่ 2) ถ้าเป็นโหมด Group → ตรวจ "จำนวนตัวเลือกเท่ากันไหม"
+//               • ไม่เท่ากัน → เด้ง popup เตือน + ปิดกล่องผลลัพธ์ (ไม่วาดกราฟ)
+//               • เท่ากัน    → ไปวาดกราฟ Stacked Bar รวมทุกข้อ
+//   ขั้นที่ 3) ถ้าเป็นโหมด List → วาดกราฟแยกทีละข้อ (donut/bar ตามชนิด Tool)
 // ════════════════════════════════════════════════════════════════════════
 function initResultsBtn() {
-    viewResultsBtn.addEventListener('click', () => {
-        if (selectedQuestionIds.size === 0) return;
-        resultsSection.classList.remove('hidden');
-        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        renderResults();
-    });
+    viewResultsBtn.addEventListener('click', renderResults);
     document.getElementById('closeResultsBtn').addEventListener('click', closeResults);
     initOptionWarning();
 }
 
-// ── ดึงหัวข้อที่ถูกเลือก (ตาม selectedQuestionIds) ─────────────────────────
+// ดึงหัวข้อที่ผู้ใช้ติ๊กเลือกไว้ (กรองจากคำถามทั้งหมด)
 function getSelectedQuestions() {
     return allQuestions.filter(q => selectedQuestionIds.has(String(q.id)));
 }
 
-// ── helper: จัดกลุ่ม array ตาม key function → Map<key, item[]> ──────────────
+// helper: จัดกลุ่ม array ตาม key → Map<key, item[]>
 function groupBy(items, keyFn) {
     const map = new Map();
     items.forEach(it => {
@@ -338,18 +342,33 @@ function groupBy(items, keyFn) {
     return map;
 }
 
-// ── dispatcher: วาดผลลัพธ์ตามโหมดปัจจุบัน ─────────────────────────────────
+// ตัวควบคุมหลัก: ตัดสินใจว่าจะวาดผลลัพธ์แบบไหน
 function renderResults() {
     const selected = getSelectedQuestions();
-    setResultsBadge();
+    if (selected.length === 0) return;   // ยังไม่ได้เลือกอะไร → ไม่ต้องทำอะไร
 
-    if (selected.length === 0) {
-        chartsContainer.innerHTML = msgBox('ยังไม่ได้เลือกหัวข้อ');
-        return;
+    // โหมด Group: ถ้าจำนวนตัวเลือกไม่เท่ากัน → เตือนอย่างเดียว แล้วหยุด
+    if (resultsMode === 'group') {
+        const check = validateGroupCombinable(selected);
+        if (!check.ok) {
+            closeResults();            // ปิดกล่องผลลัพธ์ ไม่ให้เหลือกล่องเปล่า
+            showOptionWarning(check);  // เด้ง popup แจ้งเตือน
+            return;
+        }
     }
 
+    // ผ่านเงื่อนไขแล้ว → เปิดกล่องผลลัพธ์ + วาดกราฟตามโหมด
+    openResultsSection();
+    setResultsBadge();
     if (resultsMode === 'group') renderGroupStacked(selected);
     else                         renderPerQuestionCharts(selected);
+}
+
+// เปิดกล่องผลลัพธ์ (เลื่อนจอมาให้เห็นเฉพาะตอนเพิ่งเปิด)
+function openResultsSection() {
+    const wasHidden = resultsSection.classList.contains('hidden');
+    resultsSection.classList.remove('hidden');
+    if (wasHidden) resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // อัปเดตป้ายบอกโหมดที่ส่วนหัวผลลัพธ์
@@ -389,19 +408,12 @@ async function getChartData(questionId) {
 
 // ════════════════════════════════════════════════════════════════════════
 // 5.1  GROUP MODE — Stacked Bar รวมทุกข้อที่เลือกในกราฟเดียว
-//      เงื่อนไข: ทุกข้อต้องเป็น type เดียวกัน และจำนวนตัวเลือกเท่ากัน
-//      series = "ตัวเลือกที่ N" (positional) · แต่ละแท่ง = 1 คำถาม
+//      เงื่อนไข: ทุกข้อต้องมี "จำนวนตัวเลือกเท่ากัน" (ตรวจใน renderResults แล้ว)
+//      แนวคิด: 1 แท่ง = 1 คำถาม · แต่ละสีที่ซ้อนกัน = ตัวเลือกลำดับที่ 1,2,3,…
 // ════════════════════════════════════════════════════════════════════════
 async function renderGroupStacked(selected) {
-    // ── GUARD: ต้องรวมกันได้ (type + จำนวนตัวเลือกตรงกัน) ──
-    const check = validateGroupCombinable(selected);
-    if (!check.ok) {
-        showOptionWarning(check);
-        chartsContainer.innerHTML = msgBox(
-            'ไม่สามารถแสดงกราฟรวมได้ เพราะจำนวนตัวเลือกไม่เท่ากัน' +
-            ' — ลองสลับไปโหมด “List” เพื่อดูรายข้อ');
-        return;
-    }
+    // หมายเหตุ: renderResults() ตรวจ "จำนวนตัวเลือกเท่ากัน" มาก่อนแล้ว
+    // มาถึงตรงนี้ = รวมกราฟได้แน่นอน
 
     chartsContainer.innerHTML = loadingBox();
     destroyResultCharts();

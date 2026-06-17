@@ -56,7 +56,7 @@ class SubDBGraphController extends Controller
 
         // Recursive traversal: collect question-like elements, tracking parent panel context
         // When questions are inside panels, answers are stored with keys like: panelId_instanceIndex_questionId
-        $collectElements = function ($elements, $parentPanelId = null) use (&$collectElements, &$questions, $normalizeOption) {
+        $collectElements = function ($elements, $parentPanelId = null, $pageNum = 1) use (&$collectElements, &$questions, $normalizeOption) {
             foreach ($elements as $el) {
                 $type = $el['type'] ?? null;
                 $id = $el['id'] ?? null;
@@ -69,7 +69,7 @@ class SubDBGraphController extends Controller
                     if (is_array($childs) && !empty($childs)) {
                         // Pass the panel ID as parent context for nested questions
                         $panelId = $id ?: $parentPanelId;
-                        $collectElements($childs, $panelId);
+                        $collectElements($childs, $panelId, $pageNum);
                     }
                     continue;
                 }
@@ -109,14 +109,15 @@ class SubDBGraphController extends Controller
                     'type' => $type,
                     'options' => array_values(array_filter($opts, function($v){ return $v !== ''; })),
                     'parentPanelId' => $parentPanelId, // Track parent panel for answer matching
+                    'page' => $pageNum,                // 1-based page index (for "หน้าที่ : N" display)
                 ];
             }
         };
 
         // collect question-like elements from pages (pages may contain elements and panels)
-        foreach ($pages as $page) {
+        foreach ($pages as $pageIndex => $page) {
             $elements = $page['elements'] ?? $page['questions'] ?? [];
-            if (is_array($elements) && !empty($elements)) $collectElements($elements, null);
+            if (is_array($elements) && !empty($elements)) $collectElements($elements, null, $pageIndex + 1);
         }
 
         // choose questionId to produce chart for

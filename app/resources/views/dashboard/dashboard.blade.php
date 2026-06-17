@@ -326,6 +326,23 @@
                     </td>
                 </tr>
                 @endforeach
+                {{-- empty state สำหรับ notify filter --}}
+                <tr id="notifyEmptyRow" class="hidden">
+                    <td colspan="6" class="px-4 py-12 text-center">
+                        <div class="flex flex-col items-center gap-2 text-gray-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-200"
+                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11
+                                         a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341
+                                         C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5
+                                         m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                            </svg>
+                            <p class="text-sm font-medium">ยังไม่มีการแจ้งเตือนขณะนี้</p>
+                            <p class="text-xs">ไม่มีแบบประเมินที่ใกล้หมดอายุภายใน 24 ชั่วโมง</p>
+                        </div>
+                    </td>
+                </tr>
             </tbody>
         </table>
     </div>
@@ -463,6 +480,12 @@ function applyFilter() {
     });
 
     if (countLabel) countLabel.textContent = 'แสดง ' + visible + ' รายการ';
+
+    // แสดง empty state เมื่อกด notify และไม่มีรายการ
+    const notifyEmptyRow = document.getElementById('notifyEmptyRow');
+    if (notifyEmptyRow) {
+        notifyEmptyRow.classList.toggle('hidden', !(activeStatusFilter === 'notify' && visible === 0));
+    }
 }
 
 // ════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,727 @@
+/* ════════════════════════════════════════════════════════════════════════
+ * SUBDASHBOARD — สคริปต์ฝั่งหน้าเว็บของหน้า "แบบประเมินรายฟอร์ม"
+ * (เดิมเป็น inline <script> ใน Subdashboard.blade.php — ย้ายออกมาเพื่อให้ไฟล์เล็กลง)
+ *
+ * ต้องมี window.SUBDASH_CONFIG (ฉีดจาก blade) = { graphUrl, startInput, endInput, hasForm }
+ * และต้องมี window.ApexCharts (bundle จาก app.js)
+ *
+ * ── ภาพรวม FLOW การทำงาน ────────────────────────────────────────────────
+ *   [1] โหลดหน้า → loadQuestions() ดึงรายการคำถามจาก graph API
+ *   [2] ผู้ใช้คลิก "Tool Type card" → initToolCards() กรองคำถามตามชนิด
+ *   [3] renderContent() → renderQuestionList() แสดงคำถามเป็นรายการให้ "ติ๊กเลือก"
+ *   [4] ผู้ใช้กด "ดูผลลัพธ์" → เปิดส่วนผลลัพธ์ แล้ว renderResults() ตามโหมด
+ *         • Group → กราฟ Stacked Bar (แนวตั้ง) รวมทุกข้อ — ต้อง type/จำนวนตัวเลือกตรงกัน
+ *         • List  → กราฟรายข้อ (donut / bar ตามชนิด Tool)
+ *   [5] ปุ่ม Group/List ที่ส่วนหัว = สลับ "วิธีแสดงผลลัพธ์" (re-render ทันทีถ้าเปิดอยู่)
+ * ════════════════════════════════════════════════════════════════════════ */
+(function () {
+'use strict';
+
+// ─── Config (ฉีดจาก blade ผ่าน window.SUBDASH_CONFIG) ─────────────────────
+const CONFIG      = window.SUBDASH_CONFIG ?? {};
+const GRAPH_URL   = CONFIG.graphUrl   ?? '';
+const START_INPUT = CONFIG.startInput ?? '';
+const END_INPUT   = CONFIG.endInput   ?? '';
+
+// ─── Tool-type colour map (mirrors blade) ────────────────────────────────
+const TYPE_META = {
+    radio:      { label: 'Radio',    color: '#3b82f6', types: ['radio'] },
+    rating:     { label: 'Rating',   color: '#8b5cf6', types: ['rating'] },
+    boolean:    { label: 'Yes/No',   color: '#ef4444', types: ['boolean'] },
+    checkbox:   { label: 'Checkbox', color: '#10b981', types: ['checkbox'] },
+    select:     { label: 'Dropdown', color: '#6366f1', types: ['select','multiselect'] },
+    multiselect:{ label: 'Dropdown', color: '#6366f1', types: ['select','multiselect'] },
+    ranking:    { label: 'Ranking',  color: '#f59e0b', types: ['ranking'] },
+};
+// Reverse map: raw type string → tool-card key
+const TYPE_TO_KEY = {
+    radio:'radio', rating:'rating', boolean:'boolean',
+    checkbox:'checkbox', select:'select', multiselect:'select', ranking:'ranking'
+};
+
+// ─── State ───────────────────────────────────────────────────────────────
+let allQuestions       = [];   // [{id,label,type,options,parentPanelId,page}]
+let selectedKeys       = new Set();   // tool-type keys ที่เลือก (radio/rating/…)
+let selectedQuestionIds= new Set();   // question id ที่ติ๊กไว้ในรายการหัวข้อ
+let resultsMode        = 'group';   // วิธีแสดง "ผลลัพธ์": 'group'=Stacked Bar รวม | 'list'=กราฟรายข้อ
+let resultCharts       = [];        // ApexCharts instances ที่กำลังแสดงใน §4 (ไว้ destroy)
+const chartDataCache   = {};        // questionId → {labels,data}  (กัน fetch ซ้ำ)
+
+// ─── DOM refs ────────────────────────────────────────────────────────────
+const emptyState     = document.getElementById('emptyState');
+const contentLoading = document.getElementById('contentLoading');
+const qGroupView     = document.getElementById('qGroupView');
+const qListView      = document.getElementById('qListView');
+const selectedCount  = document.getElementById('selectedCount');
+const viewResultsBtn = document.getElementById('viewResultsBtn');
+const resultsSection = document.getElementById('resultsSection');
+const chartsContainer= document.getElementById('chartsContainer');
+const resultsModeBadge = document.getElementById('resultsModeBadge');
+const typeTagsRow    = document.getElementById('typeTagsRow');
+
+// ─── ชนิดกราฟที่เหมาะกับแต่ละ Tool (ใช้ในโหมด List) ───────────────────────
+//   single-choice (เลือกได้คำตอบเดียว) → donut  ·  ที่เป็นสเกล/หลายคำตอบ → bar
+const CHART_KIND = {
+    radio:'donut', select:'donut', multiselect:'bar', boolean:'donut',
+    checkbox:'bar', rating:'bar', ranking:'bar',
+};
+function pickChartKind(type) { return CHART_KIND[type] ?? 'bar'; }
+
+// palette เดียวกับ tool-type cards เพื่อความสม่ำเสมอ
+const PALETTE = ['#3b82f6','#8b5cf6','#ef4444','#10b981','#f59e0b','#06b6d4','#ec4899','#84cc16','#f97316','#6366f1'];
+
+// ════════════════════════════════════════════════════════════════════════
+// 1. LOAD QUESTIONS from graph API (on page load)
+// ════════════════════════════════════════════════════════════════════════
+async function loadQuestions() {
+    showInlineLoading();
+    try {
+        const res  = await fetch(GRAPH_URL, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        const json = await res.json();
+        allQuestions = json.questions ?? [];
+    } catch (_) {
+        allQuestions = [];
+    }
+    hideInlineLoading();
+
+    // ── Pre-select tool types จาก URL parameter ?types=radio,checkbox ──
+    // ส่งมาจาก dashboard เมื่อผู้ใช้เลือก type filter ก่อน click form
+    const urlTypes = (new URLSearchParams(window.location.search).get('types') ?? '')
+        .split(',').filter(Boolean);
+
+    urlTypes.forEach(function (key) {
+        const btn = document.querySelector('.tool-card[data-key="' + key + '"]:not([disabled])');
+        if (btn && !selectedKeys.has(key)) {
+            selectedKeys.add(key);
+            activateCard(btn);
+        }
+    });
+
+    renderContent();
+    if (urlTypes.length > 0) renderTypeTags();
+    window.hideLoading && window.hideLoading(); // dismiss page overlay
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 2. TOOL-TYPE CARD TOGGLE
+// ════════════════════════════════════════════════════════════════════════
+function initToolCards() {
+    document.querySelectorAll('.tool-card:not([disabled])').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const key = this.dataset.key;
+            if (selectedKeys.has(key)) {
+                selectedKeys.delete(key);
+                deactivateCard(this);
+            } else {
+                selectedKeys.add(key);
+                activateCard(this);
+            }
+            renderContent();
+            renderTypeTags();
+            closeResults();
+        });
+    });
+}
+
+function activateCard(btn) {
+    const color      = btn.dataset.color      ?? '#4361ee';
+    const colorLight = btn.dataset.colorLight ?? '#eef2ff';
+    btn.style.borderColor     = color;
+    btn.style.backgroundColor = colorLight;
+    const wrap = btn.querySelector('.tool-icon-wrap');
+    if (wrap) wrap.style.backgroundColor = color;
+    const svg  = btn.querySelector('.tool-icon-svg');
+    if (svg)  svg.style.color = '#fff';
+}
+
+function deactivateCard(btn) {
+    btn.style.borderColor     = '';
+    btn.style.backgroundColor = '';
+    const wrap = btn.querySelector('.tool-icon-wrap');
+    if (wrap) wrap.style.backgroundColor = '';
+    const svg  = btn.querySelector('.tool-icon-svg');
+    if (svg)  svg.style.color = '';
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 3. RENDER CONTENT — แสดง "รายการหัวข้อ" ให้ติ๊กเลือก (ใช้ร่วมทั้ง 2 โหมด)
+//    ผู้ใช้เลือก tool type → ติ๊กหัวข้อที่ต้องการ → กด "ดูผลลัพธ์"
+//    การแสดงผลลัพธ์ (Group=Stacked Bar / List=กราฟรายข้อ) อยู่ที่ §4-5
+// ════════════════════════════════════════════════════════════════════════
+function renderContent() {
+    if (selectedKeys.size === 0) {
+        clearGroupView();
+        showEmptyState();
+        return;
+    }
+
+    const wantedTypes = new Set();
+    selectedKeys.forEach(k => (TYPE_META[k]?.types ?? []).forEach(t => wantedTypes.add(t)));
+    const filtered = allQuestions.filter(q => wantedTypes.has(q.type));
+
+    hideEmptyState();
+    renderQuestionList(filtered);
+}
+
+// ── ล้างกล่องรายการหัวข้อ ─────────────────────────────────────────────────
+function clearGroupView() {
+    if (qGroupView) qGroupView.innerHTML = '';
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 3.1  รายการหัวข้อ — แสดงคำถามเป็น "รายหัวข้อ" ให้ผู้ใช้ติ๊กเลือก
+//      แต่ละแถว: checkbox · ชื่อหัวข้อ · หน้าที่ · จำนวนตัวเลือก · ป้ายชนิด
+// ════════════════════════════════════════════════════════════════════════
+function renderQuestionList(targets) {
+    clearGroupView();
+    qGroupView.classList.remove('hidden');
+    qListView.classList.add('hidden');
+
+    if (targets.length === 0) {
+        qGroupView.innerHTML = '<p class="text-xs text-gray-400 text-center py-8">ไม่มีคำถามในประเภทที่เลือก</p>';
+        updateSelection();
+        return;
+    }
+
+    // ตัด id ที่ไม่อยู่ในรายการปัจจุบันออกจากการเลือก (กันค้างจาก type เดิม)
+    const visibleIds = new Set(targets.map(q => String(q.id)));
+    selectedQuestionIds.forEach(id => { if (!visibleIds.has(String(id))) selectedQuestionIds.delete(id); });
+
+    const rows = targets.map(q => {
+        const key       = TYPE_TO_KEY[q.type] ?? q.type;
+        const color     = TYPE_META[key]?.color ?? '#6b7280';
+        const typeLabel = TYPE_META[key]?.label ?? q.type;
+        const optCount  = Array.isArray(q.options) ? q.options.length : 0;
+        const page      = q.page ?? 1;
+        const checked   = selectedQuestionIds.has(String(q.id)) ? 'checked' : '';
+        return `
+            <label class="q-row flex items-center gap-3 px-4 py-3 rounded-lg border border-gray-200
+                          bg-white hover:bg-blue-50 cursor-pointer transition-colors">
+                <input type="checkbox" class="q-check w-4 h-4 accent-blue-600 flex-shrink-0"
+                       value="${esc(q.id)}" ${checked}>
+                <span class="flex-1 min-w-0 text-sm font-medium text-gray-800 truncate">${esc(q.label)}</span>
+                <span class="text-xs text-gray-400 flex-shrink-0">หน้าที่ : ${page}</span>
+                <span class="text-xs flex-shrink-0" style="color:#f59e0b;">(จำนวนตัวเลือก : ${optCount})</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full text-white flex-shrink-0"
+                      style="background:${color};">${typeLabel}</span>
+            </label>`;
+    }).join('');
+
+    qGroupView.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-gray-700">
+                คำถามทั้งหมด (${targets.length} ข้อ)
+            </span>
+            <label class="inline-flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+                <input type="checkbox" id="qSelectAll" class="w-4 h-4 accent-blue-600">
+                เลือกทั้งหมด
+            </label>
+        </div>
+        <div class="space-y-2">${rows}</div>`;
+
+    // ── per-row checkbox ──
+    qGroupView.querySelectorAll('.q-check').forEach(cb => {
+        cb.addEventListener('change', function () {
+            if (this.checked) selectedQuestionIds.add(this.value);
+            else              selectedQuestionIds.delete(this.value);
+            syncSelectAll(targets);
+            updateSelection();
+            closeResults();
+        });
+    });
+
+    // ── select all ──
+    const selectAll = document.getElementById('qSelectAll');
+    if (selectAll) {
+        selectAll.addEventListener('change', function () {
+            qGroupView.querySelectorAll('.q-check').forEach(cb => {
+                cb.checked = selectAll.checked;
+                if (selectAll.checked) selectedQuestionIds.add(cb.value);
+                else                   selectedQuestionIds.delete(cb.value);
+            });
+            updateSelection();
+            closeResults();
+        });
+    }
+
+    syncSelectAll(targets);
+    updateSelection();
+}
+
+// อัปเดตสถานะ checkbox "เลือกทั้งหมด" ให้ตรงกับการเลือกจริง
+function syncSelectAll(targets) {
+    const selectAll = document.getElementById('qSelectAll');
+    if (!selectAll) return;
+    const allChecked = targets.length > 0 && targets.every(q => selectedQuestionIds.has(String(q.id)));
+    selectAll.checked = allChecked;
+}
+
+// อัปเดตตัวนับ + สถานะปุ่ม "ดูผลลัพธ์" (ปุ่มแสดงเสมอเมื่อมีรายการให้เลือก)
+function updateSelection() {
+    selectedCount.textContent = selectedQuestionIds.size;
+    viewResultsBtn.classList.remove('hidden');
+    viewResultsBtn.disabled = selectedQuestionIds.size === 0;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 4. VIEW TOGGLE  (Group / List)  — เลือก "วิธีแสดงผลลัพธ์"
+//    ส่วนเลือกหัวข้อ (filter + tool cards + รายการหัวข้อ) แสดงตลอดทั้ง 2 โหมด
+//    Group → กราฟ Stacked Bar รวมทุกข้อที่เลือก (ต้อง type/จำนวนตัวเลือกเดียวกัน)
+//    List  → กราฟรายข้อ เลือกชนิดกราฟให้เหมาะกับ Tool ของแต่ละข้อ
+//    ถ้ากำลังแสดงผลลัพธ์อยู่ การสลับโหมดจะ re-render ผลลัพธ์ใหม่ทันที
+// ════════════════════════════════════════════════════════════════════════
+function initViewToggle() {
+    const gBtn = document.getElementById('viewGroupBtn');
+    const lBtn = document.getElementById('viewListBtn');
+    if (!gBtn || !lBtn) return;
+
+    function setActive(active, inactive) {
+        active.style.color          = '#fff';
+        active.style.borderBottom   = '2px solid white';
+        inactive.style.color        = 'rgba(255,255,255,0.5)';
+        inactive.style.borderBottom = '2px solid transparent';
+    }
+
+    function switchMode(mode, active, inactive) {
+        if (resultsMode === mode) return;
+        resultsMode = mode;
+        setActive(active, inactive);
+        // ถ้าผลลัพธ์เปิดอยู่ → วาดใหม่ตามโหมดใหม่
+        if (!resultsSection.classList.contains('hidden')) renderResults();
+    }
+
+    gBtn.addEventListener('click', () => switchMode('group', gBtn, lBtn));
+    lBtn.addEventListener('click', () => switchMode('list',  lBtn, gBtn));
+
+    // initial: Group active
+    setActive(gBtn, lBtn);
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 5. RESULTS — แสดงกราฟผลลัพธ์ (ApexCharts)
+// ════════════════════════════════════════════════════════════════════════
+//
+// FLOW เมื่อกดปุ่ม "ดูผลลัพธ์" (หรือสลับโหมด Group/List ขณะผลลัพธ์เปิดอยู่):
+//   1) getSelectedQuestions()  → ดึงหัวข้อที่ผู้ใช้ติ๊กเลือก
+//   2) เปิด resultsSection แล้วเรียก renderResults() ตาม resultsMode
+//   3) GROUP โหมด:
+//        validateGroupCombinable()  ตรวจว่า "type" และ "จำนวนตัวเลือก" ตรงกันทุกข้อ
+//        • ถ้าไม่ตรง → showMismatchModal() + ขึ้นข้อความในกล่องผลลัพธ์ (ไม่วาดกราฟ)
+//        • ถ้าตรง   → renderGroupStacked()  วาด Stacked Bar รวมทุกข้อ
+//   4) LIST โหมด:
+//        renderPerQuestionCharts()  วาดกราฟรายข้อ เลือกชนิดกราฟตาม Tool
+// ════════════════════════════════════════════════════════════════════════
+function initResultsBtn() {
+    viewResultsBtn.addEventListener('click', () => {
+        if (selectedQuestionIds.size === 0) return;
+        resultsSection.classList.remove('hidden');
+        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        renderResults();
+    });
+    document.getElementById('closeResultsBtn').addEventListener('click', closeResults);
+    initMismatchModal();
+}
+
+// ── ดึงหัวข้อที่ถูกเลือก (ตาม selectedQuestionIds) ─────────────────────────
+function getSelectedQuestions() {
+    return allQuestions.filter(q => selectedQuestionIds.has(String(q.id)));
+}
+
+// ── helper: จัดกลุ่ม array ตาม key function → Map<key, item[]> ──────────────
+function groupBy(items, keyFn) {
+    const map = new Map();
+    items.forEach(it => {
+        const k = keyFn(it);
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(it);
+    });
+    return map;
+}
+
+// ── dispatcher: วาดผลลัพธ์ตามโหมดปัจจุบัน ─────────────────────────────────
+function renderResults() {
+    const selected = getSelectedQuestions();
+    setResultsBadge();
+
+    if (selected.length === 0) {
+        chartsContainer.innerHTML = msgBox('ยังไม่ได้เลือกหัวข้อ');
+        return;
+    }
+
+    if (resultsMode === 'group') renderGroupStacked(selected);
+    else                         renderPerQuestionCharts(selected);
+}
+
+// อัปเดตป้ายบอกโหมดที่ส่วนหัวผลลัพธ์
+function setResultsBadge() {
+    if (!resultsModeBadge) return;
+    resultsModeBadge.textContent = resultsMode === 'group'
+        ? 'รวม (Stacked Bar)' : 'รายข้อ';
+}
+
+function closeResults() {
+    resultsSection.classList.add('hidden');
+    destroyResultCharts();
+    chartsContainer.innerHTML = '';
+}
+
+// destroy ApexCharts ทุกตัวที่กำลังแสดง
+function destroyResultCharts() {
+    resultCharts.forEach(c => { try { c.destroy(); } catch(_){} });
+    resultCharts = [];
+}
+
+// ── ดึงข้อมูลกราฟของคำถาม (มี cache กัน fetch ซ้ำ) → {labels,data} ─────────
+async function getChartData(questionId) {
+    if (chartDataCache[questionId]) return chartDataCache[questionId];
+    try {
+        const res  = await fetch(`${GRAPH_URL}?questionId=${encodeURIComponent(questionId)}`,
+                                 { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        const json = await res.json();
+        const cd   = json.chart ?? {};
+        const out  = { labels: cd.labels ?? [], data: cd.data ?? [] };
+        chartDataCache[questionId] = out;
+        return out;
+    } catch (_) {
+        return { labels: [], data: [] };
+    }
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 5.1  GROUP MODE — Stacked Bar รวมทุกข้อที่เลือกในกราฟเดียว
+//      เงื่อนไข: ทุกข้อต้องเป็น type เดียวกัน และจำนวนตัวเลือกเท่ากัน
+//      series = "ตัวเลือกที่ N" (positional) · แต่ละแท่ง = 1 คำถาม
+// ════════════════════════════════════════════════════════════════════════
+async function renderGroupStacked(selected) {
+    // ── GUARD: ต้องรวมกันได้ (type + จำนวนตัวเลือกตรงกัน) ──
+    const check = validateGroupCombinable(selected);
+    if (!check.ok) {
+        showMismatchModal(check);
+        chartsContainer.innerHTML = msgBox(
+            'ไม่สามารถแสดงกราฟรวมได้ เพราะ' +
+            (check.reason === 'type' ? 'ชนิดคำถาม' : 'จำนวนตัวเลือก') +
+            'ไม่เท่ากัน — ลองสลับไปโหมด “List” เพื่อดูรายข้อ');
+        return;
+    }
+
+    chartsContainer.innerHTML = loadingBox();
+    destroyResultCharts();
+
+    // ── ขั้นที่ 1: ดึงข้อมูลคำตอบของทุกข้อที่เลือก (เก็บเฉพาะข้อที่มีคำตอบ) ──
+    const qData = [];
+    for (const q of selected) {
+        const cd = await getChartData(q.id);
+        if (cd.labels.length) qData.push({ q, ...cd });
+    }
+    if (qData.length === 0) { chartsContainer.innerHTML = msgBox('ยังไม่มีคำตอบ'); return; }
+
+    // ── ขั้นที่ 2: แปลงเป็น series แบบ "ตำแหน่งตัวเลือก" (positional) ──
+    //    แต่ละ series = ตัวเลือกลำดับที่ i ของทุกคำถาม → ใช้ซ้อน (stack) กัน
+    const optCount = Math.max(...qData.map(d => d.labels.length));
+    const series = Array.from({ length: optCount }, (_, i) => ({
+        name: `ตัวเลือกที่ ${i + 1}`,
+        data: qData.map(d => d.data[i] ?? 0),
+    }));
+
+    // ── ขั้นที่ 3: แกน X = ชื่อคำถาม (แต่ละแท่ง = 1 คำถาม) ──
+    const categories = qData.map(d => clip(d.q.label, 24));
+
+    // ── ขั้นที่ 4: วาดกราฟ Stacked Bar "แนวตั้ง" (vertical column) ──
+    chartsContainer.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
+            <div id="apex-group"></div>
+        </div>`;
+
+    const chart = new ApexCharts(document.getElementById('apex-group'), {
+        chart  : { type: 'bar', stacked: true, height: 420,
+                   fontFamily: 'inherit', toolbar: { show: false } },
+        series : series,
+        colors : PALETTE.slice(0, optCount),
+        // horizontal:false = แท่งแนวตั้ง · columnWidth คุมความกว้างแท่ง
+        plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '55%' } },
+        dataLabels : { enabled: false },
+        xaxis  : {
+            categories,
+            labels: { style: { fontSize: '12px' }, rotate: -25, rotateAlways: categories.length > 4, trim: true },
+        },
+        yaxis  : { labels: { formatter: (v) => Math.round(v) } },
+        legend : { position: 'top', fontSize: '12px' },
+        grid   : { borderColor: '#E5E7EB', strokeDashArray: 4 },
+        tooltip: {
+            // tooltip แสดง label จริงของตัวเลือกในข้อนั้น (ไม่ใช่ "ตัวเลือกที่ N")
+            y: { formatter: (val, opts) => {
+                const d = qData[opts.dataPointIndex];
+                const realLabel = d?.labels[opts.seriesIndex] ?? '';
+                return `${realLabel}: ${val} ครั้ง`;
+            }}
+        },
+    });
+    chart.render();
+    resultCharts.push(chart);
+}
+
+// ตรวจว่ารวมเป็นกราฟเดียวได้ไหม → {ok, reason:'type'|'count', groups:Map}
+function validateGroupCombinable(questions) {
+    const byType = groupBy(questions, q => q.type);
+    if (byType.size > 1) return { ok: false, reason: 'type', groups: byType };
+
+    const byCount = groupBy(questions, q => (q.options?.length ?? 0));
+    if (byCount.size > 1) return { ok: false, reason: 'count', groups: byCount };
+
+    return { ok: true };
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 5.2  LIST MODE — กราฟรายข้อ เลือกชนิดกราฟให้เหมาะกับ Tool
+//      donut: radio/select/boolean  ·  bar: rating/ranking/checkbox/multiselect
+// ════════════════════════════════════════════════════════════════════════
+async function renderPerQuestionCharts(selected) {
+    chartsContainer.innerHTML = loadingBox();
+    destroyResultCharts();
+    chartsContainer.innerHTML = '';
+
+    for (const q of selected) {
+        const key       = TYPE_TO_KEY[q.type] ?? q.type;
+        const color     = TYPE_META[key]?.color ?? '#6b7280';
+        const typeLabel = TYPE_META[key]?.label ?? q.type;
+        const safeId    = safeAttr(q.id);
+        const kind      = pickChartKind(q.type);
+
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-gray-200 rounded-xl p-5 shadow-sm';
+        card.innerHTML = `
+            <div class="flex items-center gap-2 mb-4">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full text-white flex-shrink-0"
+                      style="background:${color};">${typeLabel}</span>
+                <h4 class="font-semibold text-sm text-gray-800 truncate">${esc(q.label)}</h4>
+            </div>
+            <div id="apex-${safeId}"></div>`;
+        chartsContainer.appendChild(card);
+
+        const cd   = await getChartData(q.id);
+        const host = document.getElementById(`apex-${safeId}`);
+        if (!host) continue;
+        if (!cd.labels.length) { host.innerHTML = msgBox('ยังไม่มีคำตอบ'); continue; }
+
+        const opts = (kind === 'donut')
+            ? buildDonutOptions(cd)
+            : buildBarOptions(cd, q.type);
+
+        const chart = new ApexCharts(host, opts);
+        chart.render();
+        resultCharts.push(chart);
+    }
+}
+
+// ── ApexCharts option builders ────────────────────────────────────────────
+function buildDonutOptions(cd) {
+    return {
+        chart : { type: 'donut', height: 300, fontFamily: 'inherit' },
+        series: cd.data,
+        labels: cd.labels,
+        colors: PALETTE.slice(0, cd.labels.length),
+        legend: { position: 'right', fontSize: '12px' },
+        dataLabels: { enabled: true, formatter: (p) => `${p.toFixed(0)}%` },
+        plotOptions: { pie: { donut: { size: '60%' } } },
+        tooltip: { y: { formatter: (val) => `${val} ครั้ง` } },
+        responsive: [{ breakpoint: 640, options: { legend: { position: 'bottom' } } }],
+    };
+}
+
+function buildBarOptions(cd, type) {
+    // ranking ใช้ "คะแนนเฉลี่ย", อื่นๆ ใช้ "จำนวนครั้ง"
+    const unit = (type === 'ranking') ? 'คะแนน' : 'ครั้ง';
+    return {
+        chart  : { type: 'bar', height: Math.max(240, cd.labels.length * 42 + 60),
+                   fontFamily: 'inherit', toolbar: { show: false } },
+        series : [{ name: unit, data: cd.data }],
+        colors : PALETTE.slice(0, cd.labels.length),
+        plotOptions: { bar: { horizontal: true, borderRadius: 4, distributed: true, barHeight: '60%' } },
+        dataLabels : { enabled: true },
+        xaxis  : { categories: cd.labels, labels: { style: { fontSize: '12px' } } },
+        legend : { show: false },
+        grid   : { borderColor: '#E5E7EB', strokeDashArray: 4 },
+        tooltip: { y: { formatter: (val) => `${val} ${unit}` } },
+    };
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 5.3  WARNING MODAL — รวมกราฟไม่ได้ (type / จำนวนตัวเลือก ไม่ตรงกัน)
+//      ผูก event ปิด (ปุ่ม / backdrop / Esc) ครั้งเดียวตอน init
+// ════════════════════════════════════════════════════════════════════════
+function initMismatchModal() {
+    const closeBtn = document.getElementById('mismatch-close');
+    const backdrop = document.getElementById('mismatch-backdrop');
+    if (closeBtn) closeBtn.addEventListener('click', closeMismatchModal);
+    if (backdrop) backdrop.addEventListener('click', closeMismatchModal);
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeMismatchModal();
+    });
+}
+
+// แสดง modal พร้อมสรุปกลุ่มที่ไม่ตรงกัน
+// check = {reason:'type'|'count', groups:Map<key, question[]>}
+function showMismatchModal(check) {
+    const modal  = document.getElementById('mismatch-modal');
+    const card   = document.getElementById('mismatch-card');
+    const detail = document.getElementById('mismatch-detail');
+    if (!modal || !card) return;
+
+    const isType = check.reason === 'type';
+    if (detail) {
+        const rows = [...check.groups.entries()]
+            .map(([key, qs]) => {
+                const label = isType
+                    ? (TYPE_META[TYPE_TO_KEY[key] ?? key]?.label ?? key)
+                    : `จำนวนตัวเลือก ${key}`;
+                return `
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="text-gray-700 font-medium">${esc(label)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-semibold text-white"
+                              style="background:#f59e0b;">${qs.length} คำถาม</span>
+                    </div>`;
+            }).join('');
+        detail.innerHTML = rows;
+    }
+
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => {
+        card.style.transform = 'scale(1)';
+        card.style.opacity   = '1';
+    });
+}
+
+// ปิด modal พร้อม animate ออก
+function closeMismatchModal() {
+    const modal = document.getElementById('mismatch-modal');
+    const card  = document.getElementById('mismatch-card');
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (card) {
+        card.style.transform = 'scale(.95)';
+        card.style.opacity   = '0';
+    }
+    setTimeout(() => modal.classList.add('hidden'), 200);
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 6. RESET
+// ════════════════════════════════════════════════════════════════════════
+function initReset() {
+    document.getElementById('resetFilters').addEventListener('click', function () {
+        document.getElementById('filterStartDate').value = START_INPUT;
+        document.getElementById('filterEndDate').value   = END_INPUT;
+        document.getElementById('filterStatus').value    = '';
+
+        selectedKeys.clear();
+        document.querySelectorAll('.tool-card').forEach(deactivateCard);
+        renderTypeTags();
+        renderContent();
+        closeResults();
+    });
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 7. KEBAB MENU
+// ════════════════════════════════════════════════════════════════════════
+function initKebab() {
+    const btn  = document.getElementById('kebabBtn');
+    const menu = document.getElementById('kebabMenu');
+    if (!btn || !menu) return;
+    btn.addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('hidden'); });
+    document.addEventListener('click',   () => menu.classList.add('hidden'));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.classList.add('hidden'); });
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════════════════════
+function showInlineLoading() {
+    emptyState.classList.add('hidden');
+    contentLoading.classList.remove('hidden');
+    contentLoading.classList.add('flex');
+    qGroupView.classList.add('hidden');
+    qListView.classList.add('hidden');
+}
+function hideInlineLoading() {
+    contentLoading.classList.add('hidden');
+    contentLoading.classList.remove('flex');
+}
+function showEmptyState() {
+    emptyState.classList.remove('hidden');
+    qGroupView.classList.add('hidden');
+    qListView.classList.add('hidden');
+    selectedQuestionIds.clear();
+    selectedCount.textContent = 0;
+    viewResultsBtn.disabled   = true;
+    viewResultsBtn.classList.add('hidden');
+}
+function hideEmptyState() {
+    emptyState.classList.add('hidden');
+}
+
+function renderTypeTags() {
+    typeTagsRow.innerHTML = '';
+    selectedKeys.forEach(k => {
+        const meta = TYPE_META[k];
+        if (!meta) return;
+        const tag = document.createElement('span');
+        tag.className = 'text-xs font-medium px-2 py-0.5 rounded-full';
+        tag.style.backgroundColor = hex(meta.color, 0.14);
+        tag.style.color           = meta.color;
+        tag.textContent           = meta.label;
+        typeTagsRow.appendChild(tag);
+    });
+}
+
+// hex color + alpha → rgba string
+function hex(h, a) {
+    const r = parseInt(h.slice(1,3),16);
+    const g = parseInt(h.slice(3,5),16);
+    const b = parseInt(h.slice(5,7),16);
+    return `rgba(${r},${g},${b},${a})`;
+}
+
+function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function safeAttr(s) {
+    return String(s ?? '').replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+// ตัดข้อความยาวให้สั้นลง (ใส่ … ท้าย)
+function clip(s, n) {
+    s = String(s ?? '');
+    return s.length > n ? s.slice(0, n - 1) + '…' : s;
+}
+// กล่องข้อความ / spinner ในส่วนผลลัพธ์
+function msgBox(text) {
+    return `<p class="text-sm text-gray-400 text-center py-8">${esc(text)}</p>`;
+}
+function loadingBox() {
+    return `<div class="flex items-center justify-center py-10">
+                <div class="w-9 h-9 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+            </div>`;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// BOOT
+// ════════════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function () {
+    initToolCards();
+    initViewToggle();
+    initResultsBtn();
+    initReset();
+    initKebab();
+
+    if (typeof initEditDeniedHandler === 'function') initEditDeniedHandler();
+
+    // Show loading overlay while questions are being fetched
+    window.showLoading && window.showLoading();
+
+    if (CONFIG.hasForm) {
+        loadQuestions();
+    } else {
+        window.hideLoading && window.hideLoading();
+    }
+});
+
+})();

@@ -44,6 +44,7 @@ let allQuestions       = [];   // [{id,label,type,options,parentPanelId,page}]
 let selectedKeys       = new Set();   // tool-type keys ที่เลือก (radio/rating/…)
 let selectedQuestionIds= new Set();   // question id ที่ติ๊กไว้ในรายการหัวข้อ
 let resultsMode        = 'group';   // วิธีแสดง "ผลลัพธ์": 'group'=Stacked Bar รวม | 'list'=กราฟรายข้อ
+let ratingView         = 'table';   // sub-mode ของ Group เมื่อเลือก Rating ล้วน: 'table'|'stacked'|'pie'
 let resultCharts       = [];        // ApexCharts instances ที่กำลังแสดงใน §4 (ไว้ destroy)
 const chartDataCache   = {};        // questionId → {labels,data}  (กัน fetch ซ้ำ)
 
@@ -347,21 +348,36 @@ function renderResults() {
     const selected = getSelectedQuestions();
     if (selected.length === 0) return;   // ยังไม่ได้เลือกอะไร → ไม่ต้องทำอะไร
 
-    // โหมด Group: ถ้าจำนวนตัวเลือกไม่เท่ากัน → เตือนอย่างเดียว แล้วหยุด
-    if (resultsMode === 'group') {
-        const check = validateGroupCombinable(selected);
-        if (!check.ok) {
-            closeResults();            // ปิดกล่องผลลัพธ์ ไม่ให้เหลือกล่องเปล่า
-            showOptionWarning(check);  // เด้ง popup แจ้งเตือน
-            return;
-        }
+    // ── โหมด List: แสดงกราฟรายข้อ (เหมือนเดิม ไม่มีทูลบาร์ 3 ปุ่ม) ──
+    if (resultsMode === 'list') {
+        openResultsSection();
+        setResultsBadge();
+        renderPerQuestionCharts(selected);
+        return;
     }
 
-    // ผ่านเงื่อนไขแล้ว → เปิดกล่องผลลัพธ์ + วาดกราฟตามโหมด
+    // ── โหมด Group + เลือก "Rating ล้วน" → ทูลบาร์ 3 ปุ่ม (ตาราง/Stacked/Pie) ──
+    if (isAllRating(selected)) {
+        openResultsSection();
+        renderRatingGroup(selected);
+        return;
+    }
+
+    // ── โหมด Group ทั่วไป: Stacked Bar — ต้องจำนวนตัวเลือกเท่ากันก่อน ──
+    const check = validateGroupCombinable(selected);
+    if (!check.ok) {
+        closeResults();            // ปิดกล่องผลลัพธ์ ไม่ให้เหลือกล่องเปล่า
+        showOptionWarning(check);  // เด้ง popup แจ้งเตือน
+        return;
+    }
     openResultsSection();
     setResultsBadge();
-    if (resultsMode === 'group') renderGroupStacked(selected);
-    else                         renderPerQuestionCharts(selected);
+    renderGroupStacked(selected);
+}
+
+// หัวข้อที่เลือก เป็น Rating ทั้งหมดไหม
+function isAllRating(questions) {
+    return questions.length > 0 && questions.every(q => q.type === 'rating');
 }
 
 // เปิดกล่องผลลัพธ์ (เลื่อนจอมาให้เห็นเฉพาะตอนเพิ่งเปิด)
@@ -406,10 +422,27 @@ async function getChartData(questionId) {
     }
 }
 
+// ── ค่าเฉลี่ยแบบถ่วงน้ำหนัก ของคำตอบ 1 ข้อ ───────────────────────────────
+//   labels = ชื่อตัวเลือก, data = จำนวนครั้งที่เลือกแต่ละตัวเลือก
+//   ค่าของตัวเลือก: ถ้า label เป็นตัวเลข (เช่น Rating 1–5) ใช้เลขนั้น
+//   ถ้าไม่ใช่ตัวเลข ใช้ลำดับ (ตัวเลือกที่ 1,2,3,…) แทน
+//   ค่าเฉลี่ย = Σ(ค่าตัวเลือก × จำนวนครั้ง) ÷ จำนวนครั้งทั้งหมด
+function weightedMean(labels, data) {
+    let total = 0, sum = 0;
+    data.forEach((count, i) => {
+        const num   = parseFloat(labels[i]);
+        const value = isFinite(num) ? num : (i + 1);
+        sum   += value * count;
+        total += count;
+    });
+    return total > 0 ? sum / total : 0;
+}
+
 // ════════════════════════════════════════════════════════════════════════
 // 5.1  GROUP MODE — Stacked Bar รวมทุกข้อที่เลือกในกราฟเดียว
 //      เงื่อนไข: ทุกข้อต้องมี "จำนวนตัวเลือกเท่ากัน" (ตรวจใน renderResults แล้ว)
 //      แนวคิด: 1 แท่ง = 1 คำถาม · แต่ละสีที่ซ้อนกัน = ตัวเลือกลำดับที่ 1,2,3,…
+//      เหนือกราฟมีแถบ "ค่าเฉลี่ยแต่ละข้อ" (weightedMean) เพิ่มมาให้ดู
 // ════════════════════════════════════════════════════════════════════════
 async function renderGroupStacked(selected) {
     // หมายเหตุ: renderResults() ตรวจ "จำนวนตัวเลือกเท่ากัน" มาก่อนแล้ว
@@ -418,32 +451,54 @@ async function renderGroupStacked(selected) {
     chartsContainer.innerHTML = loadingBox();
     destroyResultCharts();
 
-    // ── ขั้นที่ 1: ดึงข้อมูลคำตอบของทุกข้อที่เลือก (เก็บเฉพาะข้อที่มีคำตอบ) ──
-    const qData = [];
-    for (const q of selected) {
-        const cd = await getChartData(q.id);
-        if (cd.labels.length) qData.push({ q, ...cd });
-    }
+    // ดึงข้อมูลคำตอบของทุกข้อที่เลือก (เก็บเฉพาะข้อที่มีคำตอบ)
+    const qData = await fetchQuestionsData(selected);
     if (qData.length === 0) { chartsContainer.innerHTML = msgBox('ยังไม่มีคำตอบ'); return; }
 
-    // ── ขั้นที่ 2: แปลงเป็น series แบบ "ตำแหน่งตัวเลือก" (positional) ──
-    //    แต่ละ series = ตัวเลือกลำดับที่ i ของทุกคำถาม → ใช้ซ้อน (stack) กัน
-    const optCount = Math.max(...qData.map(d => d.labels.length));
-    const series = Array.from({ length: optCount }, (_, i) => ({
+    // แถบ "ค่าเฉลี่ยแต่ละข้อ" (เหนือกราฟ) + กราฟ Stacked Bar แนวตั้ง
+    chartsContainer.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
+            ${averageChipsHTML(qData)}
+            <div id="apex-group"></div>
+        </div>`;
+    drawStackedBar(document.getElementById('apex-group'), qData);
+}
+
+// ── ดึงข้อมูลกราฟของหลายข้อพร้อมกัน → [{q, labels, data}, …] (เฉพาะข้อที่มีคำตอบ) ──
+async function fetchQuestionsData(questions) {
+    const out = [];
+    for (const q of questions) {
+        const cd = await getChartData(q.id);
+        if (cd.labels.length) out.push({ q, ...cd });
+    }
+    return out;
+}
+
+// ── HTML แถบ "ค่าเฉลี่ยแต่ละข้อ" (chip ต่อ 1 คำถาม) ──
+function averageChipsHTML(qData) {
+    const chips = qData.map(d => `
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200">
+            <span class="text-xs text-gray-600">${esc(clip(d.q.label, 20))}</span>
+            <span class="text-sm font-bold text-blue-600">${weightedMean(d.labels, d.data).toFixed(2)}</span>
+        </div>`).join('');
+    return `
+        <div class="mb-4">
+            <p class="text-xs font-semibold text-gray-500 mb-2">ค่าเฉลี่ยแต่ละข้อ</p>
+            <div class="flex flex-wrap gap-2">${chips}</div>
+        </div>`;
+}
+
+// ── วาด Stacked Bar แนวตั้งลงใน host (1 แท่ง = 1 คำถาม, สีซ้อน = ตัวเลือกที่ 1,2,3,…) ──
+function drawStackedBar(host, qData) {
+    if (!host) return;
+    const optCount   = Math.max(...qData.map(d => d.labels.length));
+    const series     = Array.from({ length: optCount }, (_, i) => ({
         name: `ตัวเลือกที่ ${i + 1}`,
         data: qData.map(d => d.data[i] ?? 0),
     }));
-
-    // ── ขั้นที่ 3: แกน X = ชื่อคำถาม (แต่ละแท่ง = 1 คำถาม) ──
     const categories = qData.map(d => clip(d.q.label, 24));
 
-    // ── ขั้นที่ 4: วาดกราฟ Stacked Bar "แนวตั้ง" (vertical column) ──
-    chartsContainer.innerHTML = `
-        <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-            <div id="apex-group"></div>
-        </div>`;
-
-    const chart = new ApexCharts(document.getElementById('apex-group'), {
+    const chart = new ApexCharts(host, {
         chart  : { type: 'bar', stacked: true, height: 420,
                    fontFamily: 'inherit', toolbar: { show: false } },
         series : series,
@@ -469,6 +524,221 @@ async function renderGroupStacked(selected) {
     });
     chart.render();
     resultCharts.push(chart);
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// 5.1.1  RATING GROUP — เมื่อเลือก Rating ล้วน + อยู่โหมด Group
+//         มีทูลบาร์ 3 ปุ่มให้เลือกวิธีแสดง:
+//           • ตารางค่าเฉลี่ย  → N / ค่าเฉลี่ย / SD / แปลผล + แถวรวม
+//           • กราฟ Stacked Bar → แท่งซ้อนรวมทุกข้อ + ค่าเฉลี่ยรวม
+//           • Pie รายข้อ       → โดนัทการกระจายคำตอบของแต่ละข้อ
+// ════════════════════════════════════════════════════════════════════════
+async function renderRatingGroup(selected) {
+    destroyResultCharts();
+    // ทูลบาร์ 3 ปุ่ม (อยู่นอก #rating-body จึงไม่ถูกล้างตอนสลับ sub-mode)
+    chartsContainer.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm mb-4">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-medium text-gray-500 mr-1">แสดงผลแบบ</span>
+                ${ratingTabBtnHTML('table',   'ตารางค่าเฉลี่ย')}
+                ${ratingTabBtnHTML('stacked', 'กราฟ Stacked Bar')}
+                ${ratingTabBtnHTML('pie',     'Pie รายข้อ')}
+            </div>
+        </div>
+        <div id="rating-body"></div>`;
+
+    chartsContainer.querySelectorAll('.rating-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            ratingView = btn.dataset.ratingView;
+            highlightRatingTabs();
+            renderRatingBody(selected);
+        });
+    });
+
+    highlightRatingTabs();
+    await renderRatingBody(selected);
+}
+
+// HTML ปุ่ม sub-mode 1 ปุ่ม
+function ratingTabBtnHTML(view, label) {
+    return `<button type="button" data-rating-view="${view}"
+                class="rating-tab inline-flex items-center px-3 py-1.5 rounded-lg
+                       text-xs font-semibold transition-colors">${esc(label)}</button>`;
+}
+
+// ทาสีปุ่ม sub-mode ให้ตรงกับ ratingView (active = เหลืองแบบปุ่ม "กลับ") + อัปเดต badge
+function highlightRatingTabs() {
+    chartsContainer.querySelectorAll('.rating-tab').forEach(btn => {
+        const active = btn.dataset.ratingView === ratingView;
+        btn.style.background = active ? 'var(--color-primary, #F5A623)' : '#f3f4f6';
+        btn.style.color      = active ? '#111' : '#6b7280';
+    });
+    if (resultsModeBadge) {
+        const name = { table: 'ตารางค่าเฉลี่ย', stacked: 'Stacked Bar', pie: 'Pie รายข้อ' }[ratingView] ?? '';
+        resultsModeBadge.textContent = 'Rating · ' + name;
+    }
+}
+
+// ดึงข้อมูล + คำนวณสถิติ แล้ววาดเนื้อหาตาม sub-mode ปัจจุบัน
+async function renderRatingBody(selected) {
+    const body = document.getElementById('rating-body');
+    if (!body) return;
+    body.innerHTML = loadingBox();
+    destroyResultCharts();
+
+    const qData = await fetchQuestionsData(selected);
+    if (qData.length === 0) { body.innerHTML = msgBox('ยังไม่มีคำตอบ'); return; }
+
+    // stats[i] = {q, labels, data, n, mean, sd, level}
+    const stats = qData.map(d => ({ ...d, ...ratingStats(d.labels, d.data) }));
+
+    if (ratingView === 'table')        renderRatingTable(body, stats);
+    else if (ratingView === 'stacked') renderRatingStacked(body, stats);
+    else                               renderRatingPie(body, stats);
+}
+
+// ── สถิติของ 1 ข้อ: N, ค่าเฉลี่ย, SD (population), ระดับการแปลผล ──
+function ratingStats(labels, data) {
+    const mean = weightedMean(labels, data);
+    let n = 0, varSum = 0;
+    data.forEach((count, i) => {
+        const x = isFinite(parseFloat(labels[i])) ? parseFloat(labels[i]) : (i + 1);
+        n      += count;
+        varSum += count * (x - mean) ** 2;
+    });
+    const sd = n > 0 ? Math.sqrt(varSum / n) : 0;
+    return { n, mean, sd, level: interpretMean(mean) };
+}
+
+// แปลผลค่าเฉลี่ยตามเกณฑ์ Likert 5 ระดับมาตรฐาน
+function interpretMean(m) {
+    if (m >= 4.21) return 'มากที่สุด';
+    if (m >= 3.41) return 'มาก';
+    if (m >= 2.61) return 'ปานกลาง';
+    if (m >= 1.81) return 'น้อย';
+    return 'น้อยที่สุด';
+}
+
+// สีป้ายแปลผล: เขียว=ดี, เหลือง=กลาง, แดง=ต่ำ
+function ratingLevelColor(level) {
+    if (level === 'มากที่สุด' || level === 'มาก') return '#10b981';
+    if (level === 'ปานกลาง') return '#f59e0b';
+    return '#ef4444';
+}
+
+// ค่าเฉลี่ยของ array ตัวเลข
+function avg(arr) { return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0; }
+
+// ── (1) ตารางค่าเฉลี่ยรายข้อ + แถวสรุปรวม ──
+function renderRatingTable(host, stats) {
+    const rows = stats.map(s => `
+        <tr class="border-t border-gray-100">
+            <td class="px-4 py-3 text-sm text-gray-800">${esc(s.q.label)}</td>
+            <td class="px-4 py-3 text-center">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full text-white"
+                      style="background:#8b5cf6;">Rating</span>
+            </td>
+            <td class="px-4 py-3 text-center text-sm text-gray-700">${s.n}</td>
+            <td class="px-4 py-3 text-center text-sm font-semibold text-gray-800">${s.mean.toFixed(2)}</td>
+            <td class="px-4 py-3 text-center text-sm text-gray-700">${s.sd.toFixed(2)}</td>
+            <td class="px-4 py-3 text-center">
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full text-white"
+                      style="background:${ratingLevelColor(s.level)};">${s.level}</span>
+            </td>
+        </tr>`).join('');
+
+    const meanO  = avg(stats.map(s => s.mean));
+    const sdO    = avg(stats.map(s => s.sd));
+    const nO     = Math.max(...stats.map(s => s.n));
+    const levelO = interpretMean(meanO);
+
+    host.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+            <div class="px-4 py-3 bg-blue-600 text-white font-semibold text-sm flex items-center justify-between">
+                <span>ตารางสรุปค่าเฉลี่ยรายข้อ</span>
+                <span class="text-xs font-normal" style="color:#dbeafe;">แสดง ${stats.length} ข้อ</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr class="text-xs font-semibold text-gray-500">
+                            <th class="px-4 py-2 text-left">หัวข้อคำถาม</th>
+                            <th class="px-4 py-2 text-center">Tool</th>
+                            <th class="px-4 py-2 text-center">N (คน)</th>
+                            <th class="px-4 py-2 text-center">ค่าเฉลี่ย</th>
+                            <th class="px-4 py-2 text-center">SD</th>
+                            <th class="px-4 py-2 text-center">แปลผล</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                    <tfoot>
+                        <tr class="font-semibold" style="background:#fffbeb;border-top:2px solid #e5e7eb;">
+                            <td class="px-4 py-3 text-sm text-gray-800">รวม / เฉลี่ยรวม</td>
+                            <td></td>
+                            <td class="px-4 py-3 text-center text-sm text-gray-700">${nO}</td>
+                            <td class="px-4 py-3 text-center text-sm text-gray-900">${meanO.toFixed(2)}</td>
+                            <td class="px-4 py-3 text-center text-sm text-gray-700">${sdO.toFixed(2)}</td>
+                            <td class="px-4 py-3 text-center">
+                                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full text-white"
+                                      style="background:${ratingLevelColor(levelO)};">${levelO}</span>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>`;
+}
+
+// ── (2) Stacked Bar รวมทุกข้อ + ค่าเฉลี่ยรวม (ต้องจำนวนระดับเท่ากัน) ──
+function renderRatingStacked(host, stats) {
+    const check = validateGroupCombinable(stats.map(s => s.q));
+    if (!check.ok) {
+        showOptionWarning(check);
+        host.innerHTML = msgBox('จำนวนระดับของแต่ละข้อไม่เท่ากัน — ดูแบบ “ตารางค่าเฉลี่ย” หรือ “Pie รายข้อ” แทน');
+        return;
+    }
+
+    const meanO  = avg(stats.map(s => s.mean));
+    const levelO = interpretMean(meanO);
+
+    host.innerHTML = `
+        <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
+            <div class="flex items-center gap-3 mb-4">
+                <span class="text-sm text-gray-500">ค่าเฉลี่ยรวมทุกข้อ</span>
+                <span class="text-2xl font-bold text-blue-600">${meanO.toFixed(2)}</span>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full text-white"
+                      style="background:${ratingLevelColor(levelO)};">${levelO}</span>
+            </div>
+            ${averageChipsHTML(stats)}
+            <div id="apex-rating-stacked"></div>
+        </div>`;
+    drawStackedBar(document.getElementById('apex-rating-stacked'), stats);
+}
+
+// ── (3) Pie/Donut รายข้อ — การกระจายคำตอบของแต่ละข้อ ──
+function renderRatingPie(host, stats) {
+    host.innerHTML = '<div class="space-y-4" id="rating-pie-list"></div>';
+    const list = document.getElementById('rating-pie-list');
+
+    stats.forEach(s => {
+        const safeId = safeAttr(s.q.id);
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-gray-200 rounded-xl p-5 shadow-sm';
+        card.innerHTML = `
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full text-white"
+                      style="background:#8b5cf6;">Rating</span>
+                <h4 class="font-semibold text-sm text-gray-800 truncate">${esc(s.q.label)}</h4>
+                <span class="ml-auto text-xs text-gray-500">เฉลี่ย
+                    <b class="text-blue-600">${s.mean.toFixed(2)}</b></span>
+            </div>
+            <div id="pie-${safeId}"></div>`;
+        list.appendChild(card);
+
+        const chart = new ApexCharts(document.getElementById(`pie-${safeId}`), buildDonutOptions(s));
+        chart.render();
+        resultCharts.push(chart);
+    });
 }
 
 // ตรวจว่ารวมเป็นกราฟเดียวได้ไหม → {ok, groups:Map<optionCount, question[]>}

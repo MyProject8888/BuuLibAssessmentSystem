@@ -543,7 +543,7 @@
 
 @push('scripts')
 {{-- ใช้ ApexCharts (Flowbite/Tailwind) ที่ bundle ไว้แล้วใน app.js → window.ApexCharts --}}
-<script src="{{ asset('js/subdashboard-charts.js') }}"></script>
+<script src="{{ asset('js/subdashboard-charts.js') }}?v={{ filemtime(public_path('js/subdashboard-charts.js')) }}"></script>
 <script>
     // ── ฉีดค่าจากฝั่ง PHP ให้สคริปต์ภายนอก (public/js/subdashboard.js) ──
     window.SUBDASH_CONFIG = {
@@ -553,5 +553,5 @@
         hasForm   : @json((bool)($formUuid ?? false)),
     };
 </script>
-<script src="{{ asset('js/subdashboard.js') }}"></script>
+<script src="{{ asset('js/subdashboard.js') }}?v={{ filemtime(public_path('js/subdashboard.js')) }}"></script>
 @endpush

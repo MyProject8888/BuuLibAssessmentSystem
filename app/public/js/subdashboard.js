@@ -356,23 +356,22 @@ function renderResults() {
         return;
     }
 
-    // ── โหมด Group + เลือก "Rating ล้วน" → ทูลบาร์ 3 ปุ่ม (ตาราง/Stacked/Pie) ──
-    if (isAllRating(selected)) {
-        openResultsSection();
-        renderRatingGroup(selected);
-        return;
-    }
-
-    // ── โหมด Group ทั่วไป: Stacked Bar — ต้องจำนวนตัวเลือกเท่ากันก่อน ──
+    // ── โหมด Group: ต้องจำนวนตัวเลือกเท่ากันทุกข้อก่อน (ทั้ง Rating และทั่วไป) ──
     const check = validateGroupCombinable(selected);
     if (!check.ok) {
         closeResults();            // ปิดกล่องผลลัพธ์ ไม่ให้เหลือกล่องเปล่า
         showOptionWarning(check);  // เด้ง popup แจ้งเตือน
         return;
     }
+
     openResultsSection();
-    setResultsBadge();
-    renderGroupStacked(selected);
+    // Rating ล้วน → ทูลบาร์ 3 ปุ่ม (ตาราง/Stacked/Pie) · ไม่งั้น → Stacked Bar
+    if (isAllRating(selected)) {
+        renderRatingGroup(selected);
+    } else {
+        setResultsBadge();
+        renderGroupStacked(selected);
+    }
 }
 
 // หัวข้อที่เลือก เป็น Rating ทั้งหมดไหม
@@ -689,15 +688,9 @@ function renderRatingTable(host, stats) {
         </div>`;
 }
 
-// ── (2) Stacked Bar รวมทุกข้อ + ค่าเฉลี่ยรวม (ต้องจำนวนระดับเท่ากัน) ──
+// ── (2) Stacked Bar รวมทุกข้อ + ค่าเฉลี่ยรวม ──
+//      (renderResults() เช็คจำนวนตัวเลือกเท่ากันมาก่อนแล้ว)
 function renderRatingStacked(host, stats) {
-    const check = validateGroupCombinable(stats.map(s => s.q));
-    if (!check.ok) {
-        showOptionWarning(check);
-        host.innerHTML = msgBox('จำนวนระดับของแต่ละข้อไม่เท่ากัน — ดูแบบ “ตารางค่าเฉลี่ย” หรือ “Pie รายข้อ” แทน');
-        return;
-    }
-
     const meanO  = avg(stats.map(s => s.mean));
     const levelO = interpretMean(meanO);
 

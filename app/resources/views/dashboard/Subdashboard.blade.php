@@ -44,13 +44,14 @@
      * Counts are filled by recursively walking Form_json['pages'][*]['elements'].
      * Mirrors the traversal in SubDBGraphController::graph().
      */
+    // label/types/count = ใช้ตอนนับและกรอง · color..iconText = ใช้ตอน render การ์ด (partials/tool-card)
     $toolDefs = [
-        'radio'    => ['label' => 'Radio',    'types' => ['radio'],                'count' => 0],
-        'rating'   => ['label' => 'Rating',   'types' => ['rating'],               'count' => 0],
-        'boolean'  => ['label' => 'Yes/No',   'types' => ['boolean'],              'count' => 0],
-        'checkbox' => ['label' => 'Checkbox', 'types' => ['checkbox'],             'count' => 0],
-        'select'   => ['label' => 'Dropdown', 'types' => ['select','multiselect'], 'count' => 0],
-        'ranking'  => ['label' => 'Ranking',  'types' => ['ranking'],              'count' => 0],
+        'radio'    => ['label'=>'Radio',    'types'=>['radio'],               'count'=>0, 'color'=>'#3b82f6', 'light'=>'#eff6ff', 'hover'=>'hover:border-blue-200 hover:bg-blue-50',     'iconBg'=>'bg-blue-50',   'iconText'=>'text-blue-500'],
+        'rating'   => ['label'=>'Rating',   'types'=>['rating'],              'count'=>0, 'color'=>'#8b5cf6', 'light'=>'#f5f3ff', 'hover'=>'hover:border-purple-200 hover:bg-purple-50', 'iconBg'=>'bg-purple-50', 'iconText'=>'text-purple-500'],
+        'boolean'  => ['label'=>'Yes/No',   'types'=>['boolean'],             'count'=>0, 'color'=>'#ef4444', 'light'=>'#fff1f2', 'hover'=>'hover:border-red-200 hover:bg-red-50',       'iconBg'=>'bg-red-50',    'iconText'=>'text-red-500'],
+        'checkbox' => ['label'=>'Checkbox', 'types'=>['checkbox'],            'count'=>0, 'color'=>'#10b981', 'light'=>'#f0fdf4', 'hover'=>'hover:border-green-200 hover:bg-green-50',   'iconBg'=>'bg-green-50',  'iconText'=>'text-green-500'],
+        'select'   => ['label'=>'Dropdown', 'types'=>['select','multiselect'],'count'=>0, 'color'=>'#6366f1', 'light'=>'#eef2ff', 'hover'=>'hover:border-indigo-200 hover:bg-indigo-50', 'iconBg'=>'bg-indigo-50', 'iconText'=>'text-indigo-500'],
+        'ranking'  => ['label'=>'Ranking',  'types'=>['ranking'],             'count'=>0, 'color'=>'#f59e0b', 'light'=>'#fffbeb', 'hover'=>'hover:border-amber-200 hover:bg-amber-50',   'iconBg'=>'bg-amber-50',  'iconText'=>'text-amber-500'],
     ];
 
     $countQ = function (array $els) use (&$countQ, &$toolDefs): void {
@@ -113,31 +114,7 @@
 
         {{-- Group / List toggle — เป็นปุ่มมีพื้นหลัง (active = สีเหลืองแบบปุ่ม "กลับ")
              ปุ่มชุดนี้ + ปุ่มที่ส่วนผลลัพธ์ ใช้ data-view-mode ร่วมกัน คุมด้วย initViewToggle() --}}
-        <div class="flex items-center gap-1.5">
-            <button type="button" data-view-mode="group" data-view-ctx="dark"
-                    class="view-toggle-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                           text-xs font-semibold transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none"
-                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-                    <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-                    <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-                    <rect x="14" y="14" width="7" height="7" rx="1.5"/>
-                </svg>
-                Group
-            </button>
-            <button type="button" data-view-mode="list" data-view-ctx="dark"
-                    class="view-toggle-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                           text-xs font-semibold transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none"
-                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <line x1="3" y1="6"  x2="21" y2="6"/>
-                    <line x1="3" y1="12" x2="21" y2="12"/>
-                    <line x1="3" y1="18" x2="21" y2="18"/>
-                </svg>
-                List
-            </button>
-        </div>
+        @include('dashboard.partials.view-toggle', ['ctx' => 'dark'])
 
         {{-- Kebab --}}
         <div class="relative">
@@ -292,125 +269,9 @@
             เลือก Tool Type &nbsp;·&nbsp; คลิกเพื่อเลือก/ยกเลิก
         </p>
         <div class="grid grid-cols-3 sm:grid-cols-6 gap-3">
-
-            {{-- Radio --}}
-            <button type="button"
-                    class="tool-card flex flex-col items-center gap-2 p-3 rounded-xl border-2
-                           border-transparent select-none transition-all duration-200
-                           {{ $toolDefs['radio']['count'] === 0 ? 'opacity-40 cursor-not-allowed bg-gray-50' : 'bg-gray-50 hover:border-blue-200 hover:bg-blue-50 cursor-pointer' }}"
-                    data-key="radio" data-types="radio"
-                    data-color="#3b82f6" data-color-light="#eff6ff"
-                    {{ $toolDefs['radio']['count'] === 0 ? 'disabled' : '' }}>
-                <div class="tool-icon-wrap w-12 h-12 rounded-xl flex items-center justify-center bg-blue-50 transition-all duration-200">
-                    <svg class="tool-icon-svg w-6 h-6 text-blue-500 transition-colors duration-200"
-                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <circle cx="12" cy="12" r="9" stroke-width="2"/>
-                        <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>
-                    </svg>
-                </div>
-                <span class="tool-label text-xs font-bold text-gray-700">Radio</span>
-                <span class="text-xs text-gray-400">{{ $toolDefs['radio']['count'] }} ข้อ</span>
-            </button>
-
-            {{-- Rating --}}
-            <button type="button"
-                    class="tool-card flex flex-col items-center gap-2 p-3 rounded-xl border-2
-                           border-transparent select-none transition-all duration-200
-                           {{ $toolDefs['rating']['count'] === 0 ? 'opacity-40 cursor-not-allowed bg-gray-50' : 'bg-gray-50 hover:border-purple-200 hover:bg-purple-50 cursor-pointer' }}"
-                    data-key="rating" data-types="rating"
-                    data-color="#8b5cf6" data-color-light="#f5f3ff"
-                    {{ $toolDefs['rating']['count'] === 0 ? 'disabled' : '' }}>
-                <div class="tool-icon-wrap w-12 h-12 rounded-xl flex items-center justify-center bg-purple-50 transition-all duration-200">
-                    <svg class="tool-icon-svg w-6 h-6 text-purple-500 transition-colors duration-200"
-                         fill="currentColor" viewBox="0 0 24 24">
-                        <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02
-                                         12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>
-                    </svg>
-                </div>
-                <span class="tool-label text-xs font-bold text-gray-700">Rating</span>
-                <span class="text-xs text-gray-400">{{ $toolDefs['rating']['count'] }} ข้อ</span>
-            </button>
-
-            {{-- Yes/No (boolean) --}}
-            <button type="button"
-                    class="tool-card flex flex-col items-center gap-2 p-3 rounded-xl border-2
-                           border-transparent select-none transition-all duration-200
-                           {{ $toolDefs['boolean']['count'] === 0 ? 'opacity-40 cursor-not-allowed bg-gray-50' : 'bg-gray-50 hover:border-red-200 hover:bg-red-50 cursor-pointer' }}"
-                    data-key="boolean" data-types="boolean"
-                    data-color="#ef4444" data-color-light="#fff1f2"
-                    {{ $toolDefs['boolean']['count'] === 0 ? 'disabled' : '' }}>
-                <div class="tool-icon-wrap w-12 h-12 rounded-xl flex items-center justify-center bg-red-50 transition-all duration-200">
-                    <svg class="tool-icon-svg w-6 h-6 text-red-500 transition-colors duration-200"
-                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <circle cx="12" cy="12" r="9" stroke-width="2"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M8 12l3 3 5-5"/>
-                    </svg>
-                </div>
-                <span class="tool-label text-xs font-bold text-gray-700">Yes/No</span>
-                <span class="text-xs text-gray-400">{{ $toolDefs['boolean']['count'] }} ข้อ</span>
-            </button>
-
-            {{-- Checkbox --}}
-            <button type="button"
-                    class="tool-card flex flex-col items-center gap-2 p-3 rounded-xl border-2
-                           border-transparent select-none transition-all duration-200
-                           {{ $toolDefs['checkbox']['count'] === 0 ? 'opacity-40 cursor-not-allowed bg-gray-50' : 'bg-gray-50 hover:border-green-200 hover:bg-green-50 cursor-pointer' }}"
-                    data-key="checkbox" data-types="checkbox"
-                    data-color="#10b981" data-color-light="#f0fdf4"
-                    {{ $toolDefs['checkbox']['count'] === 0 ? 'disabled' : '' }}>
-                <div class="tool-icon-wrap w-12 h-12 rounded-xl flex items-center justify-center bg-green-50 transition-all duration-200">
-                    <svg class="tool-icon-svg w-6 h-6 text-green-500 transition-colors duration-200"
-                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <rect x="4" y="4" width="16" height="16" rx="2.5" stroke-width="2"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M8 12l3 3 5-5"/>
-                    </svg>
-                </div>
-                <span class="tool-label text-xs font-bold text-gray-700">Checkbox</span>
-                <span class="text-xs text-gray-400">{{ $toolDefs['checkbox']['count'] }} ข้อ</span>
-            </button>
-
-            {{-- Dropdown (select + multiselect) --}}
-            <button type="button"
-                    class="tool-card flex flex-col items-center gap-2 p-3 rounded-xl border-2
-                           border-transparent select-none transition-all duration-200
-                           {{ $toolDefs['select']['count'] === 0 ? 'opacity-40 cursor-not-allowed bg-gray-50' : 'bg-gray-50 hover:border-indigo-200 hover:bg-indigo-50 cursor-pointer' }}"
-                    data-key="select" data-types="select,multiselect"
-                    data-color="#6366f1" data-color-light="#eef2ff"
-                    {{ $toolDefs['select']['count'] === 0 ? 'disabled' : '' }}>
-                <div class="tool-icon-wrap w-12 h-12 rounded-xl flex items-center justify-center bg-indigo-50 transition-all duration-200">
-                    <svg class="tool-icon-svg w-6 h-6 text-indigo-500 transition-colors duration-200"
-                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M4 6h16M4 10h16M4 14h10"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M16 13l3 3-3 3"/>
-                    </svg>
-                </div>
-                <span class="tool-label text-xs font-bold text-gray-700">Dropdown</span>
-                <span class="text-xs text-gray-400">{{ $toolDefs['select']['count'] }} ข้อ</span>
-            </button>
-
-            {{-- Ranking --}}
-            <button type="button"
-                    class="tool-card flex flex-col items-center gap-2 p-3 rounded-xl border-2
-                           border-transparent select-none transition-all duration-200
-                           {{ $toolDefs['ranking']['count'] === 0 ? 'opacity-40 cursor-not-allowed bg-gray-50' : 'bg-gray-50 hover:border-amber-200 hover:bg-amber-50 cursor-pointer' }}"
-                    data-key="ranking" data-types="ranking"
-                    data-color="#f59e0b" data-color-light="#fffbeb"
-                    {{ $toolDefs['ranking']['count'] === 0 ? 'disabled' : '' }}>
-                <div class="tool-icon-wrap w-12 h-12 rounded-xl flex items-center justify-center bg-amber-50 transition-all duration-200">
-                    <svg class="tool-icon-svg w-6 h-6 text-amber-500 transition-colors duration-200"
-                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M3 6h18M3 10h14M3 14h10M3 18h6"/>
-                    </svg>
-                </div>
-                <span class="tool-label text-xs font-bold text-gray-700">Ranking</span>
-                <span class="text-xs text-gray-400">{{ $toolDefs['ranking']['count'] }} ข้อ</span>
-            </button>
-
+            @foreach ($toolDefs as $key => $card)
+                @include('dashboard.partials.tool-card', ['key' => $key, 'card' => $card])
+            @endforeach
         </div>
     </div>
 </div>
@@ -497,31 +358,7 @@
         {{-- Quality of life: ปุ่ม Group/List ซ้ำตรงนี้ จะได้ไม่ต้องเลื่อนขึ้นไปสลับด้านบน
              ใช้ data-view-mode ร่วมกับปุ่มส่วนหัว → สลับโหมดแล้ว re-render ผลลัพธ์ทันที --}}
         <div class="flex items-center gap-2">
-            <div class="flex items-center gap-1.5">
-                <button type="button" data-view-mode="group" data-view-ctx="light"
-                        class="view-toggle-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                               text-xs font-semibold transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none"
-                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-                        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-                        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-                        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
-                    </svg>
-                    Group
-                </button>
-                <button type="button" data-view-mode="list" data-view-ctx="light"
-                        class="view-toggle-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                               text-xs font-semibold transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none"
-                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <line x1="3" y1="6"  x2="21" y2="6"/>
-                        <line x1="3" y1="12" x2="21" y2="12"/>
-                        <line x1="3" y1="18" x2="21" y2="18"/>
-                    </svg>
-                    List
-                </button>
-            </div>
+            @include('dashboard.partials.view-toggle', ['ctx' => 'light'])
             <button id="closeResultsBtn" type="button"
                     class="text-xs text-gray-400 hover:text-gray-700 transition-colors">
                 ✕ ปิด

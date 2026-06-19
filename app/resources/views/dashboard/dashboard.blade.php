@@ -51,80 +51,38 @@
 {{-- ════════════════════════════════════════════════════════════════
      §2  STAT CARDS  (click → filter table)
 ════════════════════════════════════════════════════════════════ --}}
+@php
+    /*
+     * Stat cards (คลิก → กรองตาราง). 4 ใบแรกโครงสร้างเหมือนกันจึงวนด้วย $statCards
+     * การ์ด "การแจ้งเตือน" แยกไว้ด้านล่างเพราะมี rotator + สถานะว่าง/ไม่ว่าง
+     */
+    $statCards = [
+        ['filter' => 'active',  'label' => 'แบบประเมินที่ใช้งาน',      'value' => $activeFormsCount ?? 0,   'iconBg' => 'bg-green-50',  'iconColor' => 'text-green-600',  'path' => 'M5 13l4 4L19 7'],
+        ['filter' => 'pending', 'label' => 'แบบประเมินที่รอดำเนินการ', 'value' => $pendingFormsCount ?? 0,  'iconBg' => 'bg-yellow-50', 'iconColor' => 'text-yellow-600', 'path' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
+        ['filter' => 'ended',   'label' => 'แบบประเมินที่สิ้นสุด',     'value' => $inactiveFormsCount ?? 0, 'iconBg' => 'bg-gray-100',  'iconColor' => 'text-gray-500',   'path' => 'M6 18L18 6M6 6l12 12'],
+        ['filter' => 'all',     'label' => 'แบบประเมินทั้งหมด',        'value' => $totalFormsCount ?? 0,    'iconBg' => 'bg-blue-50',   'iconColor' => 'text-blue-600',   'path' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2 M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2 m-3 7h3m-3 4h3m-6-4h.01M9 16h.01'],
+    ];
+@endphp
+
 <div class="flex flex-wrap gap-4">
 
-    {{-- ใช้งาน --}}
+    @foreach ($statCards as $card)
     <div class="bg-white rounded-lg shadow-md p-4 border border-gray-100
-                flex-1 min-w-[160px] filter-card cursor-pointer" data-filter="active">
+                flex-1 min-w-[160px] filter-card cursor-pointer" data-filter="{{ $card['filter'] }}">
         <div class="flex justify-between items-center">
             <div>
-                <h3 class="text-gray-500 text-sm font-medium mb-1">แบบประเมินที่ใช้งาน</h3>
-                <div class="text-2xl font-bold text-gray-800">{{ number_format($activeFormsCount ?? 0) }}</div>
+                <h3 class="text-gray-500 text-sm font-medium mb-1">{{ $card['label'] }}</h3>
+                <div class="text-2xl font-bold text-gray-800">{{ number_format($card['value']) }}</div>
             </div>
-            <div class="p-2 bg-green-50 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-600"
+            <div class="p-2 {{ $card['iconBg'] }} rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 {{ $card['iconColor'] }}"
                      fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $card['path'] }}"/>
                 </svg>
             </div>
         </div>
     </div>
-
-    {{-- รอดำเนินการ --}}
-    <div class="bg-white rounded-lg shadow-md p-4 border border-gray-100
-                flex-1 min-w-[160px] filter-card cursor-pointer" data-filter="pending">
-        <div class="flex justify-between items-center">
-            <div>
-                <h3 class="text-gray-500 text-sm font-medium mb-1">แบบประเมินที่รอดำเนินการ</h3>
-                <div class="text-2xl font-bold text-gray-800">{{ number_format($pendingFormsCount ?? 0) }}</div>
-            </div>
-            <div class="p-2 bg-yellow-50 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-yellow-600"
-                     fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-            </div>
-        </div>
-    </div>
-
-    {{-- สิ้นสุด --}}
-    <div class="bg-white rounded-lg shadow-md p-4 border border-gray-100
-                flex-1 min-w-[160px] filter-card cursor-pointer" data-filter="ended">
-        <div class="flex justify-between items-center">
-            <div>
-                <h3 class="text-gray-500 text-sm font-medium mb-1">แบบประเมินที่สิ้นสุด</h3>
-                <div class="text-2xl font-bold text-gray-800">{{ number_format($inactiveFormsCount ?? 0) }}</div>
-            </div>
-            <div class="p-2 bg-gray-100 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-500"
-                     fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-            </div>
-        </div>
-    </div>
-
-    {{-- ทั้งหมด --}}
-    <div class="bg-white rounded-lg shadow-md p-4 border border-gray-100
-                flex-1 min-w-[160px] filter-card cursor-pointer" data-filter="all">
-        <div class="flex justify-between items-center">
-            <div>
-                <h3 class="text-gray-500 text-sm font-medium mb-1">แบบประเมินทั้งหมด</h3>
-                <div class="text-2xl font-bold text-gray-800">{{ number_format($totalFormsCount ?? 0) }}</div>
-            </div>
-            <div class="p-2 bg-blue-50 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-600"
-                     fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
-                             M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2
-                             m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
-                </svg>
-            </div>
-        </div>
-    </div>
+    @endforeach
 
     {{-- การแจ้งเตือน --}}
     <div class="bg-white rounded-lg shadow-md p-4 border border-gray-100

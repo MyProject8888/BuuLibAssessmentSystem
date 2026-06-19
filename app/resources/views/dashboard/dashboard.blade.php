@@ -91,7 +91,7 @@
             <div>
                 <h3 class="text-gray-500 text-sm font-medium mb-1">การแจ้งเตือนล่าสุด</h3>
                 @if(!empty($notifications) && count($notifications) > 0)
-                <div id="notificationsRotator" class="flex items-center gap-2">
+                <div class="flex items-center gap-2">
                     <span class="inline-flex items-center justify-center bg-red-500 text-white
                                  rounded-full h-5 w-5 text-xs font-bold">!</span>
                     <div>
@@ -100,7 +100,7 @@
                     </div>
                 </div>
                 <div class="text-xs text-blue-600">
-                    <span id="notifIndex">1</span>/<span id="notifTotal">{{ count($notifications) }}</span>
+                    <span id="notifIndex">1</span>/<span>{{ count($notifications) }}</span>
                 </div>
                 @else
                 <div class="flex items-center gap-2">
@@ -202,7 +202,12 @@
             <thead class="text-base text-gray-900 uppercase bg-[#FFD700]
                           border-b border-black sticky top-0 z-10">
                 <tr>
-                    <th class="px-4 py-2 text-left font-bold text-xs">ชื่อแบบประเมิน</th>
+                    <th id="sortByResponses"
+                        class="px-4 py-2 text-left font-bold text-xs cursor-pointer select-none whitespace-nowrap hover:bg-yellow-300 transition-colors"
+                        title="คลิกเพื่อเรียงตามจำนวนผู้ตอบ (มากที่สุด ↔ น้อยที่สุด)">
+                        ชื่อแบบประเมิน
+                        <span id="respSortArrow" class="ml-1 text-[10px] align-middle">▼</span>
+                    </th>
                     <th class="px-4 py-2 text-left font-bold text-xs">สถานะ</th>
                     <th class="px-4 py-2 text-left font-bold text-xs">วันที่เริ่ม</th>
                     <th class="px-4 py-2 text-left font-bold text-xs">วันที่สิ้นสุด</th>
@@ -211,6 +216,20 @@
                 </tr>
             </thead>
             <tbody>
+                @php
+                    // ค่าคงที่ที่ใช้ทุกแถว — นิยามครั้งเดียวนอกลูป (ไม่ขึ้นกับแต่ละ $f)
+                    $fmtDate = fn($dt) => $dt
+                        ? $dt->copy()->setTimezone('Asia/Bangkok')->locale('th')->translatedFormat('j M Y')
+                        : '-';
+                    $badgeCfg = [
+                        'radio'    => ['Radio', '#3b82f6'],
+                        'rating'   => ['Rating','#8b5cf6'],
+                        'boolean'  => ['Y/N',   '#ef4444'],
+                        'checkbox' => ['CB',    '#10b981'],
+                        'select'   => ['Drop',  '#6366f1'],
+                        'ranking'  => ['Rank',  '#f59e0b'],
+                    ];
+                @endphp
                 @foreach($allForms as $f)
                 @php
                     // ── คำนวณสถานะของ Form ────────────────────────────────────
@@ -243,26 +262,12 @@
 
                     // ── URL ของ subdashboard ──────────────────────────────────
                     $subUrl = route('Form.subdashboard', $f->Form_uuid ?? $f->Form_id);
-
-                    // ── ฟอร์แมตวันที่ ─────────────────────────────────────────
-                    $fmtDate = fn($dt) => $dt
-                        ? $dt->copy()->setTimezone('Asia/Bangkok')->locale('th')->translatedFormat('j M Y')
-                        : '-';
-
-                    // ── badge config ──────────────────────────────────────────
-                    $badgeCfg = [
-                        'radio'    => ['Radio', '#3b82f6'],
-                        'rating'   => ['Rating','#8b5cf6'],
-                        'boolean'  => ['Y/N',   '#ef4444'],
-                        'checkbox' => ['CB',    '#10b981'],
-                        'select'   => ['Drop',  '#6366f1'],
-                        'ranking'  => ['Rank',  '#f59e0b'],
-                    ];
                 @endphp
                 <tr class="border-b hover:bg-gray-50 cursor-pointer form-row"
                     data-status="{{ $rowStatus }}"
                     data-end="{{ $end ? $end->toIso8601String() : '' }}"
                     data-types="{{ $typesStr }}"
+                    data-responses="{{ (int) ($f->responses_count ?? 0) }}"
                     data-suburl="{{ $subUrl }}"
                     onclick="goToSubdashboard(this)">
 
@@ -311,8 +316,6 @@
 
 </div>{{-- /space-y-5 --}}
 
-@include('dashboard.Notify')
-
 {{-- ════════════════════════════════════════════════════════════════
      JAVASCRIPT
 ════════════════════════════════════════════════════════════════ --}}
@@ -330,6 +333,10 @@ const statCards  = document.querySelectorAll('.filter-card');
 const typeCards  = document.querySelectorAll('.type-card');
 const countLabel = document.getElementById('tableCount');
 const clearBtn   = document.getElementById('clearTypeFilter');
+const tbody      = document.querySelector('#formsTable tbody');
+const sortHeader = document.getElementById('sortByResponses');
+const sortArrow  = document.getElementById('respSortArrow');
+let respSortDir  = 'desc';   // 'desc' = ผู้ตอบมากที่สุดก่อน (default) · 'asc' = น้อยที่สุดก่อน
 
 // ════════════════════════════════════════════════════════════════════════
 // 1. NAVIGATE TO SUBDASHBOARD
@@ -500,6 +507,35 @@ if (clearBtn) {
 }
 
 // ════════════════════════════════════════════════════════════════════════
+// 5.5 SORT BY RESPONSES  (คลิกหัวคอลัมน์ "ชื่อแบบประเมิน")
+//     desc = ผู้ตอบมากที่สุดก่อน (default) · คลิกอีกครั้ง → asc = น้อยที่สุดก่อน
+//     เรียงแค่ลำดับ DOM ของ .form-row เท่านั้น ไม่ยุ่งกับ filter (display:none คงเดิม)
+// ════════════════════════════════════════════════════════════════════════
+function sortRows() {
+    if (!tbody) return;
+    Array.from(rows)
+        .sort(function (a, b) {
+            const av = Number(a.dataset.responses) || 0;
+            const bv = Number(b.dataset.responses) || 0;
+            return respSortDir === 'asc' ? av - bv : bv - av;
+        })
+        .forEach(function (row) { tbody.appendChild(row); });
+
+    // ให้แถว empty-state อยู่ท้ายตารางเสมอ
+    const emptyRow = document.getElementById('notifyEmptyRow');
+    if (emptyRow) tbody.appendChild(emptyRow);
+
+    if (sortArrow) sortArrow.textContent = respSortDir === 'asc' ? '▲' : '▼';
+}
+
+if (sortHeader) {
+    sortHeader.addEventListener('click', function () {
+        respSortDir = (respSortDir === 'desc') ? 'asc' : 'desc';
+        sortRows();
+    });
+}
+
+// ════════════════════════════════════════════════════════════════════════
 // 6. NOTIFICATION ROTATOR (เปลี่ยนทุก 10 วินาที)
 // ════════════════════════════════════════════════════════════════════════
 (function initNotifRotator() {
@@ -530,6 +566,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const allCard = document.querySelector('.filter-card[data-filter="all"]');
     if (allCard) allCard.classList.add('ring-2', 'ring-offset-2', 'ring-blue-200');
     updateTypeCardCounts();
+    sortRows();      // default: เรียงผู้ตอบมากที่สุดก่อน
     applyFilter();
 });
 

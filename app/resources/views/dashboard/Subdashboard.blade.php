@@ -90,7 +90,7 @@
      §1  HEADER BAR
 ════════════════════════════════════════════════════════════════ --}}
 <div class="rounded-xl px-5 py-3 flex items-center justify-between mb-5 shadow-md"
-     style="background:linear-gradient(90deg,#4361ee 0%,#3a0ca3 100%);">
+     style="background:#1f60e3;">
 
     {{-- Back --}}
     <a href="{{ route('Form.list') }}"

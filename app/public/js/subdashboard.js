@@ -410,6 +410,13 @@ function destroyResultCharts() {
     resultCharts = [];
 }
 
+// สร้างกราฟใน host แล้วจำ instance ไว้ (เพื่อ destroy ตอนปิด/สลับโหมด)
+function mountChart(host, opts) {
+    const chart = new ApexCharts(host, opts);
+    chart.render();
+    resultCharts.push(chart);
+}
+
 // ── ดึงข้อมูลกราฟของคำถาม (มี cache กัน fetch ซ้ำ) → {labels,data} ─────────
 async function getChartData(questionId) {
     if (chartDataCache[questionId]) return chartDataCache[questionId];
@@ -781,53 +788,78 @@ async function renderPerQuestionCharts(selected) {
         const host = document.getElementById(`apex-${safeId}`);
         if (!host) continue;
 
-        // ข้อความอิสระ: แสดงรายการคำตอบ + กราฟความถี่ (เฉพาะคำตอบที่ซ้ำกัน)
+        // ข้อความอิสระ: แยกแสดงตามโหมด (List = รายการ · Group = กราฟ) ใน renderTextResult
         if (isTextType(q.type)) { renderTextResult(host, cd); continue; }
 
         if (!cd.labels.length) { host.innerHTML = msgBox('ยังไม่มีคำตอบ'); continue; }
 
-        const opts = (kind === 'donut')
-            ? buildDonutOptions(cd)
-            : buildBarOptions(cd, q.type);
-
-        const chart = new ApexCharts(host, opts);
-        chart.render();
-        resultCharts.push(chart);
+        mountChart(host, kind === 'donut' ? buildDonutOptions(cd) : buildBarOptions(cd, q.type));
     }
 }
 
-// ── แสดงผลคำถามชนิดข้อความ: กราฟคำตอบที่พบบ่อย + รายการคำตอบทั้งหมด ──────────
+// ── แสดงผลคำถามชนิดข้อความ (text/textarea) ──────────────────────────────────
+//   ทำอะไร: เลือกวิธีแสดงคำตอบข้อความตามโหมดที่ผู้ใช้กด
+//   ขั้นตอน:
+//     • โหมด List  → แสดงคำตอบทั้งหมดเป็นรายการ (แบบ Google Form)
+//     • โหมด Group → แยกกลุ่มที่ backend จัดมาให้:
+//         - กลุ่มที่ซ้ำ/คล้ายกัน (count ≥ 2) → กราฟ stacked bar แนวตั้ง
+//         - คำตอบเดี่ยว (count = 1)         → รายการ "คำตอบอื่นๆ"
+//   ข้อมูล cd: { labels[], data[], responses[], total }  (จาก buildTextChart)
 function renderTextResult(host, cd) {
     const total = cd.total ?? (cd.responses ? cd.responses.length : 0);
     if (!total) { host.innerHTML = msgBox('ยังไม่มีคำตอบ'); return; }
 
-    // กราฟความถี่จะแสดงก็ต่อเมื่อมีคำตอบซ้ำกัน (มากกว่า 1 ครั้ง) เพื่อให้เห็นแนวโน้ม
-    const showChart = cd.labels.length > 0 && (cd.data[0] ?? 0) > 1;
-
-    const chartHost = document.createElement('div');
-    if (showChart) {
-        const head = document.createElement('p');
-        head.className = 'text-xs font-semibold text-gray-500 mb-2';
-        head.textContent = 'คำตอบที่พบบ่อย';
-        host.appendChild(head);
-        host.appendChild(chartHost);
+    if (resultsMode === 'list') {
+        host.insertAdjacentHTML('beforeend', textListHTML(`คำตอบทั้งหมด (${total})`, cd.responses));
+        return;
     }
 
-    host.insertAdjacentHTML('beforeend', `
+    // Group: แยกกลุ่มที่ซ้ำ/คล้าย (→ กราฟ) ออกจากคำตอบเดี่ยว (→ รายการ)
+    const dupLabels = [], dupData = [], uniques = [];
+    cd.labels.forEach((lab, i) => {
+        (cd.data[i] ?? 0) >= 2 ? (dupLabels.push(lab), dupData.push(cd.data[i])) : uniques.push(lab);
+    });
+
+    if (dupLabels.length) {
+        host.insertAdjacentHTML('beforeend',
+            '<p class="text-xs font-semibold text-gray-500 mb-2">คำตอบที่ซ้ำ/คล้ายกัน</p><div></div>');
+        mountChart(host.lastElementChild, buildTextStackedOptions(dupLabels, dupData));
+    }
+
+    if (uniques.length) {
+        host.insertAdjacentHTML('beforeend', textListHTML(`คำตอบอื่นๆ (${uniques.length})`, uniques));
+    }
+}
+
+// Stacked Bar แนวตั้งสำหรับคำตอบข้อความที่ซ้ำ/คล้ายกัน
+//   1 แท่งเดียว · แต่ละสีที่ซ้อนกัน = 1 คำตอบ (สูงตามจำนวนครั้งที่ตอบ)
+function buildTextStackedOptions(labels, data) {
+    return {
+        chart  : { type: 'bar', stacked: true, height: 360, fontFamily: 'inherit', toolbar: { show: false } },
+        series : labels.map((lab, i) => ({ name: clip(lab, 30), data: [data[i]] })),
+        colors : PALETTE,
+        plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '40%' } },
+        dataLabels : { enabled: true },
+        xaxis  : { categories: ['คำตอบที่ซ้ำ/คล้ายกัน'], labels: { style: { fontSize: '12px' } } },
+        yaxis  : { labels: { formatter: (v) => Math.round(v) } },
+        legend : { position: 'top', fontSize: '12px' },
+        grid   : { borderColor: '#E5E7EB', strokeDashArray: 4 },
+        // tooltip โชว์ข้อความเต็มของคำตอบนั้น (legend ตัดให้สั้น)
+        tooltip: { y: { formatter: (val, opts) => `${labels[opts.seriesIndex]}: ${val} ครั้ง` } },
+    };
+}
+
+// กล่องรายการคำตอบข้อความ (เลื่อนดูได้ · รองรับข้อความหลายบรรทัด)
+function textListHTML(title, items) {
+    return `
         <div class="mt-4">
-            <p class="text-xs font-semibold text-gray-500 mb-2">คำตอบทั้งหมด (${total})</p>
+            <p class="text-xs font-semibold text-gray-500 mb-2">${esc(title)}</p>
             <div class="max-h-72 overflow-y-auto space-y-1.5 pr-1">
-                ${cd.responses.map(r => `
+                ${items.map(r => `
                     <div class="text-sm text-gray-700 bg-gray-50 border border-gray-100 rounded-lg
                                 px-3 py-2 whitespace-pre-wrap break-words">${esc(r)}</div>`).join('')}
             </div>
-        </div>`);
-
-    if (showChart) {
-        const chart = new ApexCharts(chartHost, buildBarOptions(cd, 'text'));
-        chart.render();
-        resultCharts.push(chart);
-    }
+        </div>`;
 }
 
 // ── ApexCharts option builders ────────────────────────────────────────────

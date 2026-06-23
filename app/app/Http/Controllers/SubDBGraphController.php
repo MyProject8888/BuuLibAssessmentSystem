@@ -19,7 +19,8 @@ class SubDBGraphController extends Controller
      *
      * JSON: {
      *   questions: [{id, label, type, options:[], parentPanelId, page}, ...],
-     *   chart: { questionId, labels:[], data:[] }
+     *   chart: { questionId, labels:[], data:[] }          // ชนิดตัวเลือก
+     *   chart: { questionId, labels:[], data:[], responses:[], total } // ชนิด text/textarea
      * }
      */
     public function graph(Request $request, $uuid)
@@ -158,14 +159,20 @@ class SubDBGraphController extends Controller
     }
 
     /**
-     * Free-text questions (text/textarea): collect every non-empty answer as a
-     * raw list (for a Google-Forms-style listing) plus a frequency tally of the
-     * most common answers (top 10) for an optional chart.
+     * Build the result payload for a free-text question (text/textarea).
+     *
+     * ทำอะไร: รวบรวมคำตอบข้อความทั้งหมด แล้วจัดกลุ่มคำตอบที่เหมือน/คล้ายกัน
+     * ขั้นตอน:
+     *   1) ดึงคำตอบที่ไม่ว่างของคำถามนี้จากทุก Response → $responses
+     *   2) จัดกลุ่ม (cluster) คำตอบที่ normalize แล้วเหมือนกัน หรือคล้ายกัน >= 80%
+     *   3) เรียงกลุ่มจากจำนวนมาก→น้อย
+     * คืนค่า:
+     *   - labels/data : ตัวแทนแต่ละกลุ่ม + จำนวนในกลุ่ม (ฝั่ง JS ใช้ทำกราฟโหมด Group)
+     *   - responses   : คำตอบดิบทั้งหมด (ฝั่ง JS ใช้แสดงรายการโหมด List)
      */
     private function buildTextChart(Form $form, string $questionId): array
     {
         $responses = [];
-        $counts = [];
 
         foreach ($this->answers($form) as $ans) {
             $decoded = json_decode($ans->Answer_text ?? '', true);
@@ -174,23 +181,45 @@ class SubDBGraphController extends Controller
             foreach ($this->valuesFor($decoded, $questionId) as $val) {
                 foreach (is_array($val) ? $val : [$val] as $v) {
                     $v = trim((string)$v);
-                    if ($v === '') continue;
-                    $responses[] = $v;
-                    $counts[$v] = ($counts[$v] ?? 0) + 1;
+                    if ($v !== '') $responses[] = $v;
                 }
             }
         }
 
-        arsort($counts);                          // เรียงจากคำตอบที่พบบ่อยสุด
-        $top = array_slice($counts, 0, 10, true);
+        // จัดกลุ่มคำตอบที่ "เหมือน/คล้าย" กัน: normalize แล้วเทียบความคล้าย (>= 80%)
+        $clusters = [];                           // [ ['label','norm','count'], ... ]
+        foreach ($responses as $r) {
+            $norm = $this->normalizeText($r);
+            $hit  = null;
+            foreach ($clusters as $i => $c) {
+                if ($c['norm'] === $norm) { $hit = $i; break; }
+                similar_text($c['norm'], $norm, $pct);
+                if ($pct >= 80) { $hit = $i; break; }
+            }
+            if ($hit === null) {
+                $clusters[] = ['label' => $r, 'norm' => $norm, 'count' => 1];
+            } else {
+                $clusters[$hit]['count']++;
+            }
+        }
+
+        usort($clusters, fn($a, $b) => $b['count'] <=> $a['count']);
 
         return [
             'questionId' => $questionId,
-            'labels'     => array_keys($top),     // คำตอบที่พบบ่อย (สูงสุด 10)
-            'data'       => array_values($top),   // จำนวนครั้งของแต่ละคำตอบ
-            'responses'  => $responses,           // คำตอบทั้งหมด (สำหรับแสดงเป็นรายการ)
+            'labels'     => array_column($clusters, 'label'), // ตัวแทนของแต่ละกลุ่ม (เรียงตามจำนวน)
+            'data'       => array_column($clusters, 'count'), // จำนวนคำตอบในกลุ่ม
+            'responses'  => $responses,                       // คำตอบทั้งหมด (สำหรับโหมด List)
             'total'      => count($responses),
         ];
+    }
+
+    /** Normalize text for similarity grouping: lower-case, collapse spaces, strip punctuation. */
+    private function normalizeText(string $s): string
+    {
+        $s = mb_strtolower(trim($s));
+        $s = preg_replace('/\s+/u', ' ', $s);
+        return preg_replace('/[[:punct:]]/u', '', $s) ?? $s;
     }
 
     /** All answers belonging to the given form. */

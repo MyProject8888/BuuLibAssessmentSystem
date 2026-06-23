@@ -72,7 +72,21 @@
         <div class="flex justify-between items-center">
             <div>
                 <h3 class="text-gray-500 text-sm font-medium mb-1">{{ $card['label'] }}</h3>
-                <div class="text-2xl font-bold text-gray-800">{{ number_format($card['value']) }}</div>
+                @if ($card['filter'] === 'pending')
+                    {{-- แสดง 2 ชนิด: รอดำเนินการ (ชื่อไม่มี "[ร่าง]") และ แบบร่าง (ชื่อขึ้นต้น "[ร่าง]") --}}
+                    <div class="flex items-baseline gap-4">
+                        <div>
+                            <span class="text-2xl font-bold text-gray-800">{{ number_format($pendingStatusCount ?? 0) }}</span>
+                            <span class="text-xs text-gray-500 ml-1">รอดำเนินการ</span>
+                        </div>
+                        <div>
+                            <span class="text-2xl font-bold text-gray-800">{{ number_format($draftStatusCount ?? 0) }}</span>
+                            <span class="text-xs text-gray-500 ml-1">แบบร่าง</span>
+                        </div>
+                    </div>
+                @else
+                    <div class="text-2xl font-bold text-gray-800">{{ number_format($card['value']) }}</div>
+                @endif
             </div>
             <div class="p-2 {{ $card['iconBg'] }} rounded-lg">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 {{ $card['iconColor'] }}"

@@ -52,4 +52,11 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6h18M3 10h14M3 14h10M3 18h6"/>
         </svg>
         @break
+
+    @case('text')
+        <svg class="tool-icon-svg w-6 h-6 {{ $cls }} transition-colors duration-200"
+             fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/>
+        </svg>
+        @break
 @endswitch

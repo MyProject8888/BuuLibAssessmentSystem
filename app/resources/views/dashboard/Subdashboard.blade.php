@@ -52,6 +52,7 @@
         'checkbox' => ['label'=>'Checkbox', 'types'=>['checkbox'],            'count'=>0, 'color'=>'#10b981', 'light'=>'#f0fdf4', 'hover'=>'hover:border-green-200 hover:bg-green-50',   'iconBg'=>'bg-green-50',  'iconText'=>'text-green-500'],
         'select'   => ['label'=>'Dropdown', 'types'=>['select','multiselect'],'count'=>0, 'color'=>'#6366f1', 'light'=>'#eef2ff', 'hover'=>'hover:border-indigo-200 hover:bg-indigo-50', 'iconBg'=>'bg-indigo-50', 'iconText'=>'text-indigo-500'],
         'ranking'  => ['label'=>'Ranking',  'types'=>['ranking'],             'count'=>0, 'color'=>'#f59e0b', 'light'=>'#fffbeb', 'hover'=>'hover:border-amber-200 hover:bg-amber-50',   'iconBg'=>'bg-amber-50',  'iconText'=>'text-amber-500'],
+        'text'     => ['label'=>'Text',     'types'=>['text','textarea'],     'count'=>0, 'color'=>'#14b8a6', 'light'=>'#f0fdfa', 'hover'=>'hover:border-teal-200 hover:bg-teal-50',     'iconBg'=>'bg-teal-50',   'iconText'=>'text-teal-500'],
     ];
 
     $countQ = function (array $els) use (&$countQ, &$toolDefs): void {

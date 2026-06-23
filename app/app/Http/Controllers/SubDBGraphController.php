@@ -8,8 +8,11 @@ use App\Models\Answer;
 
 class SubDBGraphController extends Controller
 {
+    /** Free-text element types (single line / multi line). */
+    private const TEXT_TYPES = ['text', 'textarea'];
+
     /** Element types that can be summarized into a chart. */
-    private const CHARTABLE = ['radio', 'checkbox', 'select', 'multiselect', 'rating', 'boolean', 'ranking'];
+    private const CHARTABLE = ['radio', 'checkbox', 'select', 'multiselect', 'rating', 'boolean', 'ranking', 'text', 'textarea'];
 
     /**
      * Return questions metadata and chart data for a given form.
@@ -115,6 +118,12 @@ class SubDBGraphController extends Controller
         if (!$questionId) return $chart;
 
         $type = $meta['type'] ?? '';
+
+        // Free-text: return the raw list of answers + a frequency tally.
+        if (in_array($type, self::TEXT_TYPES, true)) {
+            return $this->buildTextChart($form, $questionId);
+        }
+
         $labels = $meta['options'] ?? [];
         $counts = array_fill_keys($labels, 0);
 
@@ -146,6 +155,42 @@ class SubDBGraphController extends Controller
         $chart['labels'] = array_values($labels);
         $chart['data'] = array_map(fn($l) => $counts[$l] ?? 0, $chart['labels']);
         return $chart;
+    }
+
+    /**
+     * Free-text questions (text/textarea): collect every non-empty answer as a
+     * raw list (for a Google-Forms-style listing) plus a frequency tally of the
+     * most common answers (top 10) for an optional chart.
+     */
+    private function buildTextChart(Form $form, string $questionId): array
+    {
+        $responses = [];
+        $counts = [];
+
+        foreach ($this->answers($form) as $ans) {
+            $decoded = json_decode($ans->Answer_text ?? '', true);
+            if (!is_array($decoded)) continue;
+
+            foreach ($this->valuesFor($decoded, $questionId) as $val) {
+                foreach (is_array($val) ? $val : [$val] as $v) {
+                    $v = trim((string)$v);
+                    if ($v === '') continue;
+                    $responses[] = $v;
+                    $counts[$v] = ($counts[$v] ?? 0) + 1;
+                }
+            }
+        }
+
+        arsort($counts);                          // เรียงจากคำตอบที่พบบ่อยสุด
+        $top = array_slice($counts, 0, 10, true);
+
+        return [
+            'questionId' => $questionId,
+            'labels'     => array_keys($top),     // คำตอบที่พบบ่อย (สูงสุด 10)
+            'data'       => array_values($top),   // จำนวนครั้งของแต่ละคำตอบ
+            'responses'  => $responses,           // คำตอบทั้งหมด (สำหรับแสดงเป็นรายการ)
+            'total'      => count($responses),
+        ];
     }
 
     /** All answers belonging to the given form. */

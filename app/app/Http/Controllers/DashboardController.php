@@ -126,20 +126,12 @@ class DashboardController extends Controller
         })->count();
 
         /**
-         * นับจำนวนแบบประเมินสถานะ Pending (Form_status = 2)
-         * - Pending หมายถึง แบบประเมินที่รอการเปิดใช้งาน
+         * จำนวนแบบประเมิน "รอดำเนินการ" แยกเป็น 2 ชนิด
+         * - คำนวณหลังโหลด $allForms (ดูส่วนที่ 6) เพื่อใช้เกณฑ์เดียวกับตาราง
+         *   และแยกชนิดตามคำนำหน้า "[ร่าง]" ในชื่อ ไม่ใช่ Form_status
          */
-        $pendingStatusCount = \App\Models\Form::where('User_id', $user->User_id)
-            ->where('Form_status', 2)
-            ->count();
-
-        /**
-         * นับจำนวนแบบประเมินสถานะ Draft (Form_status = 3)
-         * - Draft หมายถึง แบบประเมินที่ยังสร้างไม่เสร็จ
-         */
-        $draftStatusCount = \App\Models\Form::where('User_id', $user->User_id)
-            ->where('Form_status', 3)
-            ->count();
+        $pendingStatusCount = 0; // รอดำเนินการ: ชื่อไม่มี "[ร่าง]"
+        $draftStatusCount   = 0; // แบบร่าง: ชื่อขึ้นต้นด้วย "[ร่าง]"
 
         // =====================================================================
         // ส่วนที่ 3: นับจำนวนการตอบแบบประเมิน
@@ -330,6 +322,26 @@ class DashboardController extends Controller
                 ->groupBy('Form.Form_id', 'Form.Form_uuid', 'Form.Form_name', 'Form.Form_start_date', 'Form.Form_end_date', 'Form.Form_status')
                 ->orderByDesc('responses_count')
                 ->get();
+
+            /**
+             * แยกแบบประเมินที่ "รอดำเนินการ" เป็น 2 ชนิด ให้ตรงกับที่แสดงในตาราง
+             * เกณฑ์ pending = ไม่สิ้นสุด (end >= now/ไม่มี) และ ไม่ใช่แบบเปิดใช้งาน
+             * จากนั้นแยกชนิดด้วยคำนำหน้า "[ร่าง]" ในชื่อ:
+             * - มี "[ร่าง]" นำหน้า  → แบบร่าง
+             * - ไม่มี              → รอดำเนินการ (เช่น ทำเสร็จแล้ว/แก้ไขแล้ว แต่ยังไม่เปิดใช้งาน)
+             */
+            foreach ($allForms as $f) {
+                $isEnded  = $f->Form_end_date && $f->Form_end_date->lt($now);
+                $isActive = $f->Form_status == 1
+                    && (!$f->Form_start_date || $f->Form_start_date->lte($now));
+                if ($isEnded || $isActive) continue; // เหลือเฉพาะ pending
+
+                if (strpos($f->Form_name ?? '', '[ร่าง]') === 0) {
+                    $draftStatusCount++;
+                } else {
+                    $pendingStatusCount++;
+                }
+            }
 
         // =====================================================================
         // ส่วนที่ 6.5: คำนวณประเภท Tool Type ที่มีในแต่ละ Form

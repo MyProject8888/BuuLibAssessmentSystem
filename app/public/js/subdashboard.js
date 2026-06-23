@@ -32,12 +32,16 @@ const TYPE_META = {
     select:     { label: 'Dropdown', color: '#6366f1', types: ['select','multiselect'] },
     multiselect:{ label: 'Dropdown', color: '#6366f1', types: ['select','multiselect'] },
     ranking:    { label: 'Ranking',  color: '#f59e0b', types: ['ranking'] },
+    text:       { label: 'Text',     color: '#14b8a6', types: ['text','textarea'] },
 };
 // Reverse map: raw type string → tool-card key
 const TYPE_TO_KEY = {
     radio:'radio', rating:'rating', boolean:'boolean',
-    checkbox:'checkbox', select:'select', multiselect:'select', ranking:'ranking'
+    checkbox:'checkbox', select:'select', multiselect:'select', ranking:'ranking',
+    text:'text', textarea:'text'
 };
+// คำถามชนิดข้อความอิสระ — แสดงเป็นรายการคำตอบ + กราฟความถี่ (ไม่ใช่กราฟตัวเลือก)
+function isTextType(t) { return t === 'text' || t === 'textarea'; }
 
 // ─── State ───────────────────────────────────────────────────────────────
 let allQuestions       = [];   // [{id,label,type,options,parentPanelId,page}]
@@ -64,7 +68,7 @@ const typeTagsRow    = document.getElementById('typeTagsRow');
 //   single-choice (เลือกได้คำตอบเดียว) → donut  ·  ที่เป็นสเกล/หลายคำตอบ → bar
 const CHART_KIND = {
     radio:'donut', select:'donut', multiselect:'bar', boolean:'donut',
-    checkbox:'bar', rating:'bar', ranking:'bar',
+    checkbox:'bar', rating:'bar', ranking:'bar', text:'bar', textarea:'bar',
 };
 function pickChartKind(type) { return CHART_KIND[type] ?? 'bar'; }
 
@@ -202,7 +206,7 @@ function renderQuestionList(targets) {
                        value="${esc(q.id)}" ${checked}>
                 <span class="flex-1 min-w-0 text-sm font-medium text-gray-800 truncate">${esc(q.label)}</span>
                 <span class="text-xs text-gray-400 flex-shrink-0">หน้าที่ : ${page}</span>
-                <span class="text-xs flex-shrink-0" style="color:#f59e0b;">(จำนวนตัวเลือก : ${optCount})</span>
+                ${isTextType(q.type) ? '' : `<span class="text-xs flex-shrink-0" style="color:#f59e0b;">(จำนวนตัวเลือก : ${optCount})</span>`}
                 <span class="text-xs font-bold px-2.5 py-0.5 rounded-full text-white flex-shrink-0"
                       style="background:${color};">${typeLabel}</span>
             </label>`;
@@ -348,8 +352,9 @@ function renderResults() {
     const selected = getSelectedQuestions();
     if (selected.length === 0) return;   // ยังไม่ได้เลือกอะไร → ไม่ต้องทำอะไร
 
-    // ── โหมด List: แสดงกราฟรายข้อ (เหมือนเดิม ไม่มีทูลบาร์ 3 ปุ่ม) ──
-    if (resultsMode === 'list') {
+    // ── โหมด List หรือมีคำถามชนิดข้อความ → แสดงรายข้อ ──
+    //    (Text รวมเป็น Stacked Bar ไม่ได้ จึงบังคับให้แสดงรายข้อเสมอ)
+    if (resultsMode === 'list' || selected.some(q => isTextType(q.type))) {
         openResultsSection();
         setResultsBadge();
         renderPerQuestionCharts(selected);
@@ -413,11 +418,12 @@ async function getChartData(questionId) {
                                  { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
         const json = await res.json();
         const cd   = json.chart ?? {};
-        const out  = { labels: cd.labels ?? [], data: cd.data ?? [] };
+        const out  = { labels: cd.labels ?? [], data: cd.data ?? [],
+                       responses: cd.responses ?? [], total: cd.total ?? 0 };
         chartDataCache[questionId] = out;
         return out;
     } catch (_) {
-        return { labels: [], data: [] };
+        return { labels: [], data: [], responses: [], total: 0 };
     }
 }
 
@@ -774,6 +780,10 @@ async function renderPerQuestionCharts(selected) {
         const cd   = await getChartData(q.id);
         const host = document.getElementById(`apex-${safeId}`);
         if (!host) continue;
+
+        // ข้อความอิสระ: แสดงรายการคำตอบ + กราฟความถี่ (เฉพาะคำตอบที่ซ้ำกัน)
+        if (isTextType(q.type)) { renderTextResult(host, cd); continue; }
+
         if (!cd.labels.length) { host.innerHTML = msgBox('ยังไม่มีคำตอบ'); continue; }
 
         const opts = (kind === 'donut')
@@ -781,6 +791,40 @@ async function renderPerQuestionCharts(selected) {
             : buildBarOptions(cd, q.type);
 
         const chart = new ApexCharts(host, opts);
+        chart.render();
+        resultCharts.push(chart);
+    }
+}
+
+// ── แสดงผลคำถามชนิดข้อความ: กราฟคำตอบที่พบบ่อย + รายการคำตอบทั้งหมด ──────────
+function renderTextResult(host, cd) {
+    const total = cd.total ?? (cd.responses ? cd.responses.length : 0);
+    if (!total) { host.innerHTML = msgBox('ยังไม่มีคำตอบ'); return; }
+
+    // กราฟความถี่จะแสดงก็ต่อเมื่อมีคำตอบซ้ำกัน (มากกว่า 1 ครั้ง) เพื่อให้เห็นแนวโน้ม
+    const showChart = cd.labels.length > 0 && (cd.data[0] ?? 0) > 1;
+
+    const chartHost = document.createElement('div');
+    if (showChart) {
+        const head = document.createElement('p');
+        head.className = 'text-xs font-semibold text-gray-500 mb-2';
+        head.textContent = 'คำตอบที่พบบ่อย';
+        host.appendChild(head);
+        host.appendChild(chartHost);
+    }
+
+    host.insertAdjacentHTML('beforeend', `
+        <div class="mt-4">
+            <p class="text-xs font-semibold text-gray-500 mb-2">คำตอบทั้งหมด (${total})</p>
+            <div class="max-h-72 overflow-y-auto space-y-1.5 pr-1">
+                ${cd.responses.map(r => `
+                    <div class="text-sm text-gray-700 bg-gray-50 border border-gray-100 rounded-lg
+                                px-3 py-2 whitespace-pre-wrap break-words">${esc(r)}</div>`).join('')}
+            </div>
+        </div>`);
+
+    if (showChart) {
+        const chart = new ApexCharts(chartHost, buildBarOptions(cd, 'text'));
         chart.render();
         resultCharts.push(chart);
     }

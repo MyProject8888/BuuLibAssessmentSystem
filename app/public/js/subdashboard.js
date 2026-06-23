@@ -64,14 +64,6 @@ const chartsContainer= document.getElementById('chartsContainer');
 const resultsModeBadge = document.getElementById('resultsModeBadge');
 const typeTagsRow    = document.getElementById('typeTagsRow');
 
-// ─── ชนิดกราฟที่เหมาะกับแต่ละ Tool (ใช้ในโหมด List) ───────────────────────
-//   single-choice (เลือกได้คำตอบเดียว) → donut  ·  ที่เป็นสเกล/หลายคำตอบ → bar
-const CHART_KIND = {
-    radio:'donut', select:'donut', multiselect:'bar', boolean:'donut',
-    checkbox:'bar', rating:'bar', ranking:'bar', text:'bar', textarea:'bar',
-};
-function pickChartKind(type) { return CHART_KIND[type] ?? 'bar'; }
-
 // palette เดียวกับ tool-type cards เพื่อความสม่ำเสมอ
 const PALETTE = ['#3b82f6','#8b5cf6','#ef4444','#10b981','#f59e0b','#06b6d4','#ec4899','#84cc16','#f97316','#6366f1'];
 
@@ -454,7 +446,7 @@ function weightedMean(labels, data) {
 // 5.1  GROUP MODE — Stacked Bar รวมทุกข้อที่เลือกในกราฟเดียว
 //      เงื่อนไข: ทุกข้อต้องมี "จำนวนตัวเลือกเท่ากัน" (ตรวจใน renderResults แล้ว)
 //      แนวคิด: 1 แท่ง = 1 คำถาม · แต่ละสีที่ซ้อนกัน = ตัวเลือกลำดับที่ 1,2,3,…
-//      เหนือกราฟมีแถบ "ค่าเฉลี่ยแต่ละข้อ" (weightedMean) เพิ่มมาให้ดู
+//      ค่าเฉลี่ยรายข้อ (weightedMean) แสดงเป็นป้ายบนยอดแท่งแต่ละข้อ
 // ════════════════════════════════════════════════════════════════════════
 async function renderGroupStacked(selected) {
     // หมายเหตุ: renderResults() ตรวจ "จำนวนตัวเลือกเท่ากัน" มาก่อนแล้ว
@@ -467,10 +459,9 @@ async function renderGroupStacked(selected) {
     const qData = await fetchQuestionsData(selected);
     if (qData.length === 0) { chartsContainer.innerHTML = msgBox('ยังไม่มีคำตอบ'); return; }
 
-    // แถบ "ค่าเฉลี่ยแต่ละข้อ" (เหนือกราฟ) + กราฟ Stacked Bar แนวตั้ง
+    // กราฟ Stacked Bar แนวตั้ง (ค่าเฉลี่ยแสดงบนยอดแท่งใน drawStackedBar)
     chartsContainer.innerHTML = `
         <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-            ${averageChipsHTML(qData)}
             <div id="apex-group"></div>
         </div>`;
     drawStackedBar(document.getElementById('apex-group'), qData);
@@ -486,20 +477,6 @@ async function fetchQuestionsData(questions) {
     return out;
 }
 
-// ── HTML แถบ "ค่าเฉลี่ยแต่ละข้อ" (chip ต่อ 1 คำถาม) ──
-function averageChipsHTML(qData) {
-    const chips = qData.map(d => `
-        <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200">
-            <span class="text-xs text-gray-600">${esc(clip(d.q.label, 20))}</span>
-            <span class="text-sm font-bold text-blue-600">${weightedMean(d.labels, d.data).toFixed(2)}</span>
-        </div>`).join('');
-    return `
-        <div class="mb-4">
-            <p class="text-xs font-semibold text-gray-500 mb-2">ค่าเฉลี่ยแต่ละข้อ</p>
-            <div class="flex flex-wrap gap-2">${chips}</div>
-        </div>`;
-}
-
 // ── วาด Stacked Bar แนวตั้งลงใน host (1 แท่ง = 1 คำถาม, สีซ้อน = ตัวเลือกที่ 1,2,3,…) ──
 function drawStackedBar(host, qData) {
     if (!host) return;
@@ -509,14 +486,27 @@ function drawStackedBar(host, qData) {
         data: qData.map(d => d.data[i] ?? 0),
     }));
     const categories = qData.map(d => clip(d.q.label, 24));
+    // ค่าเฉลี่ยถ่วงน้ำหนักของแต่ละข้อ — ใช้แสดงเป็นป้ายบนยอดแท่ง (ตัวเลข + %)
+    const means      = qData.map(d => weightedMean(d.labels, d.data));
 
     const chart = new ApexCharts(host, {
         chart  : { type: 'bar', stacked: true, height: 420,
                    fontFamily: 'inherit', toolbar: { show: false } },
         series : series,
         colors : PALETTE.slice(0, optCount),
-        // horizontal:false = แท่งแนวตั้ง · columnWidth คุมความกว้างแท่ง
-        plotOptions: { bar: { horizontal: false, borderRadius: 4, columnWidth: '55%' } },
+        // horizontal:false = แท่งแนวตั้ง · total.formatter = ป้าย "ค่าเฉลี่ย (%)" บนยอดแท่ง
+        plotOptions: { bar: {
+            horizontal: false, borderRadius: 4, columnWidth: '55%',
+            dataLabels: { total: {
+                enabled: true,
+                // o.dataPointIndex = ลำดับแท่ง → ดึงค่าเฉลี่ยของข้อนั้น · % เทียบคะแนนเต็ม (optCount)
+                formatter: (_total, o) => {
+                    const m = means[o.dataPointIndex] ?? 0;
+                    return `${m.toFixed(2)} (${(m / optCount * 100).toFixed(0)}%)`;
+                },
+                style: { fontSize: '12px', fontWeight: 700, color: '#374151' },
+            }},
+        }},
         dataLabels : { enabled: false },
         xaxis  : {
             categories,
@@ -536,6 +526,14 @@ function drawStackedBar(host, qData) {
     });
     chart.render();
     resultCharts.push(chart);
+
+    // อธิบายวิธีคำนวณค่าเฉลี่ย + % ใต้กราฟ
+    host.insertAdjacentHTML('afterend', `
+        <p class="text-xs text-gray-400 mt-3 leading-relaxed">
+            * ตัวเลขบนยอดแท่ง = <b>ค่าเฉลี่ย</b> ของข้อนั้น และ <b>%</b> เทียบคะแนนเต็ม (${optCount})<br>
+            ค่าเฉลี่ย = Σ(คะแนนตัวเลือก × จำนวนคนที่เลือก) ÷ จำนวนคนตอบ
+            &nbsp;·&nbsp; % = (ค่าเฉลี่ย ÷ ${optCount}) × 100
+        </p>`);
 }
 
 // ════════════════════════════════════════════════════════════════════════
@@ -704,18 +702,9 @@ function renderRatingTable(host, stats) {
 // ── (2) Stacked Bar รวมทุกข้อ + ค่าเฉลี่ยรวม ──
 //      (renderResults() เช็คจำนวนตัวเลือกเท่ากันมาก่อนแล้ว)
 function renderRatingStacked(host, stats) {
-    const meanO  = avg(stats.map(s => s.mean));
-    const levelO = interpretMean(meanO);
-
+    // ค่าเฉลี่ยรายข้อแสดงบนยอดแท่งใน drawStackedBar แล้ว จึงไม่มีบล็อกค่าเฉลี่ยด้านบน
     host.innerHTML = `
         <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
-            <div class="flex items-center gap-3 mb-4">
-                <span class="text-sm text-gray-500">ค่าเฉลี่ยรวมทุกข้อ</span>
-                <span class="text-2xl font-bold text-blue-600">${meanO.toFixed(2)}</span>
-                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full text-white"
-                      style="background:${ratingLevelColor(levelO)};">${levelO}</span>
-            </div>
-            ${averageChipsHTML(stats)}
             <div id="apex-rating-stacked"></div>
         </div>`;
     drawStackedBar(document.getElementById('apex-rating-stacked'), stats);
@@ -758,8 +747,8 @@ function validateGroupCombinable(questions) {
 }
 
 // ════════════════════════════════════════════════════════════════════════
-// 5.2  LIST MODE — กราฟรายข้อ เลือกชนิดกราฟให้เหมาะกับ Tool
-//      donut: radio/select/boolean  ·  bar: rating/ranking/checkbox/multiselect
+// 5.2  LIST MODE — กราฟรายข้อ แสดงเป็น Horizontal Bar ทุก Tool type
+//      (Text แยกไป renderTextResult · Rating ล้วนในโหมด Group ยังมีตาราง/Pie แยกต่างหาก)
 // ════════════════════════════════════════════════════════════════════════
 async function renderPerQuestionCharts(selected) {
     chartsContainer.innerHTML = loadingBox();
@@ -771,7 +760,6 @@ async function renderPerQuestionCharts(selected) {
         const color     = TYPE_META[key]?.color ?? '#6b7280';
         const typeLabel = TYPE_META[key]?.label ?? q.type;
         const safeId    = safeAttr(q.id);
-        const kind      = pickChartKind(q.type);
 
         const card = document.createElement('div');
         card.className = 'bg-white border border-gray-200 rounded-xl p-5 shadow-sm';
@@ -793,7 +781,8 @@ async function renderPerQuestionCharts(selected) {
 
         if (!cd.labels.length) { host.innerHTML = msgBox('ยังไม่มีคำตอบ'); continue; }
 
-        mountChart(host, kind === 'donut' ? buildDonutOptions(cd) : buildBarOptions(cd, q.type));
+        // โหมด List แสดงเป็น Horizontal Bar ทุก Tool type
+        mountChart(host, buildBarOptions(cd, q.type));
     }
 }
 

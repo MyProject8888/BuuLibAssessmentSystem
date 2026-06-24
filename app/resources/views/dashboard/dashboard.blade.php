@@ -204,6 +204,65 @@
 </div>
 
 {{-- ════════════════════════════════════════════════════════════════
+     §3.5  SUMMARY CHARTS  (สรุปรวมเป็นกราฟ — สะท้อน block/ตัวกรองที่เลือก)
+     ค่าเริ่มต้น: แบบประเมินทั้งหมด · มีปุ่ม toggle เปิด/ปิดการแสดงกราฟ
+════════════════════════════════════════════════════════════════ --}}
+<div class="bg-white rounded-lg shadow-md border border-gray-100 p-4" id="chartPanel">
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400"
+                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9
+                         a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5
+                         a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+            <span class="text-sm font-semibold text-gray-700">กราฟสรุปแบบประเมิน</span>
+            <span id="chartScopeLabel"
+                  class="text-xs font-medium px-2 rounded-full bg-blue-50 text-blue-600"
+                  style="padding-top:2px;padding-bottom:2px;">แบบประเมินทั้งหมด</span>
+        </div>
+        {{-- Toggle เปิด/ปิดกราฟ --}}
+        <button id="chartToggleBtn" type="button" role="switch" aria-checked="true"
+                class="flex items-center gap-2 text-xs text-gray-500 select-none">
+            <span id="chartToggleText">ซ่อนกราฟ</span>
+            <span id="chartToggleTrack"
+                  class="relative inline-block w-10 h-5 rounded-full bg-blue-500 transition-colors duration-200">
+                <span id="chartToggleDot"
+                      class="absolute w-4 h-4 bg-white rounded-full shadow transition-transform duration-200"
+                      style="top:2px;left:2px;transform:translateX(20px);"></span>
+            </span>
+        </button>
+    </div>
+
+    <div id="chartBody" class="flex flex-col md:flex-row gap-4 mt-4">
+        {{-- กราฟวงแหวน: สัดส่วนตามประเภทเครื่องมือ --}}
+        <div class="flex-1 border border-gray-100 rounded-xl p-3" style="min-width:0;">
+            <p class="text-xs font-semibold text-gray-600 mb-1">แยกตามประเภทเครื่องมือ (Tool Type)</p>
+            <div class="relative" style="height:300px;">
+                <div id="toolTypeDonut" class="h-full w-full"></div>
+                <div id="toolTypeDonutEmpty"
+                     class="absolute inset-0 hidden items-center justify-center text-xs text-gray-300">
+                    ไม่มีข้อมูลสำหรับตัวกรองนี้
+                </div>
+            </div>
+        </div>
+
+        {{-- กราฟแท่งแนวนอน: อันดับผู้ตอบแบบประเมิน --}}
+        <div class="flex-1 border border-gray-100 rounded-xl p-3" style="min-width:0;">
+            <p class="text-xs font-semibold text-gray-600 mb-1">อันดับผู้ตอบแบบประเมิน (สูงสุด 10 อันดับ)</p>
+            <div class="relative" style="height:300px;">
+                <div id="responsesBar" class="h-full w-full"></div>
+                <div id="responsesBarEmpty"
+                     class="absolute inset-0 hidden items-center justify-center text-xs text-gray-300">
+                    ไม่มีข้อมูลสำหรับตัวกรองนี้
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- ════════════════════════════════════════════════════════════════
      §4  FORMS TABLE
      data-types  = comma-separated tool-type keys ที่มีใน form นี้
      data-status = active | pending | ended
@@ -340,6 +399,7 @@
 // ─── State ───────────────────────────────────────────────────────────────
 let activeStatusFilter = 'all';   // สถานะที่เลือก: 'all'|'active'|'pending'|'ended'|'notify'
 const selectedTypes = new Set();  // tool-type keys ที่เลือกอยู่ (เช่น 'radio', 'checkbox')
+let chartsVisible = true;         // toggle เปิด/ปิดกราฟสรุป (§3.5)
 
 // ─── DOM refs ────────────────────────────────────────────────────────────
 const rows       = document.querySelectorAll('.form-row');
@@ -465,6 +525,8 @@ function applyFilter() {
     if (notifyEmptyRow) {
         notifyEmptyRow.classList.toggle('hidden', !(activeStatusFilter === 'notify' && visible === 0));
     }
+
+    updateCharts();   // อัปเดตกราฟสรุปให้ตรงกับตัวกรองปัจจุบัน
 }
 
 // ════════════════════════════════════════════════════════════════════════
@@ -548,6 +610,148 @@ if (sortHeader) {
         sortRows();
     });
 }
+
+// ════════════════════════════════════════════════════════════════════════
+// 5.7 SUMMARY CHARTS (กราฟสรุป — สะท้อนตัวกรอง status + tool type ที่เลือก)
+//     · Donut : นับจำนวนแบบประเมินแยกตามประเภทเครื่องมือ
+//     · Bar   : อันดับผู้ตอบแบบประเมินสูงสุด 10 อันดับ
+//     ApexCharts มาจาก app.js (deferred module) จึง check typeof ตอนเรียกใช้
+// ════════════════════════════════════════════════════════════════════════
+const typeMeta = {
+    radio:    { label: 'Radio',    color: '#3b82f6' },
+    rating:   { label: 'Rating',   color: '#8b5cf6' },
+    boolean:  { label: 'Yes/No',   color: '#ef4444' },
+    checkbox: { label: 'Checkbox', color: '#10b981' },
+    select:   { label: 'Dropdown', color: '#6366f1' },
+    ranking:  { label: 'Ranking',  color: '#f59e0b' },
+};
+const scopeLabels = {
+    all:'แบบประเมินทั้งหมด', active:'เฉพาะที่ใช้งาน', pending:'เฉพาะที่รอดำเนินการ',
+    ended:'เฉพาะที่สิ้นสุด', notify:'เฉพาะที่ใกล้หมดเวลา',
+};
+let donutChart = null, barChart = null;
+
+function visibleRows() {
+    return Array.from(rows).filter(function (r) { return r.style.display !== 'none'; });
+}
+
+function buildDonut(labels, series, colors) {
+    const el    = document.getElementById('toolTypeDonut');
+    const empty = document.getElementById('toolTypeDonutEmpty');
+    const hasData = series.length > 0;
+    if (empty) { empty.classList.toggle('hidden', hasData); empty.classList.toggle('flex', !hasData); }
+    if (!el || typeof ApexCharts === 'undefined') return;
+    if (!hasData) { if (donutChart) { donutChart.destroy(); donutChart = null; } el.innerHTML = ''; return; }
+
+    const opts = {
+        chart:  { type: 'donut', height: '100%', fontFamily: 'inherit' },
+        series: series, labels: labels, colors: colors,
+        stroke: { width: 2 },
+        legend: { position: 'bottom', fontSize: '12px', labels: { colors: '#6B7280' } },
+        dataLabels: { enabled: true, formatter: function (v) { return Math.round(v) + '%'; }, style: { fontSize: '11px' } },
+        plotOptions: { pie: { donut: { size: '62%', labels: { show: true, total: {
+            show: true, label: 'รวม', fontSize: '13px', color: '#6B7280',
+            formatter: function (w) { return w.globals.seriesTotals.reduce(function (a, b) { return a + b; }, 0) + ' แบบ'; }
+        } } } } },
+        tooltip: { y: { formatter: function (v) { return v + ' แบบ'; } } },
+    };
+    if (donutChart) { donutChart.updateOptions(opts, true, true); }
+    else { donutChart = new ApexCharts(el, opts); donutChart.render(); }
+}
+
+function buildBar(names, values) {
+    const el    = document.getElementById('responsesBar');
+    const empty = document.getElementById('responsesBarEmpty');
+    const hasData = values.length > 0;
+    if (empty) { empty.classList.toggle('hidden', hasData); empty.classList.toggle('flex', !hasData); }
+    if (!el || typeof ApexCharts === 'undefined') return;
+    if (!hasData) { if (barChart) { barChart.destroy(); barChart = null; } el.innerHTML = ''; return; }
+
+    const opts = {
+        chart:  { type: 'bar', height: '100%', toolbar: { show: false }, fontFamily: 'inherit' },
+        series: [{ name: 'ผู้ตอบ', data: values }],
+        plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '65%', distributed: true } },
+        colors: ['#3b82f6','#6366f1','#8b5cf6','#10b981','#f59e0b','#ef4444','#06b6d4','#ec4899','#84cc16','#14b8a6'],
+        dataLabels: { enabled: true, textAnchor: 'start', offsetX: 0,
+            formatter: function (v) { return v; }, style: { fontSize: '11px', colors: ['#fff'] } },
+        xaxis: { categories: names, labels: { style: { fontSize: '11px', colors: '#6B7280' } } },
+        yaxis: { labels: { style: { fontSize: '11px', colors: '#6B7280' }, maxWidth: 170,
+            formatter: function (v) { return (typeof v === 'string' && v.length > 24) ? v.slice(0, 24) + '…' : v; } } },
+        legend: { show: false },
+        grid: { borderColor: '#E5E7EB', strokeDashArray: 4 },
+        tooltip: { y: { formatter: function (v) { return v + ' คน'; } } },
+    };
+    if (barChart) { barChart.updateOptions(opts, true, true); }
+    else { barChart = new ApexCharts(el, opts); barChart.render(); }
+}
+
+function updateCharts() {
+    // ป้ายขอบเขตข้อมูล (สถานะ + จำนวนประเภทที่เลือก)
+    const scopeEl = document.getElementById('chartScopeLabel');
+    if (scopeEl) {
+        let txt = scopeLabels[activeStatusFilter] || 'แบบประเมินทั้งหมด';
+        if (selectedTypes.size) txt += ' · ' + selectedTypes.size + ' ประเภท';
+        scopeEl.textContent = txt;
+    }
+
+    if (!chartsVisible) return;   // ซ่อนอยู่ → ไม่ต้อง render (จะ render ตอนเปิดอีกครั้ง)
+
+    const vis = visibleRows();
+
+    // Donut: จำนวนแบบประเมินต่อประเภทเครื่องมือ
+    const counts = {};
+    vis.forEach(function (r) {
+        (r.dataset.types || '').split(',').filter(Boolean).forEach(function (t) {
+            counts[t] = (counts[t] || 0) + 1;
+        });
+    });
+    const dLabels = [], dSeries = [], dColors = [];
+    Object.keys(typeMeta).forEach(function (k) {
+        if (counts[k]) { dLabels.push(typeMeta[k].label); dSeries.push(counts[k]); dColors.push(typeMeta[k].color); }
+    });
+    buildDonut(dLabels, dSeries, dColors);
+
+    // Bar: top 10 ผู้ตอบ (ASC เพื่อให้อันดับสูงสุดอยู่บนสุดในกราฟแนวนอน)
+    const top = vis
+        .map(function (r) {
+            const nameCell = r.querySelector('td');
+            return { name: (nameCell ? nameCell.textContent : '-').trim(), val: Number(r.dataset.responses) || 0 };
+        })
+        .filter(function (o) { return o.val > 0; })
+        .sort(function (a, b) { return b.val - a.val; })
+        .slice(0, 10)
+        .reverse();
+    buildBar(top.map(function (o) { return o.name; }), top.map(function (o) { return o.val; }));
+}
+
+// Toggle เปิด/ปิดกราฟ (จำสถานะไว้ใน localStorage)
+(function initChartToggle() {
+    const btn   = document.getElementById('chartToggleBtn');
+    const body  = document.getElementById('chartBody');
+    const track = document.getElementById('chartToggleTrack');
+    const dot   = document.getElementById('chartToggleDot');
+    const txt   = document.getElementById('chartToggleText');
+    if (!btn || !body) return;
+
+    chartsVisible = localStorage.getItem('dashChartsHidden') !== '1';
+
+    function apply() {
+        body.classList.toggle('hidden', !chartsVisible);
+        btn.setAttribute('aria-checked', chartsVisible ? 'true' : 'false');
+        if (track) { track.classList.toggle('bg-blue-500', chartsVisible); track.classList.toggle('bg-gray-300', !chartsVisible); }
+        if (dot)   { dot.style.transform = chartsVisible ? 'translateX(20px)' : 'translateX(0)'; }
+        if (txt)   { txt.textContent = chartsVisible ? 'ซ่อนกราฟ' : 'แสดงกราฟ'; }
+        if (chartsVisible) updateCharts();
+    }
+
+    btn.addEventListener('click', function () {
+        chartsVisible = !chartsVisible;
+        localStorage.setItem('dashChartsHidden', chartsVisible ? '0' : '1');
+        apply();
+    });
+
+    apply();
+})();
 
 // ════════════════════════════════════════════════════════════════════════
 // 6. NOTIFICATION ROTATOR (เปลี่ยนทุก 10 วินาที)

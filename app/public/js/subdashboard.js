@@ -938,7 +938,8 @@ function ensureOptionWarningModal() {
                     จึงไม่สามารถนำมาคำนวณค่าเฉลี่ยและรวมเป็นกราฟ Stacked Bar เดียวกันได้
                 </p>
                 <div id="option-warning-detail"
-                     style="text-align:left;background:#f9fafb;border-radius:.75rem;padding:1rem;margin-bottom:1.25rem;"></div>
+                     style="text-align:left;background:#f9fafb;border-radius:.75rem;padding:1rem;margin-bottom:1.25rem;
+                            max-height:18rem;overflow-y:auto;"></div>
                 <p style="font-size:.75rem;color:#9ca3af;margin-bottom:1.25rem;">
                     เลือกเฉพาะคำถามที่มี “จำนวนตัวเลือกเท่ากัน” หรือสลับไปโหมด “List” เพื่อดูกราฟรายข้อ
                 </p>
@@ -965,17 +966,33 @@ function showOptionWarning(check) {
     const detail = modal.querySelector('#option-warning-detail');
 
     if (detail) {
+        // จัดกลุ่มตาม "จำนวนตัวเลือก" · ในแต่ละกลุ่มแจกแจงเป็นรายข้อ (Tool type + ชื่อคำถาม)
         detail.innerHTML = [...check.groups.entries()]
             .sort((a, b) => a[0] - b[0])
-            .map(([count, qs]) => `
-                <div style="display:flex;align-items:center;justify-content:space-between;
-                            font-size:.875rem;margin-bottom:.5rem;">
-                    <span style="color:#374151;">จำนวนตัวเลือก
-                        <b style="color:#111827;">${count}</b>
-                    </span>
-                    <span style="padding:.125rem .5rem;border-radius:9999px;font-size:.75rem;
-                                 font-weight:600;color:#fff;background:#f59e0b;">${qs.length} คำถาม</span>
-                </div>`)
+            .map(([count, qs]) => {
+                const items = qs.map(q => {
+                    const meta  = TYPE_META[TYPE_TO_KEY[q.type] ?? q.type];
+                    const label = meta?.label ?? q.type;
+                    const color = meta?.color ?? '#6b7280';
+                    return `
+                        <div style="display:flex;align-items:center;gap:.4rem;padding:.15rem 0;">
+                            <span style="flex-shrink:0;padding:.05rem .45rem;border-radius:9999px;font-size:.65rem;
+                                         font-weight:700;color:#fff;background:${color};">${esc(label)}</span>
+                            <span style="color:#4b5563;font-size:.8rem;word-break:break-word;">${esc(clip(q.label, 50))}</span>
+                        </div>`;
+                }).join('');
+                return `
+                    <div style="margin-bottom:.75rem;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem;">
+                            <span style="color:#374151;font-size:.875rem;">จำนวนตัวเลือก
+                                <b style="color:#111827;">${count}</b>
+                            </span>
+                            <span style="flex-shrink:0;padding:.125rem .5rem;border-radius:9999px;font-size:.75rem;
+                                         font-weight:600;color:#fff;background:#f59e0b;">${qs.length} คำถาม</span>
+                        </div>
+                        <div style="padding-left:.5rem;border-left:2px solid #e5e7eb;margin-left:.15rem;">${items}</div>
+                    </div>`;
+            })
             .join('');
     }
 
